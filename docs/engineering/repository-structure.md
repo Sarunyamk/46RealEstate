@@ -1,0 +1,342 @@
+# Production Repository Structure
+
+สถานะ: Proposed — บันทึกแนวทางก่อน Phase 0; ยังไม่อนุญาตให้สร้าง Production source tree
+
+เอกสารนี้กำหนดตำแหน่งและ ownership ของ Code เพื่อให้ Agent วางไฟล์สม่ำเสมอ Tech selection อยู่ใน [Technology Stack](../architecture/technology-stack.md), business ownership อยู่ใน [Module Boundaries](../architecture/module-boundaries.md) และ reuse catalog อยู่ใน [`SHARED.md`](../../SHARED.md)
+
+## 1. Root Monorepo
+
+```text
+46-real-estate/
+├─ apps/
+│  ├─ web/                 Next.js public site + Back Office + thin BFF
+│  ├─ api/                 NestJS modular monolith REST API
+│  └─ worker/              Outbox consumers and scheduled reconciliation
+├─ packages/
+│  ├─ ui/                  shadcn source, Base UI adapters, tokens, Theme Provider
+│  ├─ api-client/          generated from Nest OpenAPI; never hand-edited
+│  ├─ config/              shared TS/lint/test/build config with real consumers
+│  ├─ event-contracts/     create only when API producer + Worker consumer exist
+│  └─ testkit/             create only after two real test consumers
+├─ docs/
+├─ prototype/
+├─ guide/
+├─ AGENTS.md
+├─ PROJECT_STATE.md
+├─ PROGRESS.md
+├─ SHARED.md
+├─ GLOSSARY.md
+├─ srs.md
+├─ package.json
+├─ pnpm-workspace.yaml
+├─ pnpm-lock.yaml
+└─ turbo.json
+```
+
+ห้ามสร้าง `packages/types`, `packages/schemas`, `packages/utils` หรือ `packages/common` เป็น catch-all
+
+## 2. NestJS Application Structure
+
+```text
+apps/api/
+├─ prisma/
+│  ├─ schema.prisma
+│  ├─ migrations/
+│  └─ seed/                approved reference/development seed only
+├─ test/
+│  ├─ integration/
+│  ├─ contract/
+│  └─ e2e/
+└─ src/
+   ├─ main.ts
+   ├─ app.module.ts
+   ├─ bootstrap/
+   │  ├─ configure-http.ts
+   │  ├─ configure-validation.ts
+   │  ├─ configure-openapi.ts
+   │  └─ configure-security.ts
+   ├─ platform/
+   │  ├─ config/
+   │  ├─ database/
+   │  ├─ errors/
+   │  ├─ observability/
+   │  ├─ health/
+   │  └─ transactions/
+   └─ modules/
+      ├─ identity-access/
+      ├─ property-catalog/
+      ├─ property-schema/
+      ├─ listings-publication/
+      ├─ location-discovery/
+      ├─ media/
+      ├─ content-portfolio/
+      ├─ inquiry/
+      ├─ import-export/
+      ├─ search-projection/
+      ├─ audit/
+      └─ site-configuration/
+```
+
+### Module Template
+
+```text
+modules/listings-publication/
+├─ listings-publication.module.ts
+├─ presentation/
+│  └─ http/
+│     ├─ controllers/
+│     │  └─ listing.controller.ts
+│     └─ schemas/
+│        ├─ create-listing.request.schema.ts
+│        └─ listing-detail.response.schema.ts
+├─ application/
+│  ├─ use-cases/
+│  │  ├─ create-listing/
+│  │  │  ├─ create-listing.ts
+│  │  │  ├─ create-listing.command.ts
+│  │  │  └─ create-listing.spec.ts
+│  │  └─ publish-listing/
+│  ├─ queries/
+│  ├─ ports/
+│  │  ├─ listing-repository.ts
+│  │  ├─ property-reader.ts
+│  │  └─ media-reader.ts
+│  └─ models/
+├─ domain/
+│  ├─ entities/
+│  ├─ value-objects/
+│  ├─ policies/
+│  ├─ errors/
+│  └─ events/
+└─ infrastructure/
+   ├─ persistence/
+   │  └─ prisma-listing-repository.ts
+   └─ adapters/
+```
+
+ไม่บังคับสร้างทุก Folder ถ้ายังไม่มี Code จริง สร้าง lazily ตาม use case
+
+### Correct Dependency Direction
+
+```text
+Controller/Transport
+        |
+        v
+Application Use Case ------> Owned Port Interface
+        |                         ^
+        v                         |
+Domain Entity/Policy       Infrastructure Adapter
+```
+
+- Domain imports no NestJS, Prisma, HTTP, provider SDK or Repository
+- Application depends on Domain and owned Ports
+- Infrastructure implements Ports and depends inward
+- Controller maps transport to command/query and maps result to response
+- Module อื่นเรียก exported Application interface/query ไม่ import Repository
+
+## 3. Nest Foundation Components
+
+สร้างใน Foundation เมื่อมีหน้าที่ชัด:
+
+| Concern | Location | Rule |
+| --- | --- | --- |
+| Zod global validation | `bootstrap/configure-validation.ts` | Nest Standard Schema pipe; reject invalid/unknown fields ตาม contract |
+| OpenAPI/Swagger | `bootstrap/configure-openapi.ts` | OpenAPI artifact canonical; UI Dev/Staging only if confirmed |
+| Environment | `platform/config/` | Zod schema and typed config facade; fail fast |
+| Prisma lifecycle | `platform/database/` | connection/health only; business query remains module repository |
+| Transaction | `platform/transactions/` | explicit Unit of Work/transaction contract, not generic CRUD |
+| Error mapping | `platform/errors/` | one owned Problem Details mapping path |
+| Correlation/logging | `platform/observability/` | technical telemetry without PII |
+| Health/readiness | `platform/health/` | safe endpoint, no secret/config dump |
+
+### Error Handling
+
+Do not create both a generic `errorHandler` and an Exception Filter with overlapping behavior
+
+```text
+Domain/Application owned error
+  -> Error Mapper
+  -> Global Problem Details Exception Filter
+  -> documented HTTP response + correlation ID
+```
+
+Unexpected errors are logged safely and return a generic problem; raw Prisma/provider/stack detail never leaves the API
+
+### Interceptors
+
+Create only for real cross-cutting behavior:
+
+- Standard Schema response serialization/allowlist
+- correlation/observability only if middleware cannot cover the lifecycle
+- explicit timeout at external-provider boundary
+
+Do not add a global `{ success, data }` response wrapper or business mutation interceptor
+
+### Guards
+
+Created with Identity Phase, not empty placeholders:
+
+- `SessionGuard`
+- `CapabilityGuard`
+- `InternalSystemGuard` only when Worker/system endpoint exists
+- `@RequireCapabilities(...)` metadata decorator
+
+Nest remains final authorization authority even if Next hides/guards UI
+
+### Password Hashing and JWT
+
+`PasswordHasher` belongs to `identity-access/application/ports`; Argon2id adapter belongs to its Infrastructure It is not `platform/hash-service` or a generic util
+
+Do not create JWT support while opaque sessions remain the approved architecture `TECH-Q03` must be resolved before Identity implementation
+
+## 4. Next.js Application Structure
+
+```text
+apps/web/
+├─ public/
+├─ test/
+└─ src/
+   ├─ app/
+   │  ├─ [locale]/
+   │  │  ├─ (marketing)/
+   │  │  ├─ (discovery)/
+   │  │  └─ (content)/
+   │  ├─ admin/
+   │  ├─ api/               purpose-built BFF Route Handlers only
+   │  ├─ providers.tsx
+   │  ├─ layout.tsx
+   │  ├─ error.tsx
+   │  ├─ global-error.tsx
+   │  └─ not-found.tsx
+   ├─ features/
+   │  ├─ identity/
+   │  ├─ properties/
+   │  ├─ listings/
+   │  ├─ property-search/
+   │  ├─ inquiries/
+   │  └─ content/
+   ├─ server/
+   │  ├─ api/
+   │  ├─ session/
+   │  └─ revalidation/
+   ├─ i18n/
+   └─ proxy.ts
+```
+
+### Next Feature Template
+
+```text
+features/properties/
+├─ components/
+│  ├─ property-card.tsx
+│  └─ property-table.tsx
+├─ forms/
+│  ├─ property-form.tsx
+│  ├─ property-form.schema.ts
+│  ├─ property-form.defaults.ts
+│  └─ property-form.mapper.ts
+├─ server/
+│  ├─ get-property.ts
+│  └─ save-property.ts
+├─ view-models/
+├─ hooks/                  create only when browser hook exists
+└─ tests/
+```
+
+- Server Component is default
+- Add `use client` only at smallest interactive boundary
+- Search/filter state belongs to URL
+- API DTO is mapped to View Model when presentation semantics differ
+- No Prisma, Nest Domain import or provider SDK
+- Do not create root `components/shared` containing business components
+
+## 5. UI Package and shadcn Ownership
+
+```text
+packages/ui/
+├─ components.json
+└─ src/
+   ├─ components/
+   │  ├─ button.tsx
+   │  ├─ field.tsx
+   │  ├─ input.tsx
+   │  └─ ...shadcn-owned source
+   ├─ providers/
+   │  └─ theme-provider.tsx
+   ├─ styles/
+   │  ├─ tokens.css
+   │  ├─ themes.css
+   │  └─ globals.css
+   ├─ icons/
+   └─ index.ts
+```
+
+- Initialize shadcn with CSS variables enabled
+- Use Base UI variant if `TECH-Q01` is confirmed
+- Component source exists once in `packages/ui`
+- Feature imports package exports; do not duplicate generated shadcn file in App
+- `packages/ui` cannot import `apps/*`, API DTO, Prisma or business feature
+- Feature-specific component remains in App feature even if built from shared primitives
+- Add every real reusable public item to [`SHARED.md`](../../SHARED.md)
+
+## 6. Type and Schema Placement
+
+| Type/schema | Owner/location | Cross-app rule |
+| --- | --- | --- |
+| Nest request/response Zod | Module `presentation/http/schemas` | Produces OpenAPI; Next does not import source |
+| Domain entity/value/policy | Module `domain` | Never imported by Next/Worker presentation |
+| Use-case command/query | Module `application` | Exposed only through owned application interface |
+| Prisma-generated type | Module infrastructure | Never crosses repository/API boundary |
+| OpenAPI client type | `packages/api-client` | Generated; only general HTTP contract shared with Next |
+| Next form Zod | Feature `forms`/`schemas` | UX schema; Nest still validates request |
+| UI prop type | colocated with component or `packages/ui` export | Share only with UI public API |
+| Environment schema | owning App platform/config | Do not create one union of every App secret |
+| Integration event schema | `packages/event-contracts` when real producer/consumer exist | Versioned stable event only |
+
+Do not create one global `types.ts` If a type has no clear owner, stop and resolve ownership first
+
+## 7. Worker Structure
+
+```text
+apps/worker/src/
+├─ main.ts
+├─ platform/
+│  ├─ config/
+│  ├─ database/
+│  └─ observability/
+└─ consumers/
+   ├─ media-import/
+   ├─ search-projection/
+   ├─ mail-delivery/
+   └─ next-revalidation/
+```
+
+- Consumer parses versioned event, calls owned adapter/application boundary and records idempotency
+- Worker does not import Prisma repository from another business Module to rewrite state
+- Retry/dead-letter/reconciliation behavior is explicit per consumer
+
+## 8. Foundation Build Order
+
+Proposed and awaiting `TECH-Q07`:
+
+1. Root pnpm/Turborepo/TypeScript/CI configuration
+2. Nest App skeleton and Platform foundation
+3. OpenAPI artifact + generator spike + `packages/api-client`
+4. Next App shell, i18n route skeleton and generated-client proof
+5. `packages/ui` shadcn Base UI + Theme Provider + Semantic Tokens
+6. Worker skeleton only when first Outbox consumer is scheduled, not empty architecture theater
+7. First complete Identity vertical slice proves patterns before broad scaffolding
+
+## 9. Agent Placement Checklist
+
+Before creating a file ask:
+
+1. Which App/Module/Feature owns this behavior?
+2. Is it transport, application, domain, port or infrastructure?
+3. Does a real implementation exist or am I creating an empty abstraction?
+4. Is there already a reusable item in `SHARED.md` or Code search?
+5. Would this import violate Module/App direction?
+6. Is this schema authoritative, generated, presentation-only or duplicated accidentally?
+7. Does `PROGRESS.md` authorize this task in the current Gate?
+
+If ownership or authorization is unclear, add/consult an Open Item and ask Product Owner before writing Code

@@ -17,9 +17,11 @@ Nest recommends modules for encapsulating closely related capabilities: https://
 ## Layer Direction
 
 ```text
-Controller → Application/Use Case → Domain → Port
-                                      ↑        ↑
-                              owned policies  Adapter implementation
+Controller → Application/Use Case → Domain
+                         |
+                         └────────→ owned Port
+                                        ↑
+                               Adapter implementation
 ```
 
 ### Controller
@@ -40,6 +42,7 @@ Nest controller responsibility reference: https://docs.nestjs.com/controllers
 
 - Framework- and ORM-free rules, entities/value objects/policies.
 - Enforces invariants that must hold regardless of transport.
+- Imports no Repository/Port whose purpose is database/network/provider access; Application coordinates those dependencies.
 - Does not perform network or database calls.
 
 ### Repository / Adapter

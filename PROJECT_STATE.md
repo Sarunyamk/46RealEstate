@@ -7,7 +7,7 @@
 - Stage: Pre-production planning
 - Current branch: `main`
 - Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: ยืนยัน Engineering Execution Pack และลำดับ Phase ก่อนสร้าง Production monorepo
+- Active objective: ยืนยัน Technology Stack, Repository Structure, Engineering Execution Pack และลำดับ Phase ก่อนสร้าง Production monorepo
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -19,6 +19,8 @@
 - Location/POI/Discovery Collection research และ prototype coverage
 - Project Guide scaffold; รายละเอียดถูกเลื่อนไปช่วงใกล้ Production
 - Engineering Execution Pack ฉบับร่าง: Implementation Plan, Module Boundaries, Code Quality/Reuse และ Database Standards
+- Progress/Handoff protocol และ Shared Reuse Catalog
+- Technology Stack/Repository Structure ฉบับร่างพร้อมสถานะ Confirmed/Proposed/Deferred
 
 ## In Review — Owner Confirmation Required
 
@@ -28,6 +30,7 @@
 2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
 3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
 4. Phase order และขนาดของแต่ละ Gate ใน [Implementation Plan](./docs/planning/implementation-plan.md)
+5. Tech questions `TECH-Q01`–`TECH-Q07` ใน [Open Items](./docs/planning/open-items.md)
 
 ## Explicitly Not Authorized Yet
 
@@ -42,6 +45,7 @@
 Product Owner และ Agent ต้องร่วมกันทบทวน:
 
 - Tech Stack และ version-selection policy
+- shadcn Base UI, theme scope, session/JWT, Docker, Typesense, OpenAPI/Swagger และ Foundation order
 - Module ownership และกรณี cross-module ที่สำคัญ
 - Code quality/reuse rules
 - Database/migration rules
@@ -52,10 +56,12 @@ Product Owner และ Agent ต้องร่วมกันทบทวน:
 ## Resume Reading
 
 1. [Agent Instructions](./AGENTS.md)
-2. [SRS](./srs.md)
-3. [Glossary](./GLOSSARY.md)
-4. [Documentation Index](./docs/README.md)
-5. เอกสารของ Phase/Module ที่กำลังทำและ ADR ที่อ้างถึง
+2. [Progress and Resume Checkpoint](./PROGRESS.md)
+3. [SRS](./srs.md)
+4. [Glossary](./GLOSSARY.md)
+5. [Documentation Index](./docs/README.md)
+6. [Shared and Reusable Catalog](./SHARED.md) ก่อนสร้างของใช้ร่วมกัน
+7. เอกสารของ Phase/Module ที่กำลังทำและ ADR ที่อ้างถึง
 
 ## Update Rule
 

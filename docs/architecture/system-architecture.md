@@ -79,12 +79,13 @@ Inside a module:
 ```text
 Controller/Transport
   → Application Service / Use Case
-    → Domain policy/entity/value object
-      → owned Port interface
-        ← Infrastructure Adapter
+      ├→ Domain policy/entity/value object
+      └→ owned Port interface
+             ↑
+       Infrastructure Adapter
 ```
 
-Controllers translate HTTP only. Use cases coordinate a business operation. Domain code imports neither NestJS nor Prisma. Repository interfaces use domain language. Cross-module calls use exported application interfaces/events, never another module's repository.
+Controllers translate HTTP only. Use cases coordinate a business operation and depend on Domain plus owned Ports. Domain imports neither Repository, NestJS, Prisma nor provider SDK. Infrastructure implements Ports and points inward. Cross-module calls use exported application interfaces/events, never another module's repository.
 
 ## 5. Replaceable Infrastructure
 

@@ -2,16 +2,18 @@
 
 ## Current phase
 
-Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production, so agents must not expand it ahead of confirmed workflows. Production application implementation is not yet authorized.
+Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. Engineering Tech Stack and Repository Structure are in owner review with unresolved `TECH-Q*` items. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized.
 
 ## Read before changing anything
 
 1. `PROJECT_STATE.md`
-2. `srs.md`
-3. `GLOSSARY.md`
-4. `docs/README.md`
-5. The relevant product/architecture/engineering document
-6. ADRs referenced by that document
+2. `PROGRESS.md`
+3. `srs.md`
+4. `GLOSSARY.md`
+5. `docs/README.md`
+6. The relevant product/architecture/engineering document
+7. `SHARED.md` before adding a reusable component/function/schema/type
+8. ADRs referenced by that document
 
 Do not infer authorization from a prototype, screenshot, old SRS text or future-scope note.
 
@@ -27,7 +29,7 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 ## Architecture rules
 
 - TypeScript strict everywhere.
-- NestJS modular monolith: controller → application/use case → domain → owned port; infrastructure adapters point inward.
+- NestJS modular monolith: Controller → Application; Application depends on Domain and owned Ports; Infrastructure implements Ports and points inward. Domain imports no repository/framework/provider concern.
 - Never expose Prisma types, provider SDK types or database rows across module/API boundaries.
 - Do not create generic `utils`, `helpers`, `common`, base repositories or service locators without an explicit owned abstraction and at least two real consumers.
 - Reuse business knowledge, not superficial similarity. Prefer composition and domain-specific modules.
@@ -41,8 +43,11 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - When an architectural decision changes, write a replacement ADR and remove the obsolete ADR according to `domain-modeling` rules.
 - Update the canonical document, then update pointers; do not copy an entire rule into several places.
 - Any unresolved provider, legal, brand or operations decision stays in `docs/planning/open-items.md`.
+- An unresolved `TECH-Q*` item requires asking the Product Owner; do not convert Proposed technology into Confirmed silently.
 - Do not invent company facts, awards, testimonials, addresses, contacts, statistics or legal text.
 - Update `PROJECT_STATE.md` at a material checkpoint, phase transition or blocker change. Do not turn it into a chronological activity log; Git owns history.
+- Update `PROGRESS.md` when starting/finishing a bounded task or changing a blocker, and leave an exact Resume note for any `[-]` item.
+- Update `SHARED.md` in the same change that adds, moves, removes or materially changes a public reusable contract.
 
 ## Quality gates
 
