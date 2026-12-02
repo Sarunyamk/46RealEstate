@@ -35,7 +35,7 @@ Property
 
 ### Property
 
-`id`, immutable `propertyCode`, `propertyTypeId`, optional `projectId/buildingId`, canonical area sqm, private/public location, status, creator, timestamps.
+`id`, immutable `propertyCode`, `propertyTypeId`, optional `projectId/buildingId`, canonical area sqm, private/public location and coordinates, optional location override reason, status, creator, timestamps.
 
 ### Unit
 
@@ -79,7 +79,33 @@ References Property or Unit plus AttributeDefinition and stores a validated valu
 
 Changing a populated definition's data type is prohibited. Deprecate and migrate to a new definition.
 
-## 4. Media
+## 4. Location and Nearby Discovery
+
+### GeographicArea
+
+Stable code, localized name, area type, optional parent and lifecycle. It represents province, district/amphoe, subdistrict/tambon or curated neighborhood hierarchy; boundaries are optional and not required for MVP.
+
+### PointOfInterest
+
+Stable code, category, localized name, latitude/longitude, optional GeographicArea, public source/reference, active status, verified timestamp and lifecycle. Supported MVP categories include Transit Station, School, University, Hospital, Shopping Mall, Park, Business District, Airport and Other.
+
+### TransitLine / TransitStationLine
+
+TransitLine stores stable line code, localized name and display metadata. TransitStation is a PointOfInterest and joins one or more TransitLines with station code/order; a Listing never stores repeated station/line text.
+
+### NearbyPlaceRelation
+
+References one location owner (`Project` or standalone `Property`) and one PointOfInterest. Stores approximate straight-line distance, optional routed walking distance/duration, calculation method/version, calculated/verified timestamps and optional review status.
+
+- Project relations are inherited by its Property/Unit search projection unless an explicit Property location override exists.
+- Approximate distance is provider-free and labelled as approximate in public UI.
+- Routed values come from a replaceable DistanceCalculator port and never overwrite the approximate value silently.
+
+### DiscoveryCollection
+
+Stable key, localized title/summary, mode (Manual or Dynamic), approved query rules or ordered Listing references, placement, schedule, fallback, publication status and SEO Landing Page reference.
+
+## 5. Media
 
 ### MediaSource
 
@@ -93,7 +119,7 @@ Object-storage key, media type, dimensions, checksum, variants, processing statu
 
 Property/Unit association, cover flag, sort order, localized alt text, role such as gallery/floor-plan/social.
 
-## 5. People and Access
+## 6. People and Access
 
 ### InternalUser
 
@@ -111,22 +137,23 @@ Optional public fields: localized title/bio, photo, phone, Email, LINE, language
 
 Private owner/coordinator name, phone, source and internal notes. This is property operations data, not CRM. Access is least-privilege.
 
-## 6. Inquiry
+## 7. Inquiry
 
 `id/reference`, type, name, phone, message, locale, optional listingId, source context, privacy notice version, optional marketing consent record, status (New/Contacted/Closed/Spam), timestamps.
 
 No assignee, pipeline, commission or revenue fields in MVP.
 
-## 7. Content
+## 8. Content
 
 - ContentPage and translations
 - CaseStudy and translations/media
 - Article/AreaGuide and translations/category/author/media
 - SeoLandingPage and translations/query definition
+- DiscoveryCollection and localized presentation/placement
 - Redirect for old localized slugs
 - SiteSetting for approved business-configurable values
 
-## 8. Audit and Async
+## 9. Audit and Async
 
 ### AuditEvent
 
@@ -140,7 +167,7 @@ Event type, aggregate identity/version, payload, occurred/processed timestamps, 
 
 Template version, uploader, file identity, preview/validation status, row result/errors and confirmation/audit timestamps.
 
-## 9. Invariants
+## 10. Invariants
 
 - Codes are immutable and unique.
 - Listing references exactly one Property and at most one Unit belonging to that Property.
@@ -153,4 +180,9 @@ Template version, uploader, file identity, preview/validation status, row result
 - Currency uses decimal amount plus ISO currency code, never float.
 - Time is stored as UTC and rendered by locale/timezone.
 - Private address/contact/notes never enter Typesense, public API, analytics or rendered HTML.
+- Geographic identity and POI relationships are core data, never free-form Dynamic Attributes.
+- A Listing does not own POI or distance data; it receives the Project/Property location projection.
+- Public distance states whether it is approximate or routed and retains calculation freshness.
+- A Property in a Project inherits the Project discovery coordinate unless an audited override is present.
+- Discovery Collection results always reapply Published + Available at read time.
 - Published records are archived, not hard-deleted.

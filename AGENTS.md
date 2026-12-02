@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. Production application implementation is not yet authorized.
+Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype and Project Guide prototype on 2 December 2026; the implementations in `prototype/` and `guide/` are awaiting Product Review. Production application implementation is not yet authorized.
 
 ## Read before changing anything
 
@@ -56,3 +56,5 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - Prototype data must be visibly labelled Demo and must not claim to be real company data.
 - Include a Content Ownership Overlay mapping UI regions to Back Office owner, role and source field.
 - Prototype behavior demonstrates requirements but does not redefine them.
+- `guide/` is the Project Guide prototype for decisions, required inputs, operating instructions and launch readiness. It is not a production control panel and its browser-local state is not authoritative.
+- Git branches represent release/work states. Do not use a documentation branch as the only home of operational knowledge; keep the Project Guide versioned with the system it explains.

@@ -33,6 +33,13 @@
         <div class="trust-item"><strong>ติดต่อได้โดยตรง</strong><span>LINE, Email หรือแบบฟอร์มสั้น</span></div>
       </section>
 
+      <section class="section section--ivory" data-owner="BO">
+        <div class="container">
+          <div class="section-head reveal"><div class="section-head__copy"><span class="eyebrow">Discover by lifestyle</span><h2>ค้นหาจากสิ่งที่อยู่รอบตัว</h2><p class="lede">เดินทางสะดวก ใกล้สถานศึกษา อยู่กับสัตว์เลี้ยง หรือพร้อมย้ายเข้า แต่ละกลุ่มสร้างจากข้อมูลที่ตรวจสอบได้</p></div><a class="button button--outline" href="#/search">เปิดตัวกรองทั้งหมด</a></div>
+          <div class="collection-grid">${data.collections.map((c) => `<a class="collection-card reveal" href="#/collection/${c.slug}" data-owner="BO"><img src="${c.image}" alt="ภาพสาธิต ${c.title}" loading="lazy" /><div class="collection-card__body"><span class="collection-card__icon">${c.icon}</span><span class="article-card__category">${c.eyebrow}</span><h3>${c.title}</h3><p>${c.summary}</p><small>${c.count} รายการ Demo</small></div></a>`).join("")}</div>
+        </div>
+      </section>
+
       <section class="section" data-owner="BO">
         <div class="container">
           <div class="section-head reveal"><div class="section-head__copy"><span class="eyebrow">Hot property</span><h2>ทรัพย์ที่น่าจับตา</h2><p class="lede">คัดเลือกและจัดลำดับจาก Backoffice ตามช่วงเวลาที่เหมาะสม</p></div><div class="section-head__actions"><a class="button button--outline" href="#/search">ดูทรัพย์ทั้งหมด</a></div></div>
@@ -72,6 +79,11 @@
     if (f.district !== "ทั้งหมด") items = items.filter((p) => p.district === f.district);
     if (f.min) items = items.filter((p) => p.price >= Number(f.min));
     if (f.max) items = items.filter((p) => p.price <= Number(f.max));
+    if (f.bedrooms !== "ทั้งหมด") items = items.filter((p) => p.beds >= Number(f.bedrooms));
+    if (f.areaMin) items = items.filter((p) => p.area >= Number(f.areaMin));
+    if (f.furnishing !== "ทั้งหมด") items = items.filter((p) => p.furnishing === f.furnishing);
+    if (f.pet === "อนุญาต") items = items.filter((p) => p.petPolicy === "อนุญาต");
+    if (f.nearby !== "ทั้งหมด") items = items.filter((p) => (p.nearby || []).some((place) => place.category === f.nearby));
     if (f.query) items = items.filter((p) => `${p.titleTh} ${p.location} ${p.type}`.toLowerCase().includes(f.query.toLowerCase()));
     if (f.sort === "price-asc") items.sort((a, b) => a.price - b.price);
     if (f.sort === "price-desc") items.sort((a, b) => b.price - a.price);
@@ -91,11 +103,14 @@
           <div class="filter-group"><label for="filter-type">ประเภททรัพย์</label><select class="select" id="filter-type" data-filter="type">${["ทั้งหมด","คอนโด","บ้านเดี่ยว","อาคารพาณิชย์","ที่ดิน"].map((v) => `<option ${f.type === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <div class="filter-group"><label for="filter-district">พื้นที่</label><select class="select" id="filter-district" data-filter="district">${["ทั้งหมด", ...districts].map((v) => `<option ${f.district === v ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <div class="filter-group"><span class="field-label">ช่วงราคา</span><div class="range-row"><input class="input" type="number" data-filter="min" value="${f.min}" placeholder="ต่ำสุด" aria-label="ราคาต่ำสุด" /><input class="input" type="number" data-filter="max" value="${f.max}" placeholder="สูงสุด" aria-label="ราคาสูงสุด" /></div></div>
+          <div class="filter-group"><span class="field-label">ห้องและพื้นที่</span><div class="range-row"><select class="select" data-filter="bedrooms" aria-label="ห้องนอนขั้นต่ำ">${["ทั้งหมด","1","2","3","4"].map((v) => `<option ${f.bedrooms === v ? "selected" : ""} value="${v}">${v === "ทั้งหมด" ? "ห้องนอน" : `${v}+ ห้อง`}</option>`).join("")}</select><input class="input" type="number" data-filter="areaMin" value="${f.areaMin}" placeholder="พื้นที่ขั้นต่ำ" aria-label="พื้นที่ขั้นต่ำ" /></div></div>
+          <div class="filter-group"><label for="filter-nearby">ใกล้สถานที่</label><select class="select" id="filter-nearby" data-filter="nearby">${["ทั้งหมด","รถไฟฟ้า","โรงเรียน","มหาวิทยาลัย","โรงพยาบาล","ห้างสรรพสินค้า"].map((v) => `<option ${f.nearby === v ? "selected" : ""}>${v}</option>`).join("")}</select><span class="field-hint">ระยะทางที่แสดงเป็นระยะประมาณจากพิกัด</span></div>
+          <div class="filter-group"><label for="filter-furnishing">เฟอร์นิเจอร์</label><select class="select" id="filter-furnishing" data-filter="furnishing">${["ทั้งหมด","Fully furnished","Partly furnished","Unfurnished"].map((v) => `<option ${f.furnishing === v ? "selected" : ""}>${v}</option>`).join("")}</select><label class="checkbox-row" style="margin-top:12px"><input type="checkbox" data-filter-check="pet" ${f.pet === "อนุญาต" ? "checked" : ""} /> อนุญาตสัตว์เลี้ยง</label></div>
           <div class="filter-group dynamic-field"><span class="field-label">สิ่งอำนวยความสะดวก</span><div class="checkbox-list"><label class="checkbox-row"><input type="checkbox" /> Pet friendly</label><label class="checkbox-row"><input type="checkbox" /> Private lift</label><label class="checkbox-row"><input type="checkbox" /> ใกล้รถไฟฟ้า</label></div><span class="field-hint">ตัวอย่าง Dynamic Filter จาก Backoffice</span></div>
           <button class="button button--outline button--block" data-action="reset-filters">ล้างตัวกรอง</button>
         </div></aside>
         <div><div class="results-toolbar"><div><strong>${items.length} รายการสาธิต</strong><div class="fineprint">เฉพาะ Published + Available</div></div><div class="toolbar-controls"><a class="button button--soft button--small" href="#/compare">เปรียบเทียบ (${window.PrototypeState.compare.size})</a><select class="select" data-filter="sort" aria-label="เรียงผลลัพธ์"><option value="recommended" ${f.sort === "recommended" ? "selected" : ""}>แนะนำ</option><option value="price-asc" ${f.sort === "price-asc" ? "selected" : ""}>ราคาต่ำไปสูง</option><option value="price-desc" ${f.sort === "price-desc" ? "selected" : ""}>ราคาสูงไปต่ำ</option></select></div></div>
-          <div class="active-filters">${[f.transaction,f.type,f.district].filter((v) => v !== "ทั้งหมด").map((v) => `<span class="filter-chip">${v}</span>`).join("")}${f.query ? `<span class="filter-chip">“${f.query}”</span>` : ""}</div>
+          <div class="active-filters">${data.collections.map((c) => `<a class="filter-chip" href="#/collection/${c.slug}">${c.title}</a>`).join("")}</div><div class="active-filters">${[f.transaction,f.type,f.district,f.nearby,f.furnishing].filter((v) => v !== "ทั้งหมด").map((v) => `<span class="filter-chip">${v}</span>`).join("")}${f.pet === "อนุญาต" ? '<span class="filter-chip">Pet friendly</span>' : ""}${f.query ? `<span class="filter-chip">“${f.query}”</span>` : ""}</div>
           ${items.length ? `<div class="property-grid results-grid">${items.map(UI.propertyCard).join("")}</div>` : `<div class="empty-state"><div class="empty-state__icon">⌕</div><h3>ยังไม่พบทรัพย์ที่ตรงกับตัวกรอง</h3><p class="muted">ลองขยายช่วงราคา เปลี่ยนพื้นที่ หรือล้างตัวกรองทั้งหมด</p><button class="button button--navy" data-action="reset-filters">ล้างตัวกรอง</button></div>`}
         </div>
       </div></section>`);
@@ -115,6 +130,7 @@
         <div class="content-block" data-owner="BO"><h2>รายละเอียดทรัพย์</h2><p>${p.description}</p><p>เนื้อหาส่วนนี้เป็นข้อมูลสาธิตและแก้ไขแยกภาษาไทย/อังกฤษผ่าน Backoffice พร้อม Preview ก่อน Publish</p></div>
         <div class="content-block" data-owner="BO"><h2>จุดเด่น</h2><div class="active-filters">${p.tags.map((tag) => `<span class="filter-chip">${tag}</span>`).join("")}</div></div>
         <div class="content-block" data-owner="BO"><h2>สิ่งอำนวยความสะดวก</h2><ul class="amenity-grid">${p.amenities.map((a) => `<li>${a}</li>`).join("")}</ul></div>
+        <div class="content-block" data-owner="SYSTEM"><h2>สถานที่ใกล้เคียง</h2><p class="fineprint">คำนวณจากพิกัดโครงการ/ทรัพย์ เป็นระยะเส้นตรงโดยประมาณ ไม่ใช่ระยะเดินจริง</p><div class="nearby-grid">${(p.nearby || []).map((place) => `<div class="nearby-item"><span class="nearby-item__icon">⌾</span><span><strong>${place.name}</strong><small>${place.category} · ตรวจสอบจาก POI master</small></span><span class="nearby-item__distance">ประมาณ ${UI.formatDistance(place.distance)}</span></div>`).join("")}</div></div>
         <div class="content-block" data-owner="SYSTEM"><h2>ทำเลโดยประมาณ</h2><p class="fineprint">ตำแหน่ง Public เป็นตำแหน่งโดยประมาณ ที่อยู่และข้อมูลเจ้าของจริงไม่ส่งออกสู่หน้า Public</p><div class="map-frame" id="property-map" data-lat="${p.lat}" data-lng="${p.lng}"></div></div>
       </article>
       <aside class="detail-sidebar"><div class="contact-card" data-owner="BO"><span class="eyebrow">Responsible agent</span><h3>${p.available ? "สนใจทรัพย์นี้?" : "มองหาทรัพย์ใกล้เคียง?"}</h3><div class="agent"><span class="agent__avatar">${p.agentInitials}</span><span class="agent__info"><strong>${p.agent}</strong><small>Property Advisor · Demo</small></span></div><div class="contact-card__actions"><button class="button button--gold" data-action="open-inquiry" data-property="${p.id}">ส่งข้อมูลให้ติดต่อกลับ</button><button class="button button--navy" data-action="line-demo">คุยผ่าน LINE Demo</button><a class="button button--outline" href="mailto:${data.company.email}">ส่ง Email</a></div><div class="mini-note">นี่คือช่องทางติดต่อ ไม่ใช่การจอง ระบบจะไม่ล็อกห้องหรือยืนยัน Availability แบบ Real-time</div></div></aside></div></section>
@@ -122,11 +138,11 @@
   }
 
   function compare() {
-    let items = [...window.PrototypeState.compare].map((id) => data.properties.find((p) => p.id === id)).filter(Boolean).slice(0, 3);
+    let items = [...window.PrototypeState.compare].map((id) => data.properties.find((p) => p.id === id)).filter(Boolean).slice(0, 4);
     if (!items.length) items = data.properties.slice(0, 3);
-    while (items.length < 3) items.push(null);
+    while (items.length < 4) items.push(null);
     const cell = (p, fn, cls = "") => `<div class="compare-cell ${cls}">${p ? fn(p) : '<span class="muted">ยังไม่ได้เลือก</span>'}</div>`;
-    return page("search", `<section class="page-hero"><div class="container"><div class="breadcrumb"><span>ค้นหาทรัพย์</span><span>เปรียบเทียบ</span></div><span class="eyebrow">Property compare</span><h1>เห็นความต่างในมุมเดียว</h1><p>ตัวอย่างการเปรียบเทียบราคากับคุณสมบัติที่กำหนดเป็น Comparable จาก Backoffice</p></div></section><section class="section section--tight"><div class="container"><div class="section-head"><div><h2>เปรียบเทียบ ${items.filter(Boolean).length} รายการ</h2><p class="muted">รองรับสูงสุด 3 รายการใน Prototype</p></div><a class="button button--outline" href="#/search">เลือกทรัพย์ใหม่</a></div><div class="compare-wrap"><div class="compare-table" data-owner="SYSTEM">
+    return page("search", `<section class="page-hero"><div class="container"><div class="breadcrumb"><span>ค้นหาทรัพย์</span><span>เปรียบเทียบ</span></div><span class="eyebrow">Property compare</span><h1>เห็นความต่างในมุมเดียว</h1><p>ตัวอย่างการเปรียบเทียบราคากับคุณสมบัติที่กำหนดเป็น Comparable จาก Backoffice</p></div></section><section class="section section--tight"><div class="container"><div class="section-head"><div><h2>เปรียบเทียบ ${items.filter(Boolean).length} รายการ</h2><p class="muted">รองรับสูงสุด 4 รายการใน Prototype</p></div><a class="button button--outline" href="#/search">เลือกทรัพย์ใหม่</a></div><div class="compare-wrap"><div class="compare-table" data-owner="SYSTEM">
       <div class="compare-cell compare-label">รายการ</div>${items.map((p) => cell(p, (x) => `<button class="button button--ghost button--small" data-action="remove-compare" data-id="${x.id}">นำออก</button>`)).join("")}
       <div class="compare-cell compare-label">ภาพ</div>${items.map((p) => cell(p, (x) => `<a href="#/property/${x.id}"><img src="${x.image}" alt="${x.titleTh}" /></a>`, "compare-image")).join("")}
       <div class="compare-cell compare-label">ชื่อทรัพย์</div>${items.map((p) => cell(p, (x) => `<a class="compare-title" href="#/property/${x.id}">${x.titleTh}</a><div class="fineprint">${x.location}</div>`)).join("")}
@@ -137,6 +153,16 @@
       <div class="compare-cell compare-label">Pet friendly</div>${items.map((p) => cell(p, (x) => x.amenities.includes("Pet friendly") ? "มี" : "ไม่ระบุ")).join("")}
       <div class="compare-cell compare-label">ผู้รับผิดชอบ</div>${items.map((p) => cell(p, (x) => x.agent)).join("")}
       </div></div></div></section>`);
+  }
+
+  function collection(slug) {
+    const c = data.collections.find((item) => item.slug === slug) || data.collections[0];
+    let items = data.properties.filter((p) => p.available);
+    if (c.slug === "near-transit") items = items.filter((p) => (p.nearby || []).some((x) => x.category === "รถไฟฟ้า" && x.distance <= 1000));
+    if (c.slug === "near-education") items = items.filter((p) => (p.nearby || []).some((x) => ["โรงเรียน","มหาวิทยาลัย"].includes(x.category)));
+    if (c.slug === "pet-friendly") items = items.filter((p) => p.petPolicy === "อนุญาต");
+    if (c.slug === "ready-to-move") items = items.filter((p) => p.moveIn === "พร้อมเข้าอยู่");
+    return page("search", `<section class="page-hero" data-owner="BO"><div class="container"><div class="breadcrumb"><span>ค้นหาทรัพย์</span><span>Discovery Collection</span></div><span class="eyebrow">${c.eyebrow}</span><h1>${c.title}</h1><p>${c.summary}</p></div></section><section class="section section--tight"><div class="container"><div class="section-head"><div><span class="eyebrow">Curated discovery</span><h2>${items.length} รายการสาธิต</h2><p class="muted">Rule: ${c.rule} · ผลลัพธ์บังคับ Published + Available ทุกครั้ง</p></div><a class="button button--outline" href="#/search">ปรับตัวกรองเพิ่มเติม</a></div><div class="property-grid">${items.map(UI.propertyCard).join("")}</div><div class="mini-note" style="margin-top:30px">หน้า Production จะ index ได้เฉพาะ Collection ที่มีเนื้อหา TH/EN, Inventory เพียงพอ และผ่าน SEO Publication Gate</div></div></section>`);
   }
 
   function portfolio() {
@@ -170,5 +196,5 @@
     return page("", `<section class="section"><div class="container--narrow empty-state"><div class="empty-state__icon">46</div><h1 style="font-size:3rem">ไม่พบหน้าที่ต้องการ</h1><p class="muted">เส้นทางนี้ไม่ได้อยู่ใน Prototype</p><a class="button button--navy" href="#/home">กลับหน้าหลัก</a></div></section>`);
   }
 
-  window.PublicViews = { home, search, property, compare, portfolio, article, contact, notFound };
+  window.PublicViews = { home, search, property, compare, collection, portfolio, article, contact, notFound };
 })();

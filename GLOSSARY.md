@@ -24,6 +24,14 @@ _Avoid_: Filter Result, Internal Search Result
 ส่วนสาธารณะของเว็บไซต์ที่ผู้เข้าชมใช้ค้นหาและดู **Listing** สำหรับขาย เช่า หรือเซ้ง ซึ่ง 46 Real Estate เป็นผู้ตรวจสอบและควบคุมการเผยแพร่
 _Avoid_: Marketplace, Agent Portal
 
+**Demo Prototype**:
+เว็บไซต์สาธิตที่ใช้ทบทวนหน้าตา เส้นทางผู้ใช้ และขอบเขต Feature ก่อนพัฒนา Production โดยข้อมูลและพฤติกรรมไม่ถือเป็นระบบจริง
+_Avoid_: Production Website, Staging Environment
+
+**Project Guide**:
+คู่มือภายในสำหรับรวบรวมการตัดสินใจ ข้อมูลที่ต้องจัดเตรียม วิธีใช้งาน และความพร้อมก่อนเปิดระบบ โดยต้องปรับให้ตรงกับระบบเวอร์ชันปัจจุบัน
+_Avoid_: Demo Prototype, Production Back Office
+
 ## Property and Listings
 
 **Property**:
@@ -170,11 +178,11 @@ _Avoid_: Public Location
 ค่าพื้นที่มาตรฐานของ **Property** หรือ **Unit** ในหน่วยตารางเมตร ซึ่งสามารถแสดงเป็นไร่–งาน–ตารางวาสำหรับที่ดินได้โดยไม่สร้างค่าพื้นที่อีกชุดที่ขัดแย้งกัน
 _Avoid_: Display Area, Free-text Area
 
-## Future Candidates
+## Discovery Features
 
 **Compare Feature**:
-แนวคิด Phase 2 สำหรับเปรียบเทียบข้อมูลและราคาของหลาย **Listing** ซึ่งยังไม่อยู่ในขอบเขต MVP และยังไม่มี Acceptance Criteria
-_Avoid_: Confirmed MVP Feature
+ความสามารถใน MVP สำหรับเปรียบเทียบราคา พื้นที่ และ **Property Attribute Value** ที่กำหนดให้เปรียบเทียบได้ของหลาย **Listing**
+_Avoid_: Market Valuation, External Price Comparison
 
 ## Rental Scope
 
@@ -187,3 +195,27 @@ _Avoid_: Short Stay, Hotel Booking
 **Primary Service Area**:
 กรุงเทพมหานครและปริมณฑล ซึ่งเป็นพื้นที่เน้นในระยะแรกโดยไม่จำกัดความสามารถของระบบในการรองรับ **Property** ทั่วประเทศไทย
 _Avoid_: Supported Area หากทำให้เข้าใจว่าพื้นที่อื่นลงประกาศไม่ได้
+
+**Geographic Area**:
+ขอบเขตพื้นที่ที่มีชื่อและลำดับชั้น เช่น จังหวัด เขต/อำเภอ แขวง/ตำบล หรือย่าน สำหรับจัดหมวดและค้นหา **Property**
+_Avoid_: Location Text, Free-form Area
+
+**Point of Interest (POI)**:
+สถานที่ที่มีชื่อและตำแหน่งซึ่งเกี่ยวข้องกับการค้นหา **Property** เช่น สถานีรถไฟฟ้า โรงเรียน มหาวิทยาลัย โรงพยาบาล ห้าง สวน หรือย่านธุรกิจ
+_Avoid_: Nearby Text, Landmark String
+
+**Transit Station**:
+**Point of Interest** ประเภทสถานีขนส่งสาธารณะ ซึ่งสัมพันธ์กับสายการเดินทางหนึ่งสายหรือมากกว่า
+_Avoid_: BTS Flag, MRT Flag, Station Text
+
+**Nearby Place Relation**:
+ความสัมพันธ์ระหว่าง **Project** หรือ **Property** กับ **Point of Interest** ที่บอกระยะทางและความสดใหม่ของการคำนวณ
+_Avoid_: Near BTS Boolean, Nearby Description
+
+**Approximate Distance**:
+ระยะห่างโดยประมาณที่คำนวณจากตำแหน่งสองจุดและต้องแสดงให้ผู้ใช้ทราบว่าไม่ใช่ระยะเดินทางจริง
+_Avoid_: Walking Distance, Exact Distance
+
+**Discovery Collection**:
+กลุ่ม **Listing** ที่คัดด้วยกฎหรือจัดด้วยคนเพื่อช่วยค้นหาตามทำเลหรือไลฟ์สไตล์ เช่น ใกล้ BTS, Pet Friendly หรือพร้อมเข้าอยู่
+_Avoid_: Hard-coded Homepage Category, Search Category

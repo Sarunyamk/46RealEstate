@@ -19,3 +19,5 @@ python -m http.server 4173 -d prototype
 - State ถูกจำลองในหน่วยความจำและ Local Storage; refresh อาจรีเซ็ตข้อมูล Backoffice
 - Leaflet/OpenStreetMap และภาพ Demo ต้องใช้อินเทอร์เน็ต หากโหลดไม่ได้ UI fallback ยังคงแสดงได้
 - Prototype ไม่ใช่ production implementation และไม่ใช่ระบบ Booking/CRM
+- รองรับตัวอย่าง Location/POI filters, Discovery Collections และระยะทางโดยประมาณตาม Requirement ล่าสุด
+- คู่มือการตัดสินใจและการเตรียมข้อมูลอยู่ที่ [`../guide/`](../guide/README.md)

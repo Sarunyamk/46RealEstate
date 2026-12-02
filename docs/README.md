@@ -19,12 +19,15 @@
 13. [Prototype Brief](./prototype/prototype-brief.md)
 14. [Content Control Matrix](./prototype/content-control-matrix.md)
 15. [Open Items](./planning/open-items.md)
+16. [Project Guide Prototype](../guide/README.md) — Decision Center, input checklist และคู่มือเริ่มต้น
 
 ## Supporting Documents
 
 - [Architecture Decision Records](./adr/)
+- [Property Discovery Benchmark](./research/property-discovery-benchmark.md)
 - [Data Governance and PDPA](./privacy/data-governance.md)
 - [Production Readiness](./operations/production-readiness.md)
+- [Version the Project Guide with the product](./adr/0021-version-guide-with-product.md)
 
 ## Source-of-truth Rules
 

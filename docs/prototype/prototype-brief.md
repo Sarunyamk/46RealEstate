@@ -35,6 +35,7 @@ Prototype เป็น Demo ไม่เชื่อม Production API/Database 
 - Hero + search
 - Buy/Rent/Transfer entries
 - Hot Property carousel
+- Discovery Collections: near transit, education, pet friendly, ready to move, family/luxury/investment examples
 - Property type exploration
 - Featured/new listings
 - company/services/portfolio teasers
@@ -44,7 +45,8 @@ Prototype เป็น Demo ไม่เชื่อม Production API/Database 
 ### Search Results
 
 - keyword/location input
-- transaction/type/location/price/bed/bath/area filters
+- transaction/type/location/price/bed/bath/area/furnishing/pet/move-in/nearby POI filters
+- typed location suggestions and quick collection chips
 - dynamic type-specific filters
 - sort/pagination/result count
 - mobile filter drawer
@@ -59,6 +61,7 @@ Prototype เป็น Demo ไม่เชื่อม Production API/Database 
 - attributes/amenities
 - approximate Leaflet map with visible attribution
 - nearby places
+- POI category, approximate distance and calculation-method label
 - custom video poster
 - Responsible Agent/company fallback
 - phone/Email/LINE/Inquiry
@@ -109,6 +112,14 @@ Search/filter/status/type/project/assignee, bulk selection where safe, create, i
 ### Property Schema
 
 Admin/Manager view for Property Type, Attribute Definition, options, validation, visible/filterable/comparable and deprecation.
+
+### Location and POI
+
+Geographic Area/POI list, transit line/station identity, coordinates, source/verification state, Project/Property nearby preview and recalculate/review action.
+
+### Discovery Collections
+
+Manual/Dynamic mode, localized content, approved rule builder, result preview, placement/order/schedule and publication state.
 
 ### Hot Property
 

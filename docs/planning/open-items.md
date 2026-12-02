@@ -44,7 +44,9 @@
 - Agent commission, revenue, ranking, target หรือ sales countdown
 - Public/External Agent accounts และ self-publishing
 - Booking, online payment, reservation และ contract management
-- Map-based search
+- Map/draw-boundary search and commute-time routing
+- Saved Search alerts and public notification preferences
+- External market-price comparison/valuation
 - Automated LINE conversation synchronization
 - AI translation auto-publish
 
@@ -52,3 +54,4 @@
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน
 - ต้องมี Content Ownership Overlay ระบุสิ่งที่แก้ผ่าน Back Office, system-generated และ code-owned
+- Project Guide prototype ต้องรวบรวม Decision Checklist, Business Inputs, คู่มือ Back Office/CSV/SEO, ค่าใช้จ่าย และ Launch Checklist โดยไม่สร้างข้อมูลบริษัทแทนเจ้าของ

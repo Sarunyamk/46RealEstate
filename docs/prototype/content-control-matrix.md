@@ -19,6 +19,7 @@ Legend:
 | Transaction entry cards | System + BO | Transaction taxonomy + CMS copy | Admin | Types fixed to sale/rent/transfer |
 | Property type cards | BO + System | Property Type definitions | Admin | Manager only with schema capability |
 | Hot Property items/order/schedule | BO | Listings / Hot Property | Manager | Auto-removes invalid listings |
+| Discovery Collections | BO + System | Collection definition + published search projection | Manager/Admin | Manual or approved dynamic rules |
 | Listing cards | System | Published Listing projection | Manager supplies data | Layout Code-owned |
 | Company intro/services | BO | CMS / About, Services | Admin | No invented claims |
 | Portfolio teaser/case studies | BO | CMS / Portfolio | Admin | Approved evidence only |
@@ -38,6 +39,8 @@ Legend:
 | Gallery/cover/floor plan | BO + System | Media assets/order | Manager | Drive import then CDN |
 | Amenities/dynamic attributes | BO | Property values/definitions | Manager/Admin schema | Validated by definition |
 | Public location/map marker | BO + System | Public Location | Manager | Map renderer Code/provider config |
+| Nearby POI identity/source | BO + System | Point of Interest master | Manager/Admin | Stable code; verified source |
+| Approximate distance | System | Project/Property coordinates + POI coordinates | None | Labelled approximate; recalculable |
 | Private address | BO private | Property private data | Manager/Admin | Never public |
 | Responsible Agent | BO | Listing Assignee + Agent Profile | Manager/Admin | Agent cannot edit listing |
 | Agent public contact visibility | BO | Agent Profile visibility | Admin | Company fallback System-generated |
@@ -77,6 +80,9 @@ Legend:
 | User/ordinary role status | BO | Superadmin/Admin | Cannot alter Superadmin boundary |
 | Technical integrations/secrets | BO restricted | Superadmin | Never exposed to ordinary Admin |
 | Property Type/Attribute Definition | BO | Admin; delegated Manager capability | Audited/versioned |
+| Geographic Area/POI/Transit master | BO | Admin/Manager | Core identity; source and verification audited |
+| Nearby Place Relation | System + BO review | Worker; Manager reviews/recalculates | Project relation inherited unless override |
+| Discovery Collection | BO + System | Admin/Manager | Rule validation, preview and publication gate |
 | Core Property Fields/workflows | Code | Developer | Not configurable from UI |
 | CSV Template structure | Code + version | Developer/System | Manager uses template, cannot redefine it |
 | Hot Property | BO | Manager/Admin | Rule-enforced |

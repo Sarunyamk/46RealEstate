@@ -21,6 +21,8 @@ Representative resources:
 GET  /public/listings
 GET  /public/listings/{localizedSlugOrCode}
 GET  /public/search/suggestions
+GET  /public/places
+GET  /public/collections/{localizedSlugOrKey}
 GET  /public/content/{type}/{slug}
 POST /public/inquiries
 
@@ -33,6 +35,12 @@ POST /admin/listings/{id}/unpublish
 POST /admin/listings/{id}/archive
 POST /admin/imports/properties
 POST /admin/imports/{id}/confirm
+GET  /admin/geographic-areas
+GET  /admin/points-of-interest
+POST /admin/points-of-interest
+POST /admin/properties/{id}/nearby/recalculate
+GET  /admin/discovery-collections
+POST /admin/discovery-collections
 GET  /admin/audit-events
 ```
 
@@ -49,6 +57,9 @@ Exact resource naming is finalized with the OpenAPI design; action endpoints are
 
 - Validate content type, body size, path/query/body values and unknown properties.
 - Use allowlists for sort/filter fields.
+- Location query uses stable `areaId`, `projectId` or `poiId` plus validated `maxDistanceMeters`; localized names are display text, not identifiers.
+- Public search may sort by distance only when a POI/location context is present.
+- Approximate and routed distance fields are distinct contract values with calculation method/timestamp.
 - Public filter state has deterministic serialization and stable ordering.
 - State-changing/retryable operations accept idempotency where duplicates have business impact, especially Inquiry and import confirmation.
 - Never use GET for state changes.

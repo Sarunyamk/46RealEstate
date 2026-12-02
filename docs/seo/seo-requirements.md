@@ -35,6 +35,8 @@ Non-indexable pages may remain accessible to users. Closed Listing uses `noindex
 - User filter URLs are shareable but not automatically indexable.
 - Curated SEO Landing Pages are explicit CMS entities with unique content/query definition.
 - Do not generate pages for every price/bed/amenity combination.
+- POI/filter combinations become indexable only through an approved SEO Landing Page or Discovery Collection with unique TH/EN content and sufficient live inventory.
+- Do not auto-generate indexable pages for every station, school, radius or empty/low-inventory combination.
 - Empty/nonsensical combinations return correct status/robots behavior.
 
 Google warns faceted navigation can create near-infinite crawl spaces: https://developers.google.com/crawling/docs/faceted-navigation
@@ -77,6 +79,7 @@ Google sitemap guidance: https://developers.google.com/search/docs/crawling-inde
 
 - Thai/English reviewed content; no thin auto-translation.
 - Location/type landing pages require useful introduction, FAQs/context, internal links and sufficient live inventory.
+- Station/school/university pages explain the place, distance semantics and relevant area context; they must not imply school catchment, guaranteed walking time or official affiliation without verified evidence.
 - Case Studies and claims require evidence/approval.
 - Article authorship and modified/published dates are accurate.
 - Related links connect Article/Area Guide/Listing without doorway-page generation.

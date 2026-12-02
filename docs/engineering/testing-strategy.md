@@ -45,6 +45,7 @@ Run against real disposable PostgreSQL with migrations. Verify constraints, tran
 - retry/dead-letter behavior
 - Outbox claim/recovery
 - Typesense rebuild/reconciliation
+- POI projection and Nearby Place Relation recalculation/idempotency
 - Drive import validation and partial failure
 - targeted revalidation message
 
@@ -54,9 +55,10 @@ Critical public paths:
 
 1. Home → Hot Property → Listing Detail → LINE/Inquiry
 2. Search/filter/pagination → language switch with context
-3. Compare up to four and handle closed item
-4. Owner/Partner Inquiry with privacy choices
-5. Closed URL → unavailable message → related listing
+3. Discovery Collection → POI filter → Listing Detail nearby context
+4. Compare up to four and handle closed item
+5. Owner/Partner Inquiry with privacy choices
+6. Closed URL → unavailable message → related listing
 
 Critical Back Office paths:
 
@@ -67,6 +69,8 @@ Critical Back Office paths:
 5. CSV preview/errors/confirm
 6. Hot Property scheduling/removal
 7. Archive and forbidden hard delete
+8. POI create/verify → Project relation recalculate → public approximate distance
+9. Dynamic Discovery Collection preview/publish with Published + Available enforcement
 
 ### Accessibility Tests
 
@@ -84,6 +88,7 @@ Critical Back Office paths:
 - redirects preserve locale/entity
 - structured data validates and matches visible content
 - private data never appears in HTML/JSON-LD
+- arbitrary POI/filter URLs stay non-indexable while approved POI Landing Pages have unique localized metadata
 
 ### Performance Tests
 

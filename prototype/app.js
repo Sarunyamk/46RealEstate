@@ -23,6 +23,7 @@
     else if (route === "/search") html = window.PublicViews.search();
     else if (route.startsWith("/property/")) html = window.PublicViews.property(route.split("/").pop());
     else if (route === "/compare") html = window.PublicViews.compare();
+    else if (route.startsWith("/collection/")) html = window.PublicViews.collection(route.split("/").pop());
     else if (route === "/portfolio") html = window.PublicViews.portfolio();
     else if (route === "/article") html = window.PublicViews.article();
     else if (route === "/contact") html = window.PublicViews.contact();
@@ -30,6 +31,8 @@
     else if (route === "/admin/properties") { html = window.AdminViews.properties(); title = "Properties — 46 Backoffice Demo"; }
     else if (route.startsWith("/admin/property/")) { html = window.AdminViews.propertyEditor(route.split("/").pop()); title = "Property Editor — 46 Backoffice Demo"; }
     else if (route === "/admin/schema") { html = window.AdminViews.schema(); title = "Property Schema — 46 Backoffice Demo"; }
+    else if (route === "/admin/locations") { html = window.AdminViews.locations(); title = "Location & POI — 46 Backoffice Demo"; }
+    else if (route === "/admin/collections") { html = window.AdminViews.collections(); title = "Discovery Collections — 46 Backoffice Demo"; }
     else if (route === "/admin/hot") { html = window.AdminViews.hot(); title = "Hot Property — 46 Backoffice Demo"; }
     else if (route === "/admin/import") { html = window.AdminViews.importCsv(); title = "CSV Import — 46 Backoffice Demo"; }
     else if (route === "/admin/content") { html = window.AdminViews.content(); title = "Content Editor — 46 Backoffice Demo"; }
@@ -137,7 +140,7 @@
       toast(state.favorites.has(id) ? "บันทึกในรายการโปรดแล้ว" : "นำออกจากรายการโปรดแล้ว", "ข้อมูลเก็บใน Browser เท่านั้น เพราะ Public ไม่มีบัญชี");
       render();
     }
-    if (action === "reset-filters") { state.filters = { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", sort: "recommended", query: "" }; render(); }
+    if (action === "reset-filters") { state.filters = { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", bedrooms: "ทั้งหมด", areaMin: "", furnishing: "ทั้งหมด", pet: "ทั้งหมด", nearby: "ทั้งหมด", sort: "recommended", query: "" }; render(); }
     if (action === "toggle-filter") button.closest(".filter-panel")?.classList.toggle("is-open");
     if (action === "open-inquiry") inquiryModal(button.dataset.property);
     if (action === "line-demo") toast("เปิด LINE Official Demo", `Production จะใช้ LINE OA จริงของบริษัท: ${data.company.line}`);
@@ -157,6 +160,9 @@
     if (action === "audit-demo") openModal(`<span class="eyebrow">Audit history</span><h2>การเปลี่ยนแปลงล่าสุด</h2><div class="activity-list"><div class="activity-item"><span class="activity-icon">✎</span><div><strong>Admin Demo แก้ราคาเช่า</strong><span>65,000 → 68,000 · 2 ธ.ค. 2569 10:42</span></div></div><div class="activity-item"><span class="activity-icon">✓</span><div><strong>Manager Demo Publish Listing</strong><span>TH/EN gate passed · 1 ธ.ค. 2569 16:05</span></div></div></div>`);
     if (action === "open-schema-modal") schemaModal();
     if (action === "schema-history") toast("เปิด Version history", "Definition ที่ใช้งานแล้วต้อง Deprecate แทนการเปลี่ยน Data Type โดยตรง");
+    if (["add-poi", "edit-poi", "import-poi"].includes(action)) toast("เปิดตัวจัดการ POI", "เก็บ Stable code, TH/EN, Category, Coordinate, Source และ Verification date");
+    if (action === "recalculate-nearby") toast("สร้าง Nearby recalculation job", "ระบบคำนวณ Approximate Distance ใหม่จาก Project/Property coordinate และบันทึก freshness");
+    if (["add-collection", "edit-collection", "collection-order"].includes(action)) toast("เปิด Discovery Collection editor", "Preview กฎและผล Published + Available ก่อน Publish");
     if (action === "add-hot") toast("เลือก Published Listing", "เฉพาะ Available Listing เท่านั้นที่เพิ่มเข้า Hot Property ได้");
     if (action === "move-hot") {
       const index = state.hotOrder.indexOf(button.dataset.id);
@@ -178,10 +184,11 @@
     if (target.matches("[data-filter]")) { state.filters[target.dataset.filter] = target.value; render(); }
     if (target.matches('[data-action="compare"]')) {
       const id = target.dataset.id;
-      if (target.checked && state.compare.size >= 3) { target.checked = false; toast("เปรียบเทียบได้สูงสุด 3 รายการ"); return; }
+      if (target.checked && state.compare.size >= 4) { target.checked = false; toast("เปรียบเทียบได้สูงสุด 4 รายการ"); return; }
       target.checked ? state.compare.add(id) : state.compare.delete(id);
       toast(`รายการเปรียบเทียบ: ${state.compare.size}`, "เปิดหน้า Compare เพื่อดูรายละเอียดแบบตาราง");
     }
+    if (target.matches('[data-filter-check="pet"]')) { state.filters.pet = target.checked ? "อนุญาต" : "ทั้งหมด"; render(); }
     if (target.matches('[data-action="inquiry-status"]')) { state.inboxStatus[target.dataset.id] = target.value; toast(`เปลี่ยนสถานะเป็น ${target.value}`, "บันทึก Audit Event โดยไม่มี Assignment หรือ Pipeline"); }
   });
 

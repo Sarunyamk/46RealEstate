@@ -125,6 +125,14 @@ Adapters normalize library/provider errors into owned errors. Provider-specific 
 - Production must select an approved no-cost/self-hosted source; standard OSM tile service has no SLA and cannot be assumed for heavy traffic.
 - Store approximate public coordinates separately from private exact coordinates.
 
+### Location and distance boundary
+
+- Geographic Area, POI, Transit Line/Station and Nearby Place Relation are authoritative PostgreSQL domain data; they are not Dynamic Attributes.
+- Typesense projection includes approved POI IDs/categories and approximate distance data needed for public filtering; it remains rebuildable.
+- A provider-free DistanceCalculator computes straight-line Approximate Distance from coordinates.
+- Optional routed walking distance/time uses a replaceable adapter and must record provider/method/freshness; it cannot silently masquerade as approximate distance.
+- Project location/nearby relations feed its Property/Unit projection unless an audited Property override exists.
+
 ## 9. Authentication and Authorization
 
 - No public accounts.

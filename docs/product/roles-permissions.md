@@ -26,6 +26,9 @@ Public actors cannot create, edit or publish Property/Listing records.
 | Manage corporate/content/SEO pages | Yes | Yes | Optional capability | No |
 | Manage Property Type templates | Yes | Yes | Yes | No |
 | Manage Dynamic Attribute Definitions | Yes | Yes | Yes | No |
+| Manage Geographic Area/POI/Transit master | Yes | Yes | Yes | No |
+| Review/recalculate Nearby Place Relations | Yes | Yes | Yes | No |
+| Manage Discovery Collections | Yes | Yes | Yes | No |
 | Import/export CSV | Yes | Yes | Yes | No |
 | View lightweight Inquiry Inbox | Yes | Yes | Yes | No by default |
 | Manage ordinary users and roles | Yes | Yes | No | No |

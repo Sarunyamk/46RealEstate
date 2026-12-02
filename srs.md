@@ -39,12 +39,12 @@
 ### 3.1 MVP In Scope
 
 - หน้า Home, About, Services, Portfolio/Case Study และ Contact
-- Property Search, Filter, Sort, Pagination, Detail, Nearby/Related, Favorite, Share และ Compare
+- Property Search, type-aware Filter, POI/Nearby Discovery, Discovery Collections, Sort, Pagination, Detail, Related, Favorite, Share และ Compare
 - Hot Property Carousel และประกาศทั่วไป
 - ธุรกรรมขาย เช่า และเซ้ง โดยทรัพย์เดียวมีหลาย Listing ได้
 - แบบฟอร์มติดต่อแบบสั้นสำหรับผู้สนใจ เจ้าของทรัพย์ และ Agent/Co-broker
 - Content Hub, Article และ Area Guide ภาษาไทย/อังกฤษ
-- Backoffice สำหรับ Property Publishing, Dynamic Attributes, Media Import, CSV Import, Hot Property, Content, User/Role และ Inquiry Inbox แบบจำกัด
+- Backoffice สำหรับ Property Publishing, Dynamic Attributes, Geographic Area/POI, Discovery Collections, Media Import, CSV Import, Hot Property, Content, User/Role และ Inquiry Inbox แบบจำกัด
 - Audit Trail สำหรับการกระทำสำคัญ
 - SEO, Accessibility, Responsive Design, Analytics Consent และ Privacy Controls
 
@@ -57,6 +57,7 @@
 - Commission, Revenue, Sales Ranking และ Agent Performance
 - ระบบสร้าง Schema ฐานข้อมูลหรือแก้ Source Code ผ่าน Backoffice
 - AI Translation แบบ Auto-publish และการ Sync ประกาศไป Marketplace อัตโนมัติ
+- Map/draw-boundary search, commute-time routing, Saved Search Alert และ External Market Valuation
 
 Future scope ต้องผ่านการอนุมัติใหม่ ห้ามรวมเข้า MVP โดยนัย
 
@@ -108,14 +109,15 @@ Permission ใช้ Deny-by-default และตรวจที่ API ทุ�
 
 ### 6.2 Search and Discovery
 
-- ค้นหาและกรองตาม Transaction, Property Type, Location, Project, Price, Bedroom, Bathroom, Area, Amenities และ Dynamic Filter ที่อนุญาต
+- ค้นหาและกรองตาม Transaction, Property Type, Geographic Area/Project, Price, Bedroom, Bathroom, Area, Furnishing, Pet Policy, Move-in Availability, Amenities, Nearby POI และ Dynamic Filter ที่อนุญาต
 - Search state อยู่ใน URL เพื่อ Share, Back/Forward และ SEO ได้
-- Sort อย่างน้อย Latest, Price Low–High และ Price High–Low
-- Listing Card แสดงรูป ราคา Transaction, Type, Location, Key facts, Availability และ Hot badge เมื่อเกี่ยวข้อง
+- Sort อย่างน้อย Recommended, Latest/Last Verified, Price Low–High/High–Low, Area และ Nearest เมื่อมี POI context
+- Listing Card แสดงรูป ราคา Transaction, Type, Location, Key facts, Availability, POI ที่ใกล้ที่สุดพร้อม Approximate Distance และ Hot badge เมื่อเกี่ยวข้อง
 - Compare รองรับรายการที่เปรียบเทียบกันได้และแสดงค่าไม่พร้อมใช้อย่างชัดเจน
 - Favorite ใช้ Local Storage ใน MVP เพราะ Public ไม่มีบัญชี
-- Listing Detail มี Gallery, Facts, Dynamic Attributes, Description, Map, Assigned Agent, Contact CTA, Related/Nearby และ SEO metadata
+- Listing Detail มี Gallery, Facts, Dynamic Attributes, Description, Map, Assigned Agent, Contact CTA, Nearby Places แยกประเภท, Related และ SEO metadata
 - Listing ที่ไม่พร้อมให้บริการแล้วยังคงเข้าถึงได้ แสดงสถานะชัดเจนและแนะนำทรัพย์ใกล้เคียง
+- Home/Landing มี Discovery Collections เช่น ใกล้ BTS/MRT, ใกล้สถานศึกษา, Pet Friendly, พร้อมเข้าอยู่, Family, Luxury และ Investment
 
 ### 6.3 Inquiry and Contact
 
@@ -167,6 +169,15 @@ Permission ใช้ Deny-by-default และตรวจที่ API ทุ�
 - Production ต้องเลือก Tile/Geocoding Provider ที่สอดคล้อง Usage Policy และปริมาณใช้งาน
 - Integration อยู่หลัง Map/Geocoding Adapter และห้ามผูก Business Logic กับ Provider
 - ห้ามเลือกบริการมีค่าใช้จ่ายโดยไม่ได้รับอนุมัติจากเจ้าของโครงการ
+
+### 6.9 Location, POI and Discovery Collections
+
+- Geographic Area, Point of Interest, Transit Line/Station และ Nearby Place Relation เป็น Core Domain ไม่ใช่ Dynamic Attribute หรือข้อความใน Listing
+- Project เป็นแหล่งพิกัด/POI เริ่มต้นให้ Property/Unit ในโครงการ; override ต้องมีเหตุผลและ Audit
+- MVP คำนวณ Approximate straight-line distance โดยไม่พึ่ง Routing Provider และแสดงคำว่า “ประมาณ”
+- Walking distance/time แสดงเมื่อมีข้อมูล routed ที่ตรวจสอบได้จาก replaceable provider เท่านั้น
+- Admin/Manager จัดการ POI, source, verification, relation review และ Discovery Collection ผ่าน Backoffice
+- Collection รองรับ Manual/Dynamic rules, TH/EN, placement, schedule, preview และ Publish gate
 
 Functional detail ทั้งหมดอยู่ที่ [Feature Requirements](docs/product/feature-requirements.md)
 
@@ -286,9 +297,10 @@ Prototype ต้องมี **Content Ownership Overlay** ที่เปิด
 Prototype ต้องแสดงอย่างน้อย:
 
 - Home + Hot Property, Search/Filter/Results, Listing Detail และ Compare
+- Discovery Collections, Nearby POI filters/card context และ Nearby Places บน Listing Detail
 - Portfolio/Case Study, Article/Area Guide และ Contact/ฝากทรัพย์/Co-broker
 - Responsive layout, meaningful animation และ key UI states
-- Backoffice Dashboard, Property List/Editor, Dynamic Schema, Hot Property, CSV Import, Content, User/Role และ Inquiry Inbox
+- Backoffice Dashboard, Property List/Editor, Dynamic Schema, Location/POI, Discovery Collections, Hot Property, CSV Import, Content, User/Role และ Inquiry Inbox
 - Content Ownership Overlay ที่บอกว่าอะไรแก้ผ่าน Backoffice ได้
 - Demo data ต้องติดป้ายชัดว่าเป็นข้อมูลสมมติ
 

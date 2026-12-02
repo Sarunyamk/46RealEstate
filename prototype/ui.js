@@ -6,7 +6,7 @@
     lang: "TH",
     favorites: new Set(savedFavorites),
     compare: new Set(["noble-river-1801", "sathorn-heritage-2804", "ari-courtyard-home"]),
-    filters: { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", sort: "recommended", query: "" },
+    filters: { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", bedrooms: "ทั้งหมด", areaMin: "", furnishing: "ทั้งหมด", pet: "ทั้งหมด", nearby: "ทั้งหมด", sort: "recommended", query: "" },
     importStep: 1,
     hotOrder: data.properties.filter((p) => p.hot).map((p) => p.id),
     inboxStatus: { "inq-001": "New", "inq-002": "Contacted", "inq-003": "New", "inq-004": "Closed" },
@@ -23,6 +23,8 @@
     users: "◎",
     inbox: "✉",
     dashboard: "◫",
+    location: "⌾",
+    collections: "▥",
   };
 
   function publicHeader(active = "") {
@@ -74,6 +76,7 @@
     const state = window.PrototypeState;
     const isFavorite = state.favorites.has(p.id);
     const inCompare = state.compare.has(p.id);
+    const nearest = (p.nearby || []).slice().sort((a, b) => a.distance - b.distance)[0];
     return `<article class="property-card reveal" data-property-id="${p.id}" data-owner="BO">
       <div class="property-card__media">
         <a href="#/property/${p.id}" aria-label="ดู ${p.titleTh}"><img src="${p.image}" alt="ภาพสาธิต ${p.titleTh}" loading="lazy" /></a>
@@ -85,6 +88,7 @@
         <h3><a href="#/property/${p.id}">${p.titleTh}</a></h3>
         <div class="property-card__price">${p.priceLabel}</div>
         <ul class="property-facts">${p.beds ? `<li>${p.beds} ห้องนอน</li>` : ""}${p.baths ? `<li>${p.baths} ห้องน้ำ</li>` : ""}<li>${p.area.toLocaleString()} ตร.ม.</li><li>${p.floor}</li></ul>
+        ${nearest ? `<div class="property-nearby" data-owner="SYSTEM"><span>⌾</span><span>${nearest.name} · ประมาณ ${formatDistance(nearest.distance)}</span></div>` : ""}
         <div class="property-card__footer">
           <label class="compare-check"><input type="checkbox" data-action="compare" data-id="${p.id}" ${inCompare ? "checked" : ""} /> เปรียบเทียบ</label>
           <a class="button button--ghost button--small" href="#/property/${p.id}">ดูรายละเอียด</a>
@@ -98,6 +102,8 @@
       ["dashboard", "Dashboard", "#/admin", "dashboard"],
       ["properties", "Properties", "#/admin/properties", "building"],
       ["schema", "Property Schema", "#/admin/schema", "schema"],
+      ["locations", "Location & POI", "#/admin/locations", "location"],
+      ["collections", "Collections", "#/admin/collections", "collections"],
       ["hot", "Hot Property", "#/admin/hot", "hot"],
       ["import", "CSV Import", "#/admin/import", "import"],
       ["content", "Content", "#/admin/content", "content"],
@@ -109,9 +115,9 @@
         ${brand()}
         <nav class="admin-nav" aria-label="เมนู Backoffice">
           <div class="admin-nav__label">Workspace</div>
-          ${nav.slice(0, 5).map(([key, label, href, icon]) => `<a href="${href}" ${active === key ? 'aria-current="page"' : ""}><span class="admin-nav__icon">${icons[icon]}</span><span>${label}</span></a>`).join("")}
+          ${nav.slice(0, 7).map(([key, label, href, icon]) => `<a href="${href}" ${active === key ? 'aria-current="page"' : ""}><span class="admin-nav__icon">${icons[icon]}</span><span>${label}</span></a>`).join("")}
           <div class="admin-nav__label">Manage</div>
-          ${nav.slice(5).map(([key, label, href, icon]) => `<a href="${href}" ${active === key ? 'aria-current="page"' : ""}><span class="admin-nav__icon">${icons[icon]}</span><span>${label}</span></a>`).join("")}
+          ${nav.slice(7).map(([key, label, href, icon]) => `<a href="${href}" ${active === key ? 'aria-current="page"' : ""}><span class="admin-nav__icon">${icons[icon]}</span><span>${label}</span></a>`).join("")}
         </nav>
         <div class="admin-user"><span class="agent__avatar">AD</span><span class="agent__info"><strong>Admin Demo</strong><small>Company owner</small></span></div>
       </aside>
@@ -130,5 +136,9 @@
     return `<span class="status status--${cls}">${label}</span>`;
   }
 
-  window.UI = { publicHeader, footer, propertyCard, adminShell, statusBadge, brand };
+  function formatDistance(meters) {
+    return meters < 1000 ? `${meters.toLocaleString()} ม.` : `${(meters / 1000).toFixed(1)} กม.`;
+  }
+
+  window.UI = { publicHeader, footer, propertyCard, adminShell, statusBadge, brand, formatDistance };
 })();

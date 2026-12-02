@@ -39,8 +39,8 @@ Acceptance:
 
 - Browse ซื้อ เช่า และเซ้งได้โดยไม่ Login
 - Search ไทย/อังกฤษจากชื่อ โครงการ ทำเล รหัสประกาศ และข้อความที่อนุญาตให้ index
-- Filter ใช้ร่วมกันได้: transaction, property type, location, price, bedrooms, bathrooms, canonical area, amenities และ dynamic filterable attributes
-- Sort: latest, price ascending/descending และ area
+- Filter ใช้ร่วมกันได้: transaction, property type, Geographic Area/Project, price, bedrooms, bathrooms, canonical/land area, furnishing, pet policy, move-in availability, nearby POI, amenities และ dynamic filterable attributes
+- Sort: recommended, latest/last verified, price ascending/descending, area และ nearest selected POI
 - URL เก็บ filter/sort/page state; pagination มี URL ถาวร
 - Empty state มีข้อความตามภาษาและปุ่มล้างตัวกรอง
 
@@ -81,6 +81,22 @@ Acceptance:
 
 - Favorite อยู่ใน browser และแจ้งว่าหายได้เมื่อผู้ใช้ล้างข้อมูล
 - Share/copy ใช้ canonical localized URL ของ Listing
+
+### FR-P08 Location and Nearby Discovery
+
+- Search suggestion รองรับ Geographic Area, Project, Transit Station, School, University, Hospital, Shopping Mall, Park และ Business District
+- เลือก POI และระยะสูงสุดที่อนุญาต เช่น 500/800/1,000 เมตรสำหรับสถานี โดย threshold เป็น configuration ไม่ hard-code ใน Listing
+- Listing Card แสดง POI ที่เกี่ยวข้องมากที่สุดพร้อม Approximate Distance และคำว่า “ประมาณ”
+- Listing Detail แสดง Nearby Places แยก category พร้อมระยะและ calculation method
+- MVP ใช้ Approximate straight-line distance เป็น baseline; walking distance/time แสดงเฉพาะเมื่อมี routed calculation ที่ตรวจสอบได้
+- Private coordinate ห้ามออก public; Public Location/coordinate ต้องไม่เปิดเผยเลขห้องหรือจุดที่กระทบความเป็นส่วนตัว
+
+### FR-P09 Discovery Collections
+
+- Home และ Landing Page แสดง Discovery Collection เช่น ใกล้ BTS/MRT, ใกล้สถานศึกษา, Pet Friendly, พร้อมเข้าอยู่, Family, Luxury, Investment และ Updated Recently
+- Collection เป็น Manual หรือ Dynamic Rules ได้ มี TH/EN, placement, ordering, schedule, fallback และ publication status
+- Dynamic Collection ใช้ approved filter fields เท่านั้น และผล public ต้องเป็น Published + Available
+- การคลิก Collection เปิด Search/SEO Landing context ที่แชร์ URL ได้
 
 ## 3. Public Inquiries
 
@@ -161,6 +177,20 @@ Acceptance:
 - Manager ทำได้เมื่อได้รับ content capability
 - SEO mechanics สร้างโดยระบบ; editor แก้เฉพาะ approved controls
 
+### FR-A09 Geographic Area and POI Management
+
+- Admin/Manager จัดการ Geographic Area, POI, category, localized name, coordinate, source, active status และ verification date
+- Transit Station เชื่อม Transit Line/Station Code ได้หลายสายโดยไม่พิมพ์ชื่อสายซ้ำใน Listing
+- ระบบเสนอ Nearby Place Relation จาก Project/Property coordinate; Manager ตรวจ รับรอง หรือสั่งคำนวณใหม่ได้
+- Project location/relation เป็นค่าเริ่มต้นสำหรับ Property/Unit ในโครงการ; override ต้องมีเหตุผลและ Audit Event
+- CSV รับ stable POI/Project code หรือ coordinate แต่ไม่ให้ผู้ใช้กรอก distance text เป็น source of truth
+
+### FR-A10 Discovery Collection Management
+
+- Admin/Manager จัดการ Manual/Dynamic Collection, rules, TH/EN content, placement, order และ schedule
+- Preview จำนวนผลลัพธ์และตัวอย่าง Listing ก่อน Publish
+- ระบบเตือนเมื่อ Collection ไม่มีผลลัพธ์ มี Closed Listing หรือขาดภาษา
+
 ## 5. Internationalization
 
 - ทุก publishable content ต้องมีไทย/อังกฤษผ่าน review
@@ -171,4 +201,4 @@ Acceptance:
 
 ## 6. Future Scope
 
-Future scope ที่ห้าม Agent แอบรวมใน MVP: public accounts, self-publishing, booking/payment, CRM, commission, sales countdown/ranking, map search, automated LINE sync และ AI translation auto-publish.
+Future scope ที่ห้าม Agent แอบรวมใน MVP: public accounts, self-publishing, booking/payment, CRM, commission, sales countdown/ranking, map/draw-boundary search, commute-time routing, saved-search alerts, external market valuation, automated LINE sync และ AI translation auto-publish.
