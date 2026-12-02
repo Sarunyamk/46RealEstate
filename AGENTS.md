@@ -1,0 +1,58 @@
+# 46 Real Estate Agent Instructions
+
+## Current phase
+
+Requirements and architecture documentation are being finalized. A full interactive HTML prototype is authorized only after the Product Owner confirms shared understanding of the documentation. Production application implementation is not yet authorized.
+
+## Read before changing anything
+
+1. `srs.md`
+2. `GLOSSARY.md`
+3. `docs/README.md`
+4. The relevant product/architecture/engineering document
+5. ADRs referenced by that document
+
+Do not infer authorization from a prototype, screenshot, old SRS text or future-scope note.
+
+## Source-of-truth boundaries
+
+- NestJS is authoritative for authorization, validation, business workflow and persistence access.
+- Next.js owns rendering, interaction, localized routing, BFF endpoints and SEO delivery; it never imports Prisma or connects to PostgreSQL.
+- PostgreSQL is authoritative data. Typesense is a disposable public search projection.
+- Google Drive is a media source, not the production image host. Published images live in managed object storage/CDN.
+- OpenAPI is the HTTP contract; generate the TypeScript client used by Next.js.
+- `GLOSSARY.md` owns domain words. Do not introduce synonyms when a canonical term exists.
+
+## Architecture rules
+
+- TypeScript strict everywhere.
+- NestJS modular monolith: controller → application/use case → domain → owned port; infrastructure adapters point inward.
+- Never expose Prisma types, provider SDK types or database rows across module/API boundaries.
+- Do not create generic `utils`, `helpers`, `common`, base repositories or service locators without an explicit owned abstraction and at least two real consumers.
+- Reuse business knowledge, not superficial similarity. Prefer composition and domain-specific modules.
+- Core Property Fields are fixed. Configurable Property Attribute Definitions may not control authorization, workflow or publication semantics.
+- Published data is archived, not hard-deleted.
+- Every privileged change goes through server-side authorization and produces the required Audit Event.
+
+## Change discipline
+
+- If a requirement and an ADR conflict, stop and surface it.
+- When an architectural decision changes, write a replacement ADR and remove the obsolete ADR according to `domain-modeling` rules.
+- Update the canonical document, then update pointers; do not copy an entire rule into several places.
+- Any unresolved provider, legal, brand or operations decision stays in `docs/planning/open-items.md`.
+- Do not invent company facts, awards, testimonials, addresses, contacts, statistics or legal text.
+
+## Quality gates
+
+- Typecheck, lint, unit, integration, contract and relevant E2E tests.
+- Test authorization at the NestJS boundary even when Next.js already guards the UI/BFF.
+- Verify no private address, owner contact, internal note, session or Inquiry payload reaches public HTML, API, analytics, logs or search index.
+- Verify Thai/English metadata, canonical, hreflang, sitemap and robots behavior.
+- Verify keyboard, reduced motion and responsive behavior from 360px upward.
+- Measure LCP, INP and CLS; animation cannot waive performance targets.
+
+## Prototype-specific rules
+
+- Prototype data must be visibly labelled Demo and must not claim to be real company data.
+- Include a Content Ownership Overlay mapping UI regions to Back Office owner, role and source field.
+- Prototype behavior demonstrates requirements but does not redefine them.

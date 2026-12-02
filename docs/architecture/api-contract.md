@@ -1,0 +1,103 @@
+# API and Contract Rules
+
+## Contract Ownership
+
+- NestJS OpenAPI is the canonical HTTP contract.
+- Generate `packages/api-client`; never duplicate request/response interfaces by hand in Next.js.
+- API DTOs are explicit contract models, not Prisma entities or Domain objects.
+- Contract changes are reviewed and checked in CI for breaking changes.
+
+## Endpoint Families
+
+```text
+/api/v1/public/*     public read and Inquiry operations
+/api/v1/admin/*      authenticated Back Office operations
+/api/v1/system/*     worker/revalidation/internal callbacks; never browser-public
+```
+
+Representative resources:
+
+```text
+GET  /public/listings
+GET  /public/listings/{localizedSlugOrCode}
+GET  /public/search/suggestions
+GET  /public/content/{type}/{slug}
+POST /public/inquiries
+
+POST /admin/auth/*
+GET  /admin/properties
+POST /admin/properties
+PATCH /admin/properties/{id}
+POST /admin/listings/{id}/publish
+POST /admin/listings/{id}/unpublish
+POST /admin/listings/{id}/archive
+POST /admin/imports/properties
+POST /admin/imports/{id}/confirm
+GET  /admin/audit-events
+```
+
+Exact resource naming is finalized with the OpenAPI design; action endpoints are acceptable only for real state transitions, not generic CRUD aliases.
+
+## Hybrid BFF
+
+- Browser Client Components call same-origin Next BFF routes.
+- Next Server Components call NestJS directly with the generated server client.
+- BFF maps cookies/CSRF and web-specific shapes but does not reproduce business rules.
+- NestJS endpoints remain authoritative for authorization and validation.
+
+## Request Rules
+
+- Validate content type, body size, path/query/body values and unknown properties.
+- Use allowlists for sort/filter fields.
+- Public filter state has deterministic serialization and stable ordering.
+- State-changing/retryable operations accept idempotency where duplicates have business impact, especially Inquiry and import confirmation.
+- Never use GET for state changes.
+- CSV import is asynchronous after confirmed preview.
+
+## Response Rules
+
+- Stable resource DTOs with explicit nullable/optional semantics.
+- Money: `{ amount, currency }` as decimal-safe string at the JSON boundary.
+- Area: canonical sqm plus server-produced display values when useful.
+- Dates: ISO 8601 with timezone.
+- Localized content returns resolved locale plus available locales.
+- Public Listing DTOs are purpose-built projections and cannot contain private fields.
+
+## Pagination
+
+- Public SEO listing pages accept deterministic `page` pagination aligned with URL state.
+- Back Office large tables may use cursor pagination for stable traversal.
+- Responses include page/cursor metadata and total count only when the cost is bounded.
+
+## Errors
+
+Use one owned problem-details shape with:
+
+- stable machine-readable code
+- safe localized/user message where appropriate
+- HTTP status
+- field violations
+- correlation ID
+
+Do not expose stack traces, SQL, provider errors, secrets or private data. Adapters translate external errors before they reach controllers.
+
+## Security
+
+- Rate-limit public Inquiry/search-suggestion and authentication endpoints separately.
+- Verify session and capability for every admin operation.
+- CSRF/origin protection at BFF; final authorization in NestJS.
+- Audit privileged reads/writes required by the permission matrix.
+- Internal system endpoints use authenticated service identity and replay protection.
+
+## Cache Semantics
+
+- Public GET responses declare cache policy intentionally.
+- Admin/private responses use `no-store`.
+- Publication events drive Typesense projection and targeted Next revalidation.
+- API never reports search/index synchronization as the source-of-truth commit.
+
+## Versioning
+
+- Start with `/v1`; additive compatible changes stay in v1.
+- Breaking public/admin contract changes require migration/deprecation plan and generated-client update.
+- CSV templates are independently versioned and rejected with actionable guidance when unsupported.

@@ -1,246 +1,314 @@
-46 Real Estate
-Software Requirements
-Specification (SRS)
-เว็บไซต์บริษัทและระบบค้นหาอสังหาริมทรัพย์ให้เช่า
-ฉบับร่างเพื่อทบทวน | Version 0.1 | 1 ธันวาคม 2569
-Document control
-สถานะ: Draft — ยังไม่อนุมัติ
-ผู้อนุมัติ: เจ้าของโครงการ / ผู้แทนธุรกิจ (รอยืนยัน)
-ข้อความสีแดง = ข้อเสนอ สมมติฐาน หรือรายละเอียดที่ต้องยืนยัน ไม่ถือเป็นขอบเขตที่อนุมัติแล้ว
-สารบัญ
+# 46 Real Estate — Software Requirements Specification
 
-1. บทนำและขอบเขต
-2. ภาพรวมระบบและผู้ใช้งาน
-3. โครงสร้างเว็บไซต์และ UX/UI
-4. Functional requirements: Company Portfolio
-5. Functional requirements: Property Listing
-6. Functional requirements: Contact & Internationalization
-7. Functional requirements: Back Office
-8. Business rules และ workflow
-9. Data requirements
-10. External interfaces และ Technology stack
-11. Non-functional requirements
-12. Acceptance testing และการส่งมอบ
-13. ประเด็นรอยืนยันและแหล่งอ้างอิง
+> Version 0.2 · Draft for shared-understanding approval · 2 ธันวาคม 2569
 
-14. บทนำและขอบเขต
-    1.1 วัตถุประสงค์
-    กำหนดความต้องการของเว็บไซต์ 46 Real Estate เพื่อสื่อสารภาพลักษณ์บริษัท และเปิดให้บุคคลทั่วไปค้นหาและดูบ้าน ห้องพัก และคอนโดที่ว่างให้เช่า รองรับภาษาไทยและอังกฤษ
-    1.2 ขอบเขตที่ระบุแล้ว
-    เว็บไซต์ประกอบด้วย Company Portfolio และ Property Listing สำหรับให้เช่า โดยมีแนวทางหน้ารายการอ้างอิงจาก DDproperty และแนวทางการนำเสนอจากเว็บไซต์ตัวอย่างที่ผู้ว่าจ้างให้มา
-    1.3 ขอบเขตเสนอสำหรับ MVP
-    ระบบหลังบ้านสำหรับเจ้าหน้าที่จัดการข้อมูลและเผยแพร่ประกาศ ระบบค้นหาและตัวกรอง หน้าแสดงรายละเอียด ช่องทางติดต่อ และการจัดการเนื้อหาสองภาษา
-    1.4 นอกขอบเขตที่เสนอ
-    ยังไม่รวมระบบซื้อขายอสังหาริมทรัพย์ การสมัครสมาชิกผู้เช่า การลงประกาศด้วยตนเองโดยบุคคลภายนอก การชำระเงิน จองออนไลน์ สัญญาเช่า บัญชีค่าเช่า และการเชื่อมประกาศอัตโนมัติกับเว็บภายนอก
-    1.5 คำศัพท์
-    Property = ทรัพย์หรือหน่วยที่ให้เช่า; Listing = ประกาศเผยแพร่; Lead = ผู้สนใจติดต่อ; CMS = ระบบจัดการเนื้อหา; MVP = รุ่นแรกที่ใช้งานได้; UAT = การทดสอบยอมรับโดยผู้ใช้งาน
+## Document Control
 
-15. ภาพรวมระบบและผู้ใช้งาน
-    ผู้เข้าชมทั่วไป → เว็บไซต์บริษัท / ค้นหาทรัพย์ → รายละเอียด → ติดต่อบริษัท
-    เจ้าหน้าที่ → Back Office → จัดการทรัพย์ เนื้อหา และสถานะ → เผยแพร่หน้าเว็บไซต์
-    2.1 บทบาทและสิทธิ์
-    Visitor: ดูข้อมูลบริษัทและอสังหาริมทรัพย์ที่ว่างให้เช่าได้โดยไม่ต้องเข้าสู่ระบบ
-    Content Editor: แก้ไขข้อมูลบริษัทและประกาศ จัดการรูปภาพและคำแปล; Admin: มีสิทธิ์ Editor และจัดการบัญชีผู้ใช้ ตั้งค่า และเผยแพร่; แยกผู้อนุมัติหรือไม่ให้ยืนยันอีกครั้ง
-    2.2 สภาพแวดล้อม
-    เว็บไซต์สาธารณะใช้งานผ่านเบราว์เซอร์บนมือถือ แท็บเล็ต และคอมพิวเตอร์; หลังบ้านใช้งานบนคอมพิวเตอร์เป็นหลัก โดยไม่ต้องติดตั้งโปรแกรม
-    2.3 สมมติฐานและข้อจำกัด
-    บริษัทเป็นผู้รวบรวมและดูแลประกาศเอง ไม่ใช่ Marketplace; เจ้าหน้าที่รับผิดชอบความถูกต้องของราคา สถานะว่าง รูปภาพ และคำแปล; ไม่มีการยืนยันการจองจากเว็บไซต์รุ่นแรก
-    ยังไม่ทราบจำนวนทรัพย์ จำนวนเจ้าหน้าที่ พื้นที่ให้บริการ รูปแบบการเป็นเจ้าของหรือรับฝากเช่า และข้อมูลแบรนด์ที่แท้จริง
+| รายการ | ค่า |
+|---|---|
+| Product | 46 Real Estate Website and Back Office |
+| Purpose | Company Portfolio + Property Discovery + Property Publishing |
+| Primary languages | ไทยและอังกฤษ |
+| Business owner | 46 Real Estate |
+| Status | รอยืนยัน Shared Understanding ก่อนเริ่ม Full HTML Prototype |
+| Production code | ยังไม่เริ่มจนกว่า Prototype และเอกสารจะได้รับการยืนยัน |
 
-16. โครงสร้างเว็บไซต์และ UX/UI
-    3.1 Sitemap ที่เสนอ
-    /th และ /en → Home, About, Services, Portfolio, Properties, Property Detail, Contact, Privacy Policy; /admin → Login, Dashboard, Properties, Content, Media, Inquiries, Users, Settings
-    3.2 หน้า Home
-    Hero ภาพอสังหาริมทรัพย์พร้อมปุ่มค้นหา; ประเภททรัพย์; ประกาศแนะนำ; แนะนำบริษัท; ผลงาน; ช่องทางติดต่อ และ Footer
-    3.3 แนวทางภาพลักษณ์
-    นำเสนอภาพขนาดใหญ่ พื้นที่ว่างพอเหมาะ ตัวอักษรอ่านง่าย ใช้ภาพจริงของทรัพย์ เน้นความน่าเชื่อถือแบบ Corporate และให้การค้นหาใช้งานสะดวก ไม่คัดลอกกราฟิกหรือโค้ดของเว็บไซต์ตัวอย่าง
-    3.4 หน้าค้นหาและรายละเอียด
-    Desktop: แถบตัวกรองและรายการแบบการ์ด; Mobile: ตัวกรองแบบแผงเปิดปิด; รายละเอียดประกอบด้วยแกลเลอรี ข้อมูลสำคัญ ราคา ทำเล สิ่งอำนวยความสะดวก และปุ่มติดต่อที่เห็นชัด
-    3.5 สิ่งที่ต้องส่งมอบเพื่ออนุมัติ UI
-    Wireframe และ responsive mockup ของ Home, Listing, Detail, Portfolio และ Admin; สี ฟอนต์ โลโก้ และระดับ animation ต้องได้รับการอนุมัติก่อนพัฒนา
+เอกสารนี้เป็นข้อกำหนดแม่ เอกสารรายละเอียดที่เชื่อมโยงอยู่ใน [Documentation Index](docs/README.md) หากข้อความขัดกัน ให้แก้ข้อขัดแย้งในเอกสารต้นทางและปรับเอกสารนี้พร้อมกัน ห้ามใช้ความทรงจำในโค้ดเป็นแหล่งอ้างอิงแทนเอกสาร
 
-17. Functional requirements — Company Portfolio
-    FR-C01 หน้าแนะนำบริษัท
-    เกณฑ์ยอมรับ: ผู้เข้าชมอ่านข้อมูลบริษัทได้ทั้งไทยและอังกฤษ
-    FR-C02 หน้า About Us: ประวัติ วิสัยทัศน์ และจุดเด่น
-    เกณฑ์ยอมรับ: แสดงเฉพาะข้อมูลที่บริษัทอนุมัติ ไม่สร้างสถิติหรือรางวัลสมมติ
-    FR-C03 หน้า Services
-    เกณฑ์ยอมรับ: แสดงบริการพร้อมคำอธิบายและช่องทางสอบถามตามบริการจริง
-    FR-C04 หน้า Portfolio
-    เกณฑ์ยอมรับ: แสดงผลงานแบบการ์ด มีรูป ชื่อ รายละเอียด และหน้ารายละเอียดผลงาน; ผลงานไม่จำเป็นต้องเป็นทรัพย์ที่เปิดให้เช่า
-    FR-C05 หน้า Contact และ Footer
-    เกณฑ์ยอมรับ: แสดงข้อมูลติดต่อ เวลาทำการ ลิงก์ social และข้อมูลนิติบุคคลที่ได้รับการยืนยัน
-    FR-C06 ประกาศแนะนำบนหน้าแรก
-    เกณฑ์ยอมรับ: แสดงเฉพาะรายการที่เผยแพร่และว่างให้เช่า หากไม่มีให้ซ่อนส่วนนี้
-    FR-C07 เมนูนำทาง
-    เกณฑ์ยอมรับ: เข้าถึง Portfolio และ Property Listing จากเมนูหลักได้ทั้งมือถือและเดสก์ท็อป
+## 1. Product Vision
 
-18. Functional requirements — Property Listing
-    FR-P01 แสดงรายการบ้าน ห้องพัก และคอนโดที่ว่างให้เช่า
-    เกณฑ์ยอมรับ: ผู้ใช้ทั่วไปเปิดดูรายการและเข้าหน้ารายละเอียดได้
-    FR-P02 ค้นหาด้วยคำสำคัญ
-    เกณฑ์ยอมรับ: ค้นหาชื่อทรัพย์ โครงการ และทำเลจากข้อมูลไทยหรืออังกฤษได้
-    FR-P03 กรองตามประเภท ทำเล และช่วงราคา
-    เกณฑ์ยอมรับ: ใช้หลายเงื่อนไขร่วมกันได้; ราคาเริ่มต้นต้องไม่สูงกว่าราคาสิ้นสุด
-    FR-P04 ตัวกรองเพิ่มเติม
-    เกณฑ์ยอมรับ: กรองจำนวนห้องนอน ห้องน้ำ ขนาดพื้นที่ เฟอร์นิเจอร์ และสัตว์เลี้ยงตามข้อมูลที่มี
-    FR-P05 เรียงลำดับและแบ่งหน้า
-    เกณฑ์ยอมรับ: เรียงล่าสุด ราคาเพิ่มขึ้น/ลดลง; แสดงจำนวนผลลัพธ์ และไม่แสดงรายการซ้ำเมื่อเปลี่ยนหน้า
-    FR-P06 การ์ดทรัพย์
-    เกณฑ์ยอมรับ: แสดงภาพปก ชื่อ ราคา/เดือน ทำเล ประเภท ห้องนอน ห้องน้ำ พื้นที่ และรหัสประกาศตามความเหมาะสม
-    FR-P07 กรณีไม่พบข้อมูล
-    เกณฑ์ยอมรับ: แสดงข้อความตามภาษาและมีปุ่มล้างตัวกรอง; กรณีโหลดผิดพลาดให้ลองใหม่ได้
+46 Real Estate เป็นเว็บไซต์เดียวที่มีสามหน้าที่สัมพันธ์กัน:
 
-19. Functional requirements — Property Detail (ต่อ)
-    FR-P08 หน้ารายละเอียดทรัพย์
-    เกณฑ์ยอมรับ: แสดงข้อมูลของรายการที่เลือกอย่างถูกต้อง และมี URL เฉพาะรายการ
-    FR-P09 แกลเลอรีรูปภาพ
-    เกณฑ์ยอมรับ: เปิดดูภาพขนาดใหญ่ เลื่อนภาพ และแสดงข้อความทดแทนรูปภาพได้
-    FR-P10 รายละเอียดค่าเช่าและเงื่อนไข
-    เกณฑ์ยอมรับ: แสดงราคา สกุลเงิน รอบการเช่า เงินประกัน ค่าเช่าล่วงหน้า ระยะสัญญาขั้นต่ำ และวันพร้อมเข้าอยู่เมื่อมีข้อมูล
-    FR-P11 รายละเอียดทำเลและสิ่งอำนวยความสะดวก
-    เกณฑ์ยอมรับ: แสดงที่ตั้งโดยประมาณ สิ่งอำนวยความสะดวก และสถานที่ใกล้เคียง; แผนที่เป็นตัวเลือกที่ต้องยืนยัน
-    FR-P12 ทรัพย์ที่เกี่ยวข้อง
-    เกณฑ์ยอมรับ: แสดงทรัพย์ว่างประเภทหรือทำเลใกล้เคียง โดยไม่แสดงทรัพย์เดิม
-    FR-P13 แชร์ประกาศ
-    เกณฑ์ยอมรับ: คัดลอก URL ของหน้ารายละเอียดตามภาษาปัจจุบันได้
-    FR-P14 ประกาศไม่พร้อมให้เช่า
-    เกณฑ์ยอมรับ: เมื่อทรัพย์ไม่ว่าง ให้ตัดออกจากผลค้นหา; ลิงก์เดิมแสดงข้อความไม่พร้อมให้เช่าและแนะนำรายการอื่นโดยไม่เปิดเผยข้อมูลที่ถูกถอน
+1. **Corporate Portfolio** — สื่อสารตัวตน บริการ ผลงาน และความน่าเชื่อถือของบริษัท
+2. **Property Discovery** — ให้บุคคลทั่วไปค้นหา เปรียบเทียบ และดูทรัพย์เพื่อขาย เช่า หรือเซ้ง
+3. **Content Hub** — บทความและ Area Guide เพื่อให้ความรู้ สนับสนุน SEO และพาผู้ใช้ไปยังทรัพย์ที่เกี่ยวข้อง
 
-20. Contact & Internationalization
-    FR-L01 รองรับไทยและอังกฤษ
-    เกณฑ์ยอมรับ: เมนู หน้าเนื้อหา รายการทรัพย์ และรายละเอียดสามารถแสดงได้ทั้งสองภาษา
-    FR-L02 สลับภาษาโดยรักษาบริบท
-    เกณฑ์ยอมรับ: เมื่อสลับภาษาจากหน้ารายละเอียด ให้ยังอยู่ทรัพย์เดิม; หน้าค้นหาคงตัวกรองเดิม
-    FR-L03 การจัดการภาษา
-    เกณฑ์ยอมรับ: ใช้ URL แยก /th และ /en; ข้อความระบบแยกจากเนื้อหา; ห้ามเผยแพร่ข้อมูลสำคัญที่ยังไม่มีคำแปลทั้งสองภาษา
-    FR-L04 รูปแบบข้อมูลตามภาษา
-    เกณฑ์ยอมรับ: ค่าเช่าใช้ THB ทั้งสองภาษา พื้นที่ใช้ตารางเมตร; วันที่แสดงตาม locale โดยเก็บวันจริงแบบมาตรฐาน
-    FR-I01 ติดต่อผ่านช่องทางบริษัท
-    เกณฑ์ยอมรับ: ปุ่มโทร LINE และอีเมลใช้ข้อมูลจริงที่ตั้งค่าไว้; สามารถอ้างอิงรหัสทรัพย์ที่สนใจ
-    FR-I02 แบบฟอร์มสอบถาม
-    เกณฑ์ยอมรับ: เก็บชื่อ ช่องทางติดต่ออย่างน้อยหนึ่งช่อง ข้อความ รหัสทรัพย์ถ้ามี และการรับทราบนโยบายความเป็นส่วนตัว; ตรวจข้อมูลฝั่ง server และแจ้งผลสำเร็จหลังบันทึกจริง
-    FR-I03 แจ้งเตือนเจ้าหน้าที่
-    เกณฑ์ยอมรับ: บันทึก Inquiry ก่อนส่งแจ้งเตือนอีเมล; หากส่งไม่สำเร็จ ให้เจ้าหน้าที่เปิดดูรายการได้และระบบบันทึกข้อผิดพลาด
+เว็บไซต์เป็นช่องทางเผยแพร่และติดต่อ ไม่ใช่ Marketplace, Booking System หรือ CRM เต็มรูปแบบ
 
-21. Back Office — การจัดการประกาศ
-    FR-A01 เข้าสู่ระบบและออกจากระบบ
-    เกณฑ์ยอมรับ: เฉพาะบัญชีที่เปิดใช้งานและมีสิทธิ์เท่านั้นที่เข้าหลังบ้านได้
-    FR-A02 จัดการทรัพย์และประกาศ
-    เกณฑ์ยอมรับ: สร้าง แก้ไข ค้นหา กรอง ดูตัวอย่าง และเก็บถาวรได้ โดยใช้รหัสทรัพย์และรหัสประกาศไม่ซ้ำ
-    FR-A03 จัดการรูปภาพ
-    เกณฑ์ยอมรับ: อัปโหลด JPG/PNG/WebP ตรวจประเภทและขนาดไฟล์ เลือกภาพปก เรียงลำดับ และลบภาพได้
-    FR-A04 การเผยแพร่
-    เกณฑ์ยอมรับ: บันทึก Draft ได้แม้ข้อมูลไม่ครบ; Publish ได้เมื่อผ่าน validation และมีสถานะพร้อมให้เช่า
-    FR-A05 อัปเดตสถานะทรัพย์
-    เกณฑ์ยอมรับ: เปลี่ยน Available, Reserved, Rented, Unavailable ได้; หน้าเว็บสะท้อนสถานะใหม่ภายในเวลาที่กำหนด
-    FR-A06 จัดการข้อมูลอ้างอิง
-    เกณฑ์ยอมรับ: จัดการประเภททรัพย์ ทำเล และสิ่งอำนวยความสะดวกสองภาษา; ไม่ลบข้อมูลที่ยังถูกอ้างอิง
-    FR-A07 ตรวจสอบประวัติ
-    เกณฑ์ยอมรับ: บันทึกผู้แก้ไข เวลา และค่าเดิม/ใหม่ของราคา สถานะ และการเผยแพร่
+## 2. Goals and Success Criteria
 
-22. Back Office — การบริหารเว็บไซต์ (ต่อ)
-    FR-A08 CMS เนื้อหาบริษัท
-    เกณฑ์ยอมรับ: แก้ไข About, Services, Portfolio, Home และ Contact สองภาษา พร้อม preview ก่อนเผยแพร่
-    FR-A09 จัดการผู้สนใจ
-    เกณฑ์ยอมรับ: ดูรายการ Inquiry ค้นหาตามชื่อ วันที่ หรือรหัสทรัพย์ และเปลี่ยนสถานะ New, Contacted, Closed ได้
-    FR-A10 Dashboard
-    เกณฑ์ยอมรับ: แสดงจำนวนทรัพย์ว่าง ทรัพย์ไม่ว่าง ประกาศเผยแพร่ และ Inquiry ใหม่; ตัวเลขตรงกับรายการจริง
-    FR-A11 จัดการบัญชีและสิทธิ์
-    เกณฑ์ยอมรับ: Admin เพิ่ม ปิดใช้งาน และเปลี่ยนบทบาทบัญชีได้; Editor ไม่มีสิทธิ์จัดการผู้ใช้
-    FR-A12 ตั้งค่าเว็บไซต์
-    เกณฑ์ยอมรับ: จัดการโลโก้ ข้อมูลติดต่อ social และ SEO พื้นฐานโดยไม่ต้องแก้โค้ด
-    FR-A13 จัดการประกาศแนะนำ
-    เกณฑ์ยอมรับ: เลือกทรัพย์แนะนำและจัดลำดับได้; ไม่แสดงรายการที่ไม่ว่างหรือยังไม่เผยแพร่
-    FR-A14 ส่งออกข้อมูล
-    เกณฑ์ยอมรับ: เสนอ CSV ของรายการทรัพย์และ Inquiry ตามสิทธิ์ พร้อมบันทึกการส่งออกข้อมูลส่วนบุคคล
+- ผู้ค้นหาทรัพย์หา Listing ที่เหมาะสมและติดต่อบริษัทผ่าน LINE, Email หรือแบบฟอร์มได้ง่าย
+- เจ้าของทรัพย์และ Agent ภายนอกติดต่อเพื่อฝากทรัพย์หรือร่วมงานได้โดยไม่ต้องสร้างบัญชี
+- บริษัทจัดการข้อมูลทรัพย์ สถานะ ราคา ผู้รับผิดชอบ และเนื้อหาเว็บไซต์ได้จาก Backoffice
+- หน้า Public สำคัญค้นพบได้จาก Search Engine และมี Technical SEO ที่ถูกต้อง
+- โครงสร้างรองรับอสังหาริมทรัพย์ทุกประเภทและการขยายจากกรุงเทพฯ/ปริมณฑลไปทั่วประเทศ
+- Infrastructure library และ provider สำคัญเปลี่ยนได้โดยไม่ทำให้ Business Logic ต้องเขียนใหม่
 
-23. Business rules และ workflow
-    BR-01: แยกสถานะทรัพย์ (Available / Reserved / Rented / Unavailable) ออกจากสถานะประกาศ (Draft / Published / Archived)
-    BR-02: ผลค้นหาสาธารณะต้องได้เฉพาะ Available + Published เท่านั้น; การติดต่อไม่ถือว่าเป็นการจอง
-    BR-03: Draft → Published → Archived; Archived สามารถกลับเป็น Draft เพื่อแก้ไข ไม่เผยแพร่อัตโนมัติ
-    BR-04: Available → Reserved → Rented; สามารถกลับ Available เมื่อการจองยกเลิกหรือสิ้นสุดสัญญา โดยเจ้าหน้าที่ตรวจสอบก่อน
-    BR-05: ราคาเช่าต้องมากกว่า 0; จำนวนห้องและพื้นที่ต้องไม่ติดลบ; ข้อมูลประเภท Studio ต้องมีรูปแบบแสดงที่ชัดเจน
-    BR-06: ข้อมูลที่จำเป็นก่อน Publish ได้แก่ ประเภท ชื่อสองภาษา รายละเอียดสองภาษา ราคา ทำเล ภาพปก และช่องทางติดต่อ
-    BR-07: ไม่เปิดเผยเลขห้องจริง ข้อมูลเจ้าของทรัพย์ หรือข้อมูลผู้เช่าบนหน้าสาธารณะโดยอัตโนมัติ
-    BR-08: เมื่อเปลี่ยนสถานะหรือราคา ต้องล้าง cache ที่เกี่ยวข้องและปรับผลค้นหา; หากบันทึกล้มเหลวไม่เปลี่ยนข้อมูลหน้าเว็บ
-    Use case: ค้นหาทรัพย์
-    Visitor เปิดหน้ารายการ → เลือกเงื่อนไข → ระบบตรวจสอบและค้นหา → เลือกทรัพย์ → ดูรายละเอียด → ติดต่อ; ทางเลือก: ไม่มีผลลัพธ์ให้ล้างตัวกรอง หรือทรัพย์ไม่ว่างให้แนะนำรายการอื่น
+## 3. Scope
 
-24. Data requirements — Logical data model
-    Property: PropertyID, PropertyCode, TypeID, ProjectID (optional), LocationID, AreaSqm, Bedrooms, Bathrooms, Floor, AvailabilityStatus, AvailableFrom, UpdatedAt
-    Listing: ListingID, PropertyID, ListingCode, MonthlyRent, Deposit, AdvanceRent, MinLeaseMonths, PublicationStatus, FeaturedOrder, PublishedAt
-    ListingTranslation: ListingID + Locale (unique), Title, Description, Slug, SEO title, SEO description
-    PropertyImage: ImageID, PropertyID, StorageKey, SortOrder, IsCover, AltTextTH, AltTextEN
-    Project / Location / PropertyType / Amenity: รหัสอ้างอิง ชื่อไทย-อังกฤษ และสถานะใช้งาน; PropertyAmenity เชื่อมหลายต่อหลาย
-    ContentPage / ContentTranslation: PageID, PageType, Locale, Title, Body, SEO, PublicationStatus; PortfolioItem เก็บผลงานแยกจากประกาศ
-    Inquiry: InquiryID, ListingID (nullable), Name, Contact, Message, Locale, Status, PrivacyNoticeVersion, CreatedAt
-    User / Role / AuditLog: บัญชี สิทธิ์ ผู้กระทำ กิจกรรม เวลา และ EntityID
-    ความสัมพันธ์และการจัดเก็บ
-    Property 1:N Listing; เสนอให้มีประกาศ Published ได้ไม่เกินหนึ่งรายการต่อทรัพย์ในเวลาเดียวกัน; Listing 1:N Translation; Property 1:N Image; Listing 1:N Inquiry; ใช้ foreign key และ unique constraints; เก็บเวลา UTC และราคาแบบ decimal ไม่ใช้ float
-    ต้องยืนยันว่าทรัพย์หนึ่งรายการหมายถึงห้องจริงหรือประเภทห้องที่มีหลายหน่วยว่าง เพราะส่งผลต่อโครงสร้างฐานข้อมูล
+### 3.1 MVP In Scope
 
-25. External interfaces และ Technology stack
-    10.1 สถาปัตยกรรมที่เสนอ
-    Browser → Next.js Web Application → Server-side API / Business Service → PostgreSQL; รูปภาพจัดเก็บใน Object Storage; บริการอีเมลและแผนที่เชื่อมจาก API ตามความจำเป็น
-    10.2 Technology stack (ยังไม่อนุมัติ)
-    Frontend: Next.js + TypeScript + Tailwind CSS; ใช้ SSR/ISR สำหรับหน้าสาธารณะและ SEO
-    Backend: Next.js Route Handlers / service layer สำหรับ MVP; แยก NestJS หรือ .NET Web API หากมีระบบอื่นเชื่อมต่อในอนาคต
-    Database: PostgreSQL + Prisma ORM; migration ผ่าน version control
-    Authentication: session cookie แบบ HttpOnly, Secure; ใช้ไลบรารีมาตรฐานและรองรับ MFA สำหรับ Admin
-    Storage: S3-compatible object storage; Deployment: managed hosting หรือ VPS พร้อม HTTPS, staging และ production; Git และ CI/CD
-    10.3 API และบริการภายนอก
-    GET /api/properties (filters, sort, page, locale); GET /api/properties/{slug}; POST /api/inquiries; /api/admin/properties สำหรับ CRUD และ publish; กำหนด schema, authorization และ error response ก่อนพัฒนา
-    LINE deep link, tel:, mailto:, SMTP/transactional email; Map provider และ analytics เป็นทางเลือกที่ต้องยืนยันค่าใช้จ่าย เงื่อนไขการใช้ข้อมูล และผู้ถือบัญชี
+- หน้า Home, About, Services, Portfolio/Case Study และ Contact
+- Property Search, Filter, Sort, Pagination, Detail, Nearby/Related, Favorite, Share และ Compare
+- Hot Property Carousel และประกาศทั่วไป
+- ธุรกรรมขาย เช่า และเซ้ง โดยทรัพย์เดียวมีหลาย Listing ได้
+- แบบฟอร์มติดต่อแบบสั้นสำหรับผู้สนใจ เจ้าของทรัพย์ และ Agent/Co-broker
+- Content Hub, Article และ Area Guide ภาษาไทย/อังกฤษ
+- Backoffice สำหรับ Property Publishing, Dynamic Attributes, Media Import, CSV Import, Hot Property, Content, User/Role และ Inquiry Inbox แบบจำกัด
+- Audit Trail สำหรับการกระทำสำคัญ
+- SEO, Accessibility, Responsive Design, Analytics Consent และ Privacy Controls
 
-26. Non-functional requirements
-    NFR-01 Performance
-    เกณฑ์ยอมรับ: เสนอ LCP ≤ 2.5 วินาที ที่ p75 บนอุปกรณ์มือถือจริง; ทดสอบหน้า Home, Listing, Detail และ API ค้นหา p95 ≤ 800 ms ที่ 50 concurrent users ใน staging ที่มี 5,000 รายการ
-    NFR-02 Availability
-    เกณฑ์ยอมรับ: เสนอ 99.5% ต่อเดือน ไม่รวม maintenance ที่แจ้งล่วงหน้า; มี monitoring และแจ้งเตือนระบบล่ม
-    NFR-03 Security
-    เกณฑ์ยอมรับ: HTTPS ทุกหน้า; server-side authorization, input validation, CSRF protection ตามรูปแบบ auth, rate limit, ป้องกัน XSS/SQL injection และตรวจไฟล์อัปโหลด
-    NFR-04 Privacy / PDPA
-    เกณฑ์ยอมรับ: เก็บข้อมูลเท่าที่จำเป็น มี privacy notice และช่องทางใช้สิทธิ; กำหนดระยะเก็บและลบ Inquiry ร่วมกับบริษัท; consent เฉพาะกิจกรรมที่ต้องใช้
-    NFR-05 Accessibility
-    เกณฑ์ยอมรับ: เป้าหมาย WCAG 2.2 AA; ใช้ keyboard ได้ มี focus, label, contrast และ alt text
-    NFR-06 SEO
-    เกณฑ์ยอมรับ: metadata รายภาษา, canonical, hreflang, sitemap, robots; ไม่ index หน้า admin และ draft
-    NFR-07 Compatibility
-    เกณฑ์ยอมรับ: ทดสอบ Chrome, Edge, Safari, Firefox รุ่นปัจจุบันและก่อนหน้าหนึ่งรุ่น; หน้าจอ 360px ขึ้นไป
-    NFR-08 Backup & recovery
-    เกณฑ์ยอมรับ: สำรอง DB และรูปภาพรายวัน; เสนอ RPO 24 ชม. RTO 8 ชม.; ทดสอบ restore ก่อนส่งมอบ
-    NFR-09 Maintainability
-    เกณฑ์ยอมรับ: แยก module, environment configuration, automated tests, logging ไม่เก็บรหัสผ่านหรือข้อมูลลับ
+### 3.2 Explicitly Out of Scope for MVP
 
-27. Acceptance testing และการส่งมอบ
-    12.1 UAT scenarios
-    AT-01 | FR-C01, FR-L01: เปิดข้อมูลบริษัททั้งสองภาษาและตรวจความถูกต้องของเนื้อหา
-    AT-02 | FR-P01–07: ค้นหาคอนโดตามทำเลและงบประมาณ ตรวจผลลัพธ์และกรณีไม่พบ
-    AT-03 | FR-P08–14: เปิดรายละเอียดจากการ์ด สลับภาษา และตรวจสถานะเมื่อทรัพย์ถูกเช่า
-    AT-04 | FR-I01–03: ส่ง Inquiry ที่ถูกต้องและไม่ถูกต้อง ตรวจการบันทึกและการแจ้งเตือน
-    AT-05 | FR-A01–07: สร้าง Draft → Publish → Rented ตรวจผลสาธารณะและ audit log
-    AT-06 | FR-A08–14: แก้เนื้อหา จัดการ Inquiry ตรวจสิทธิ์ editor และ admin
-    AT-07 | NFR-01–09: ทดสอบโหลด ความปลอดภัย มือถือ SEO และกู้คืนข้อมูล
-    12.2 เกณฑ์ส่งมอบ
-    ข้อกำหนดที่อนุมัติแล้วต้องผ่าน UAT; ไม่มี defect ระดับ critical/high ที่ยังเปิดอยู่ เว้นแต่เจ้าของโครงการอนุมัติเป็นลายลักษณ์อักษร; ส่ง source code, database migration, deployment guide, admin manual, test report, credentials ผ่านช่องทางปลอดภัย และเอกสารสิทธิ์บริการภายนอก
-    12.3 แผนดำเนินงานเสนอ
-    Phase 1: Requirement & UI approval → Phase 2: Company Portfolio + Listing → Phase 3: Admin + bilingual content + Inquiry → Phase 4: QA/UAT, deploy และอบรม; ไม่กำหนดระยะเวลาหรืองบประมาณก่อนยืนยัน scope
+- การสมัครบัญชีของ Public, เจ้าของทรัพย์ หรือ Agent ภายนอก
+- การลงประกาศด้วยตนเองจาก Public/Agent
+- Booking, Reservation, Payment, Contract และระบบบริหารค่าเช่า
+- CRM Pipeline, Lead Assignment, Agent Notification และการติดตาม Deal
+- Commission, Revenue, Sales Ranking และ Agent Performance
+- ระบบสร้าง Schema ฐานข้อมูลหรือแก้ Source Code ผ่าน Backoffice
+- AI Translation แบบ Auto-publish และการ Sync ประกาศไป Marketplace อัตโนมัติ
 
-28. ประเด็นรอยืนยันและแหล่งอ้างอิง
-    Q01 | บริษัทปล่อยเช่าทรัพย์ของตนเอง รับฝากเช่า หรือทั้งสองรูปแบบ?
-    Q02 | ทรัพย์เป็นรายห้องหรือประเภทห้อง? ต้องเปิดให้เช่าระยะสั้น/รายวันหรือรายเดือนเท่านั้น?
-    Q03 | ต้องการแสดงทรัพย์ที่ถูกจองหรือเช่าแล้วหรือซ่อนทั้งหมด? ใครอัปเดตสถานะ?
-    Q04 | มีข้อมูลเดิมใน Excel หรือระบบอื่นหรือไม่? จำนวนทรัพย์และรูปภาพโดยประมาณ?
-    Q05 | ต้องมีแบบฟอร์ม Lead, นัดชม, แผนที่, LINE หรือ WhatsApp สำหรับลูกค้าต่างชาติหรือไม่?
-    Q06 | ใครเขียนและตรวจคำแปล? ต้องมี workflow อนุมัติก่อนเผยแพร่หรือไม่?
-    Q07 | ต้องการบทความ ข่าวสาร ระบบสมาชิก หรือรับฝากประกาศในอนาคตหรือไม่?
-    Q08 | โลโก้ สีแบรนด์ ข้อมูลบริษัท ผลงาน และข้อมูลติดต่อที่อนุญาตให้เผยแพร่?
-    Q09 | งบประมาณ hosting, domain, map, email, analytics และผู้รับผิดชอบ PDPA?
-    Q10 | ยืนยัน stack, เป้าหมาย performance, ระยะเก็บข้อมูล และสิทธิ์หลังบ้านก่อนประเมินเวลา
-    13.1 แหล่งอ้างอิงการออกแบบ
-    KreaSpecs — https://kreaspecs.com/ (แนวทาง Corporate และ Portfolio)
-    MyHome — https://myhome3.tangiblewp.com/ (แนวทางค้นหาและการ์ดทรัพย์)
-    Zuhaus — https://preview.themeforest.net/item/zuhaus-a-modern-real-estate-and-rental-theme/full_screen_preview/21023761 (ตัวอย่างธีม; ตรวจได้เฉพาะหน้า preview wrapper)
-    DDproperty — https://www.ddproperty.com/ (แนวทางรายการให้เช่าและตัวกรอง)
-    อ้างอิงเพื่อกำหนดประสบการณ์ใช้งาน ไม่ได้หมายความว่าต้องซื้อธีมหรือทำทุก feature ตามตัวอย่าง
+Future scope ต้องผ่านการอนุมัติใหม่ ห้ามรวมเข้า MVP โดยนัย
+
+## 4. Users and Roles
+
+### 4.1 Public Actors
+
+- **Property Seeker** ค้นหา ดู เปรียบเทียบ บันทึกในอุปกรณ์ และติดต่อบริษัท
+- **Property Owner** ส่งชื่อ เบอร์โทร และรายละเอียดสั้นเพื่อให้บริษัทติดต่อกลับ
+- **External Agent / Co-broker** ติดต่อร่วมงานผ่านช่องทางเดียวกัน
+
+Public actors ไม่มีบัญชีและไม่สามารถสร้างหรือเผยแพร่ Listing
+
+### 4.2 Backoffice Roles
+
+| Role | ขอบเขตหลัก |
+|---|---|
+| Superadmin | ความสามารถทั้งหมดของระบบ รวม Technical Integration และการกู้คืนการเข้าถึง |
+| Admin | เจ้าของบริษัท จัดการผู้ใช้ทั่วไป บทบาท การ Reactivate และ Business Configuration ได้เกือบทั้งหมด แต่แตะ Superadmin/Secret/Code/Database Schema ไม่ได้ |
+| Manager / Backoffice | สร้าง แก้ไข Publish, Unpublish, Archive ทรัพย์และ Listing จัดราคา สถานะ Hot Property, CSV และ Assigned Agent |
+| Agent | อ่านข้อมูลทรัพย์ที่อนุญาต ดูทรัพย์ที่รับผิดชอบได้ แต่สร้าง แก้ไข ลบ หรือ Publish ไม่ได้ |
+
+Permission ใช้ Deny-by-default และตรวจที่ API ทุกครั้ง รายละเอียดอยู่ที่ [Roles and Permissions](docs/product/roles-permissions.md)
+
+## 5. Canonical Domain Model
+
+ลำดับข้อมูลหลักเป็นแบบ Optional Hierarchy:
+
+`Project → Building → Property → Unit → Listing`
+
+- **Property** คือทรัพย์ทางกายภาพ
+- **Unit** คือหน่วยย่อยที่ประกาศแยกได้ เช่น ห้องในคอนโดหรือยูนิตในอาคาร
+- **Listing** คือข้อเสนอทางธุรกิจของ Property/Unit หนึ่งรายการ แยกตามขาย เช่า หรือเซ้ง
+- ทรัพย์เดียวสามารถมี Listing ขายและเช่าพร้อมกันได้ โดย URL, ราคา และสถานะแยกกัน
+- **Assigned Agent** เป็นผู้รับผิดชอบที่แสดงต่อสาธารณะได้
+- **Created By** เป็นผู้สร้างข้อมูลและใช้เพื่อ Audit ไม่ใช่ข้อความ Public
+
+คำศัพท์บังคับอยู่ใน [GLOSSARY.md](GLOSSARY.md)
+
+## 6. Functional Requirements
+
+### 6.1 Corporate and Content
+
+- Home ต้องมี Hero, Search Entry, Hot Property Carousel, Featured Content, Services, Proof/Portfolio และ CTA
+- About/Services อธิบายบริการขาย เช่า ซื้อ เซ้ง และการทำงานกับเจ้าของ/Agent
+- Portfolio/Case Study แสดงผลงานบริษัทโดยแยกจากประกาศทรัพย์
+- Content Hub รองรับ Article และ Area Guide ที่เชื่อมไปยัง Search Landing Page และ Listing
+- เนื้อหาสาธารณะที่กำหนดเป็น Bilingual ต้องมี TH/EN ก่อน Publish
+
+### 6.2 Search and Discovery
+
+- ค้นหาและกรองตาม Transaction, Property Type, Location, Project, Price, Bedroom, Bathroom, Area, Amenities และ Dynamic Filter ที่อนุญาต
+- Search state อยู่ใน URL เพื่อ Share, Back/Forward และ SEO ได้
+- Sort อย่างน้อย Latest, Price Low–High และ Price High–Low
+- Listing Card แสดงรูป ราคา Transaction, Type, Location, Key facts, Availability และ Hot badge เมื่อเกี่ยวข้อง
+- Compare รองรับรายการที่เปรียบเทียบกันได้และแสดงค่าไม่พร้อมใช้อย่างชัดเจน
+- Favorite ใช้ Local Storage ใน MVP เพราะ Public ไม่มีบัญชี
+- Listing Detail มี Gallery, Facts, Dynamic Attributes, Description, Map, Assigned Agent, Contact CTA, Related/Nearby และ SEO metadata
+- Listing ที่ไม่พร้อมให้บริการแล้วยังคงเข้าถึงได้ แสดงสถานะชัดเจนและแนะนำทรัพย์ใกล้เคียง
+
+### 6.3 Inquiry and Contact
+
+- แบบฟอร์มเก็บเพียงชื่อ เบอร์โทร และข้อความ พร้อม Context ที่ระบบแนบ เช่น Listing/หน้า/ภาษา
+- ผู้ใช้เลือก LINE Business หรือ Email ได้โดยตรง
+- ระบบไม่สัญญาว่าเป็นการจองและไม่แสดง Availability แบบ Real-time Booking
+- Backoffice Inquiry Inbox มีเพียง `New`, `Contacted`, `Closed`, `Spam`
+- ไม่มี Assignment, Pipeline, Commission หรือ Agent Notification ใน MVP
+
+### 6.4 Property Publishing Backoffice
+
+- CRUD Property, Unit และ Listing ตามสิทธิ์
+- Draft, Review, Published, Unpublished/Archived และ Transaction Availability ต้องแยกความหมายกัน
+- รองรับ Validation, Preview และ Bilingual Publication Gate ก่อน Publish
+- แก้ราคา สถานะ Assigned Agent, Hot Property, ลำดับ Carousel และช่วงเวลาแสดงผลได้
+- แสดง Audit History ของผู้สร้าง ผู้แก้ไข ผู้ Publish และการเปลี่ยนแปลงสำคัญ
+- Soft Delete/Archive เป็นค่าเริ่มต้น; Hard Delete จำกัดเฉพาะกรณีที่กำหนด
+
+### 6.5 Dynamic Property Attributes
+
+ใช้ Hybrid Schema:
+
+- Core fields ที่ Workflow, Search และ Permission พึ่งพาเก็บเป็นคอลัมน์/Entity ที่ชัดเจน
+- Admin และ Manager สร้าง `AttributeDefinition` ได้ เช่น ชื่อ TH/EN, Data Type, Required, Property Types, Options, Unit, Visible, Filterable, Comparable, Sort Order และ Validation โดย Admin เพิกถอน capability ของ Manager รายบุคคลได้
+- ค่าของ Attribute ที่ยืดหยุ่นเก็บในโครงสร้าง Dynamic เช่น JSONB โดยไม่แก้ Database Schema ทุกครั้ง
+- Attribute ห้ามควบคุม Permission, Publication Workflow หรือ Logic สำคัญ
+- หากต้องเปลี่ยน Data Type ของ Attribute ที่มีข้อมูลแล้ว ให้ Deprecate และสร้าง Definition ใหม่
+
+### 6.6 Media and Video
+
+- ไม่มี Image Upload UI ใน MVP
+- ผู้ดูแลให้ Google Drive links; Backend/Worker ตรวจสิทธิ์ นำเข้าไฟล์ แล้วเก็บใน Managed Object Storage/CDN
+- Public ห้าม Hotlink รูปจาก Google Drive
+- รองรับ Alt text, Caption, Sort order, Cover image และสถานะ Import
+- YouTube ใช้ Custom Poster และโหลด iframe หลังคลิก เพื่อลด UI ที่ไม่จำเป็น; ไม่รับประกันการซ่อน Branding ของ YouTube ทั้งหมด
+
+### 6.7 CSV Import
+
+- Manager ดาวน์โหลด Template ที่มี Version และกรอกตามคอลัมน์มาตรฐาน
+- Import ต้องมี Upload → Parse → Validate → Preview → Confirm
+- Error ต้องระบุ Row/Column/Message และดาวน์โหลดผลลัพธ์ได้
+- รองรับการสร้าง/อัปเดตผ่าน Stable Identifier โดยไม่ทำซ้ำโดยไม่ตั้งใจ
+- Import ทำงานแบบ Job และมี Audit; ห้าม Publish อัตโนมัติเมื่อข้อมูลไม่ผ่าน Publication Gate
+
+### 6.8 Map
+
+- Prototype ใช้ Leaflet และ OpenStreetMap attribution
+- Leaflet เป็น Rendering Library ไม่ใช่ Tile Provider
+- Production ต้องเลือก Tile/Geocoding Provider ที่สอดคล้อง Usage Policy และปริมาณใช้งาน
+- Integration อยู่หลัง Map/Geocoding Adapter และห้ามผูก Business Logic กับ Provider
+- ห้ามเลือกบริการมีค่าใช้จ่ายโดยไม่ได้รับอนุมัติจากเจ้าของโครงการ
+
+Functional detail ทั้งหมดอยู่ที่ [Feature Requirements](docs/product/feature-requirements.md)
+
+## 7. Backoffice Editability Rule
+
+Prototype ต้องมี **Content Ownership Overlay** ที่เปิด/ปิดได้ และติดป้ายทุกส่วนสำคัญเป็น:
+
+- `BO` — แก้ได้ผ่าน Backoffice
+- `SYSTEM` — ระบบคำนวณหรือสร้างจากข้อมูล
+- `CODE` — เปลี่ยนผ่าน Source/Deployment เท่านั้น
+- `PENDING` — ยังรอ Business, Legal หรือ Provider decision
+
+ตารางสิทธิ์แก้ไขอยู่ที่ [Content Control Matrix](docs/prototype/content-control-matrix.md)
+
+## 8. Architecture Requirements
+
+### 8.1 Stack and Repository
+
+- TypeScript strict monorepo
+- Next.js สำหรับ Public Website และ Backoffice UI
+- NestJS สำหรับ Business API
+- PostgreSQL เป็น Transactional Source of Truth
+- Prisma อยู่เฉพาะ Infrastructure Adapter ของ NestJS
+- Typesense เป็น Search Read Model ที่สร้างใหม่ได้
+- Worker + Transactional Outbox สำหรับ Media Import, Search Sync และงาน Async
+- OpenAPI เป็น API contract และสร้าง Typed Client ให้ Next.js
+
+### 8.2 Request Flow
+
+- Browser interaction: `Browser → Next.js BFF/Route Handler → NestJS`
+- Server-rendered read: `Next.js Server Component → NestJS` โดยตรงเมื่อเหมาะสม
+- Next.js ทำ Web orchestration, cookie/session boundary และ response shaping เท่านั้น
+- NestJS เป็น Single Source of Truth ของ Business Rules, Authorization และ Validation
+
+### 8.3 NestJS Boundaries
+
+`Controller → Application/Use Case → Domain → Port ← Infrastructure Adapter`
+
+- Controller รับ request และ map response ไม่ใส่ Business Logic
+- Repository interface เป็น Port ของ Domain/Application; Prisma เป็น Adapter
+- `PasswordHasher` มี contract เช่น `hash`, `verify`, `needsRehash`; Argon2id เป็น Adapter ที่เปลี่ยนได้
+- หลีกเลี่ยง Generic Base Repository, God Service, Shared Utils ที่รวมคนละ Domain และการทำซ้ำ Business Rule
+
+### 8.4 Next.js Boundaries
+
+- Server Component เป็นค่าเริ่มต้น; Client Component ใช้เมื่อจำเป็นต้องมี browser state/interaction
+- Public data access ผ่าน generated API client ไม่เรียก Prisma หรือ Database
+- SEO metadata, canonical, hreflang และ structured data สร้างฝั่ง server
+- URL เป็น Single Source of Truth ของ public search state
+
+รายละเอียดอยู่ใน [System Architecture](docs/architecture/system-architecture.md), [Next.js Standards](docs/engineering/nextjs-standards.md) และ [NestJS Standards](docs/engineering/nestjs-standards.md)
+
+## 9. SEO Requirements
+
+- URL สาธารณะแยก `/th` และ `/en` พร้อม localized slug และ stable identifier
+- มี canonical และ reciprocal hreflang ถูกต้อง
+- Index เฉพาะ Curated Landing Pages; Filter combination ทั่วไปใช้ noindex/canonical ตามกฎ
+- Sitemap แยกตาม content type/language และรวมเฉพาะหน้าที่ indexable
+- Listing ปิดแล้ว: HTTP 200, noindex/follow, ถอดจาก sitemap และแนะนำรายการอื่น
+- Structured data ใช้เฉพาะชนิดที่ตรงเนื้อหา เช่น Organization, BreadcrumbList และ Article; ไม่ใช้ Product/VacationRental เพื่อหวัง rich result ที่ไม่ตรงบริบท
+- Core Web Vitals target ที่ p75: LCP ≤ 2.5s, INP ≤ 200ms, CLS ≤ 0.1
+- Admin แก้ SEO title/description/เนื้อหาได้ แต่ canonical, robots, hreflang และ schema mechanics เป็น System rule
+
+รายละเอียดอยู่ที่ [SEO Requirements](docs/seo/seo-requirements.md)
+
+## 10. Security, Privacy and Audit
+
+- Opaque revocable server-side session; cookie เป็น HttpOnly, Secure และ SameSite ตามความเหมาะสม
+- MFA สำหรับ Privileged Roles, Rate Limit, CSRF/Origin protection และ Login throttling
+- Password hash ผ่าน version-aware PasswordHasher โดยใช้ Argon2id เป็นค่าเริ่มต้น
+- RBAC ตรวจที่ NestJS API; การซ่อน UI ไม่ถือเป็น Authorization
+- Audit Trail แยกจาก Operational Log และเก็บ Actor, Action, Target, Time และ before/after ที่เหมาะสม
+- Privacy Notice acknowledgment แยกจาก optional Marketing Consent
+- Inquiry เก็บข้อมูลเท่าที่จำเป็นและไม่มีเอกสาร/รูปใน Public form
+- Retention, DSR และ Cookie category ต้องผ่าน Legal/Privacy review ก่อน Production
+
+## 11. UX, Visual and Accessibility
+
+- ทิศทาง `Modern Editorial Luxury`: น้ำเงินเข้ม ทอง พื้นสว่าง Typography อ่านง่าย
+- Responsive ครบ Mobile, Tablet และ Desktop
+- Animation มีจุดประสงค์ สุภาพ และรองรับ `prefers-reduced-motion`
+- ห้าม Scroll hijacking, autoplay ที่รบกวน, animation หนัก และ 3D ที่ทำลาย Performance
+- Keyboard navigation, visible focus, semantic HTML, form label/error และ contrast มุ่งสู่ WCAG 2.2 AA
+- Empty, Loading, Error, No Result, Unavailable และ Permission Denied ต้องมี state ที่ออกแบบไว้
+
+## 12. Non-functional Requirements
+
+- Availability, backup, RPO/RTO และ incident process ใช้ค่าเริ่มต้นชั่วคราวตาม [Production Readiness](docs/operations/production-readiness.md) และยืนยันหลังทดลองใช้งาน
+- API และ background job ต้อง idempotent ในจุดที่ retry ได้
+- Search index และ derived media metadata ต้อง rebuild ได้จาก PostgreSQL/managed assets
+- ใช้ structured logs, metrics, traces, health checks และ alerting โดยไม่บันทึก secret/PII เกินจำเป็น
+- Provider และ library version ต้อง pin และอัปเกรดผ่าน test ไม่อิงคำสั่งของเวอร์ชันเก่าโดยไม่ตรวจเอกสารทางการ
+
+## 13. Testing and Quality Gates
+
+- Unit test สำหรับ Domain และ Use Case
+- Integration test สำหรับ Repository Adapter, Outbox, Search Sync และ Import
+- Contract test ระหว่าง OpenAPI กับ generated client
+- E2E สำหรับ Search → Detail → Contact และ Backoffice Draft → Publish → Public
+- Authorization matrix test ทุก role/action
+- SEO, Accessibility, Responsive, Performance และ security checks ก่อน release
+- CI ต้องผ่าน typecheck, lint, tests, build, migration validation และ dependency/security scan
+
+รายละเอียดอยู่ที่ [Testing Strategy](docs/engineering/testing-strategy.md)
+
+## 14. Delivery Phases
+
+1. **Requirements and Architecture** — เอกสารชุดนี้และ ADR
+2. **Full Interactive HTML Prototype** — Public ครบ flow และ Backoffice representative flow
+3. **Prototype Review** — ปรับ UX, content ownership และ scope
+4. **Production Foundation** — Monorepo, contracts, auth, database และ CI/CD
+5. **MVP Implementation** — Public, Backoffice, import, search, media, SEO
+6. **UAT and Launch Readiness** — content, legal, security, performance, backup และ observability
+
+## 15. Prototype Acceptance
+
+Prototype ต้องแสดงอย่างน้อย:
+
+- Home + Hot Property, Search/Filter/Results, Listing Detail และ Compare
+- Portfolio/Case Study, Article/Area Guide และ Contact/ฝากทรัพย์/Co-broker
+- Responsive layout, meaningful animation และ key UI states
+- Backoffice Dashboard, Property List/Editor, Dynamic Schema, Hot Property, CSV Import, Content, User/Role และ Inquiry Inbox
+- Content Ownership Overlay ที่บอกว่าอะไรแก้ผ่าน Backoffice ได้
+- Demo data ต้องติดป้ายชัดว่าเป็นข้อมูลสมมติ
+
+รายละเอียดอยู่ที่ [Prototype Brief](docs/prototype/prototype-brief.md)
+
+## 16. Pending Inputs — Not Prototype Blockers
+
+- Logo, final brand font, company profile, address และ official contact channels
+- Production hosting, object storage, email, analytics, map tile/geocoding provider และ budget
+- Legal wording, privacy retention, cookie categories และ consent tooling
+- Production availability/RPO/RTO หลังทดลองใช้และประเมินผลกระทบ
+- การยืนยัน Sales countdown/agent performance เป็น Future scope เท่านั้น
+
+รายการติดตามอยู่ที่ [Open Items](docs/planning/open-items.md)
+
+## 17. Shared-understanding Approval
+
+Business requirements Q1–Q100 ถูกนำมาสรุปในเอกสารชุดนี้แล้ว การยืนยันเอกสารนี้หมายถึง:
+
+- วิสัยทัศน์ ขอบเขต บทบาท Workflow และ Architecture ตรงกับความตั้งใจ
+- รายการใน Section 16 ยังเปิดอยู่แต่ไม่ขวางการทำ Prototype
+- อนุญาตให้เริ่ม Full Interactive HTML Prototype ตาม Section 15
+- การยืนยัน Prototype ภายหลังจึงเป็น Gate ก่อนเริ่ม Production Application Code

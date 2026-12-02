@@ -1,0 +1,53 @@
+# Roles and Permissions
+
+## Public Actors
+
+| Actor | Account | Capabilities |
+| --- | --- | --- |
+| Property Seeker | No | Browse, search, filter, compare, favorite locally, view map, call, Email, LINE, submit Inquiry |
+| Property Owner | No | View company/services and submit short Property Submission Inquiry |
+| External Agent | No | Browse listings and submit Partner/Co-broker Inquiry |
+| Content Reader | No | Read Portfolio, Case Study, Article and Area Guide |
+
+Public actors cannot create, edit or publish Property/Listing records.
+
+## Back Office Roles
+
+| Capability | Superadmin | Admin | Manager / Back Office | Agent |
+| --- | :---: | :---: | :---: | :---: |
+| View published property data | Yes | Yes | Yes | Yes |
+| View private property data | Yes | Yes | Yes | Assigned listings only |
+| Create/edit Property and Unit | Yes | Yes | Yes | No |
+| Create/edit Listing | Yes | Yes | Yes | No |
+| Publish/unpublish/archive Listing | Yes | Yes | Yes | No |
+| Change price/status | Yes | Yes | Yes | No |
+| Manage Hot Property | Yes | Yes | Yes | No |
+| Assign Responsible Agent | Yes | Yes | Yes | No |
+| Manage corporate/content/SEO pages | Yes | Yes | Optional capability | No |
+| Manage Property Type templates | Yes | Yes | Yes | No |
+| Manage Dynamic Attribute Definitions | Yes | Yes | Yes | No |
+| Import/export CSV | Yes | Yes | Yes | No |
+| View lightweight Inquiry Inbox | Yes | Yes | Yes | No by default |
+| Manage ordinary users and roles | Yes | Yes | No | No |
+| Activate/deactivate/reactivate ordinary users | Yes | Yes | No | No |
+| Create or grant Superadmin | Existing Superadmin only | No | No | No |
+| Manage technical integrations/system secrets | Yes | No | No | No |
+| View Audit Events | Yes | Yes, business scope | Limited own scope | No by default |
+
+## Permission Rules
+
+- Roles are default capability bundles; authorization checks capabilities, not role names alone.
+- Manager includes the business-schema capability by default so staff can add Property Types and Dynamic Attribute Definitions without database/schema changes; Admin may revoke that capability for an individual user.
+- Admin cannot edit, disable or promote a Superadmin.
+- Agent is read-only and cannot create, edit, delete or publish a Listing.
+- Listing Assignee may be displayed publicly but does not gain edit rights from assignment.
+- Listing Creator is immutable audit attribution; reassignment does not rewrite it.
+- Every role/user-status/permission change creates an Audit Event.
+- Sensitive data access is least-privilege and audited.
+- There is no Agent commission, sales performance or revenue permission in MVP.
+
+## Resource Lifecycle
+
+- Published Property/Listing cannot be hard-deleted; use Archive.
+- Superadmin may permanently delete never-published Draft/Test data only when no Inquiry or Audit dependency exists.
+- Closed Listings remain accessible at their original URL, are removed from search results and public sitemap, and use `noindex, follow`.

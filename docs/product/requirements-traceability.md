@@ -1,0 +1,35 @@
+# Requirements Traceability
+
+ตารางนี้เชื่อม Feature Requirement กับหน้าที่ผู้ใช้เห็น, แหล่งข้อมูล และหลักฐานทดสอบ เพื่อลดโอกาสที่ Agent ทำ UI ครบแต่ขาด Business Rule หรือทำ Backend แล้วไม่มี User Journey รองรับ
+
+| Requirement | Primary surfaces | Primary source | Minimum acceptance evidence |
+|---|---|---|---|
+| FR-C01 Home | Public Home | ContentPage, Hot Property projection | Responsive Home, carousel rules, CTA and ownership overlay |
+| FR-C02 About and Services | About, Services | ContentPage translations | TH/EN preview and publish gate |
+| FR-C03 Portfolio / Case Study | Portfolio index/detail | CaseStudy | Navigable demo case study with localized metadata |
+| FR-C04 Content Hub | Article/Area Guide index/detail | Article, AreaGuide | Curated content, related listing links, canonical/hreflang |
+| FR-P01 Browse and Search | Search results | Typesense projection from Listing | URL-restorable filters, sort, pagination, no-result state |
+| FR-P02 Type-aware Filters | Search filters | AttributeDefinition projection | Only approved filterable attributes appear and validate |
+| FR-P03 Listing Card | Home/Search/Related | Public Listing projection | Price/transaction/location/status rendered consistently |
+| FR-P04 Listing Detail | Listing detail | Property, Unit, Listing, AgentProfile | Gallery, facts, map, contact, metadata and closed state |
+| FR-P05 Related Listings | Listing detail | Search projection | Closed/unavailable listing suggests valid alternatives |
+| FR-P06 Compare | Compare | Public Listing projection | Comparable values align; missing/incompatible data is explicit |
+| FR-P07 Favorites and Share | Cards/detail/favorites | Browser local storage + URL | Add/remove survives refresh; share URL restores destination |
+| FR-I01 Unified Inquiry | Contact modals/pages | Inquiry | Minimal fields, context, consent separation and success/error states |
+| FR-I02 Inquiry Processing | Backoffice Inbox | Inquiry | Status limited to New/Contacted/Closed/Spam; no CRM fields |
+| FR-I03 Direct Contact | Listing/contact CTA | SiteSetting, AgentProfile | LINE/Email/company fallback and no automatic conversation sync |
+| FR-A01 Authentication and Accounts | Login, User/Role | InternalUser, Role, Capability, Session | Invite, MFA/privilege rules, reactivation and protected Superadmin |
+| FR-A02 Property/Unit/Listing CRUD | Property list/editor | Domain aggregates | Draft-to-publish E2E, separate transaction listings, audit |
+| FR-A03 Dynamic Property Schema | Property Schema/editor | PropertyType, AttributeDefinition/Value | Add field without migration; validation/filter/compare propagation |
+| FR-A04 Drive Media | Property editor/import status | MediaSource, MediaAsset | Import job, error state, managed public URL and alt text |
+| FR-A05 Hot Property | Hot Property/Home | Listing hot configuration | Order/schedule plus automatic removal when invalid |
+| FR-A06 CSV Import/Export | CSV import | ImportBatch, ImportRow | Versioned template, preview, per-cell errors, confirm and audit |
+| FR-A07 Inquiry Inbox | Backoffice Inbox | Inquiry | Least-privilege list/detail/status and no assignment pipeline |
+| FR-A08 Corporate CMS | Content editors/public pages | Content entities | TH/EN preview/publish and governed SEO controls |
+| I18N | Every public route/editor | Translation records | Locale switch, localized slug, fallback prohibition at publish |
+| SEO | Public pages | Server metadata + governed content | Canonical, hreflang, robots, sitemap, schema and CWV checks |
+| Security/Audit | All privileged flows | Capability policy, AuditEvent | API authorization matrix and append-oriented audit evidence |
+
+## Gate Rule
+
+ทุก Requirement ที่อยู่ใน Release ต้องมีลิงก์จากงาน Implementation ไปยัง Requirement ID และมี Acceptance Evidence อย่างน้อยหนึ่งรายการ Prototype ใช้ยืนยัน Flow และ Content Ownership แต่ไม่แทน Automated Test ของ Production
