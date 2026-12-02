@@ -166,7 +166,7 @@ Drive file/folder link
 | Public source | Managed object storage/CDN, never Drive hotlink | Confirmed architecture |
 | Storage API | S3-compatible adapter | Proposed; provider Deferred |
 | Image processing | Sharp behind `ImageProcessor` port | Proposed; implementation Deferred to Media Phase |
-| Local object storage | MinIO or compatible local adapter | Proposed; `TECH-Q04` affects Docker usage |
+| Local object storage | Filesystem-backed `ObjectStorage` adapter | Confirmed by no-Docker local policy; implement in Media Phase |
 | Video | YouTube custom poster + lazy iframe | Confirmed requirement; separate from image import |
 
 ## Async Work, Sessions and Cache
@@ -193,20 +193,20 @@ Drive file/folder link
 | Concern | Selection | Status |
 | --- | --- | --- |
 | App dev processes | `pnpm dev` for Next/Nest/Worker | Proposed |
-| Local PostgreSQL/services | Docker Compose for infrastructure only | Proposed (`TECH-Q04`) |
-| Initial Compose | PostgreSQL only; add Typesense/MinIO/Mailpit in their Phase | Proposed |
+| Local PostgreSQL | Native PostgreSQL installation with dedicated dev/test databases | **Confirmed** (`TECH-Q04`) |
+| Local auxiliary services | No Docker Compose; add a native process or owned local adapter only in the Phase that needs it | **Confirmed** (`TECH-Q04`) |
 | API/Worker Production | Container images | Proposed; provider Deferred |
 | Next Production | Managed runtime/CDN or approved container platform | Provider Deferred |
 | Staging/Production data | isolated database/storage/secrets | Confirmed architecture |
 
-Docker is an implementation convenience and environment contract, not a Business dependency Application/Domain must not know Docker exists
+Docker is not required for Local Development or Business/Application code. Local workflows use no Docker Compose unless the Product Owner approves a future change. Production packaging remains a separate provider/deployment decision and does not require the Product Owner to operate Docker locally.
 
 ## Testing and Quality Tooling
 
 | Layer | Tool/approach | Status |
 | --- | --- | --- |
 | Unit/application/contract | Vitest | Proposed |
-| Repository integration | Testcontainers + real PostgreSQL migrations | Proposed; depends on Docker confirmation |
+| Repository integration | Dedicated native PostgreSQL test database + real migrations + deterministic reset | Proposed approach under confirmed no-Docker local policy |
 | API integration | Nest testing + HTTP adapter test client | Proposed |
 | Browser E2E | Playwright | Proposed |
 | Accessibility automation | Playwright + axe plus manual review | Proposed |

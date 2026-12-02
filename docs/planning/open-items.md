@@ -55,13 +55,14 @@
 - [x] Tailwind CSS + shadcn/ui
 - [x] Theme Provider + Semantic Color Tokens; Feature code ห้าม raw palette/arbitrary hex
 - [x] React Hook Form + Zod สำหรับ Complex Form
+- [x] Local Development ไม่ใช้ Docker Compose; Phase 0 ใช้ PostgreSQL ที่ติดตั้งในเครื่อง และ Phase ถัดไปใช้ native process หรือ owned local adapter จนกว่า Product Owner จะอนุมัติให้เปลี่ยน
 
 คำถามที่ Agent ห้ามเดา:
 
 - [x] `TECH-Q01` — ยืนยัน shadcn/ui แบบ Base UI ซึ่งไม่ใช้ Radix — Confirmed 2026-12-02
 - [ ] `TECH-Q02` — Theme ช่วงแรกต้องมี Light + Dark หรือใช้ Luxury Navy/Gold theme เดียวก่อน?
 - [ ] `TECH-Q03` — ยืนยัน Opaque Session + secure cookie และไม่สร้าง JWT ใน MVP หรือมี use case ใดต้องใช้ JWT?
-- [ ] `TECH-Q04` — ยืนยัน Docker Compose สำหรับ Local Infrastructure โดย Next/Nest/Worker ยังรันด้วย `pnpm dev` หรือไม่?
+- [x] `TECH-Q04` — ไม่ใช้ Docker Compose สำหรับ Local Development; Next/Nest/Worker รันด้วย `pnpm dev`, ใช้ Native PostgreSQL และเลือก native process/local adapter สำหรับ service อื่น — Confirmed 2026-12-02
 - [ ] `TECH-Q05` — ให้ Typesense อยู่ในแผน Search Phase แต่ยังไม่ติดตั้งใน Repository Foundation หรือไม่?
 - [ ] `TECH-Q06` — ยืนยัน OpenAPI เป็น contract ที่ต้องมี และ Swagger UI เปิดเฉพาะ Development/Staging หรือไม่?
 - [x] `TECH-Q07` — ลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → Next foundation/theme → first Identity vertical slice — Confirmed 2026-12-02

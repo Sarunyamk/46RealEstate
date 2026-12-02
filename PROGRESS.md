@@ -45,7 +45,6 @@
 
 - [?] Confirm Light/Dark theme scope (`TECH-Q02`)
 - [?] Confirm opaque session only and no JWT in MVP (`TECH-Q03`)
-- [?] Confirm Docker for local infrastructure (`TECH-Q04`)
 - [?] Confirm Typesense remains deferred to Search Phase (`TECH-Q05`)
 - [?] Confirm OpenAPI required and Swagger UI limited to Development/Staging (`TECH-Q06`)
 
@@ -55,20 +54,28 @@
 - [ ] Create Phase 0 Apps: `apps/api`, `apps/web`; create `apps/worker` with its first real consumer in Phase 3
 - [ ] Create `packages/ui`, `packages/api-client`, `packages/config`
 - [ ] Install or pin any Production dependency
-- [ ] Create Prisma schema/migration
-- [ ] Run Docker/local infrastructure
+- [ ] Set up Prisma 7 connection/lifecycle without Business models; first Business migration belongs to Phase 1
+- [ ] Prepare native local PostgreSQL dev/test databases and reset workflow; no Docker Compose in Phase 0
 - [ ] Implement Nest/Next foundation source code
 
 ## Phase Status
 
-| Phase | Status | Gate evidence |
+ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)
+
+| Phase | Goal | Status / Next Gate |
 | --- | --- | --- |
-| Pre-production requirements | Complete | SRS/Product docs/ADRs |
-| Prototype | Awaiting Product Review | `prototype/` |
-| Engineering stack/structure | In review | Tech Stack + Repository Structure + pending `TECH-Q*` |
-| Phase 0 — Repository Foundation | Not authorized | Owner approval required |
-| Phase 1 — Identity/Access/Audit | Not started | Phase 0 exit required |
-| Phase 2+ | Not started | See Implementation Plan |
+| Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
+| Prototype | Validate public/back-office UX and content ownership | Awaiting Product Review |
+| Engineering confirmation | Close stack/structure decisions before code | In review — pending `TECH-Q02`, `03`, `05`, `06` |
+| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Not authorized — owner approval required |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
+| Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
+| Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
+| Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |
+| Phase 5 — Search and Discovery | Search, filters, POI, collections, compare and favorites | Not started — requires Phase 4 exit |
+| Phase 6 — Portfolio, Content and SEO | Corporate portfolio, CMS and governed SEO | Not started — requires Phase 5 exit |
+| Phase 7 — Inquiry, CSV and Operations | Lightweight inquiries and safe bulk workflows | Not started — requires Phase 6 exit |
+| Phase 8 — Production Readiness | Staging, security, recovery and go-live evidence | Not started — requires Phase 7 exit |
 
 ## Resume Checkpoint
 

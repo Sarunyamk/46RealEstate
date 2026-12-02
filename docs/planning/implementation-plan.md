@@ -98,7 +98,7 @@ In Scope:
 - `apps/web`, `apps/api`, `packages/api-client`, `packages/ui`, `packages/config`; ยังไม่สร้าง Worker App จนมี consumer จริงใน Phase 3
 - TypeScript strict, lint/format, unit-test runners และ shared config ที่มีผู้ใช้จริง
 - environment schema แยก Web/API; committed `.env.example` ไม่มี secret และเพิ่ม Worker schema เมื่อสร้าง Worker App
-- local disposable PostgreSQL และ test database workflow
+- native local PostgreSQL พร้อม dedicated dev/test databases และ deterministic reset workflow; Phase 0 ไม่ใช้ Docker Compose
 - Health/readiness endpoints ที่ไม่เปิด secret
 - CI baseline: install with frozen lockfile, typecheck, lint, test, build และ secret scan
 - OpenAPI generation pipeline skeleton และ check ว่า generated client ไม่ stale
