@@ -21,6 +21,7 @@
 - Engineering Execution Pack ฉบับร่าง: Implementation Plan, Module Boundaries, Code Quality/Reuse และ Database Standards
 - Progress/Handoff protocol และ Shared Reuse Catalog
 - Technology Stack/Repository Structure ฉบับร่างพร้อมสถานะ Confirmed/Proposed/Deferred
+- Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 
 ## In Review — Owner Confirmation Required
 
@@ -29,8 +30,8 @@
 1. Delivery strategy: Foundation แล้วส่งมอบแบบ Vertical Slice
 2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
 3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
-4. Phase order และขนาดของแต่ละ Gate ใน [Implementation Plan](./docs/planning/implementation-plan.md)
-5. Tech questions `TECH-Q02`–`TECH-Q07` ใน [Open Items](./docs/planning/open-items.md); `TECH-Q01` Base UI confirmed
+4. รายละเอียด Technology Decision ที่ยังไม่ปิดก่อนอนุญาต Phase 0
+5. Tech questions `TECH-Q02`–`TECH-Q06` ใน [Open Items](./docs/planning/open-items.md); `TECH-Q01` Base UI และ `TECH-Q07` Foundation order ยืนยันแล้ว
 
 ## Explicitly Not Authorized Yet
 
@@ -45,7 +46,7 @@
 Product Owner และ Agent ต้องร่วมกันทบทวน:
 
 - Tech Stack และ version-selection policy
-- shadcn Base UI, theme scope, session/JWT, Docker, Typesense, OpenAPI/Swagger และ Foundation order
+- theme scope, session/JWT, Docker, Typesense และ OpenAPI/Swagger
 - Module ownership และกรณี cross-module ที่สำคัญ
 - Code quality/reuse rules
 - Database/migration rules

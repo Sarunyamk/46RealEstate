@@ -45,7 +45,7 @@
 - Foundation แล้วพัฒนาแบบ Vertical Slice
 - `main` เป็น checked-in baseline, ใช้ short-lived `feature/*` และคง `demo` สำหรับ Prototype
 - เตรียม Staging หลัง Repository Foundation โดยห้ามสมัครบริการมีค่าใช้จ่ายก่อนอนุมัติ
-- ลำดับ Phase และ Exit Gate ตาม [Implementation Plan](./implementation-plan.md)
+- [x] ลำดับ Phase, Foundation-first strategy และ Exit Gate ตาม [Implementation Plan](./implementation-plan.md) — Confirmed 2026-12-02
 
 ## Technology Confirmation — Must Ask Product Owner
 
@@ -64,7 +64,7 @@
 - [ ] `TECH-Q04` — ยืนยัน Docker Compose สำหรับ Local Infrastructure โดย Next/Nest/Worker ยังรันด้วย `pnpm dev` หรือไม่?
 - [ ] `TECH-Q05` — ให้ Typesense อยู่ในแผน Search Phase แต่ยังไม่ติดตั้งใน Repository Foundation หรือไม่?
 - [ ] `TECH-Q06` — ยืนยัน OpenAPI เป็น contract ที่ต้องมี และ Swagger UI เปิดเฉพาะ Development/Staging หรือไม่?
-- [ ] `TECH-Q07` — ยืนยันลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → Next foundation/theme → first Identity vertical slice หรือไม่?
+- [x] `TECH-Q07` — ลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → Next foundation/theme → first Identity vertical slice — Confirmed 2026-12-02
 
 ## Future Scope — Not MVP
 

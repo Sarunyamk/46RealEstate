@@ -215,7 +215,7 @@ Docker is an implementation convenience and environment contract, not a Business
 
 ## Pending Decisions
 
-Canonical questions are `TECH-Q01` through `TECH-Q07` in [Open Items](../planning/open-items.md). Agent must ask Product Owner instead of converting a Proposed item to Confirmed silently
+Canonical questions and their current statuses are `TECH-Q01` through `TECH-Q07` in [Open Items](../planning/open-items.md). Agent must ask Product Owner instead of converting a Pending item to Confirmed silently
 
 ## Official References Reviewed
 

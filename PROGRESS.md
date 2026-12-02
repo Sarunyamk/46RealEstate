@@ -27,6 +27,7 @@
 - [x] Project Guide scaffold deferred until pre-production — [`guide/`](./guide/README.md)
 - [x] Progress and shared-code handoff protocol — this file and [`SHARED.md`](./SHARED.md)
 - [x] Documentation update matrix and feature/phase close protocol — [`documentation-governance.md`](./docs/engineering/documentation-governance.md)
+- [x] Phase map and Foundation order confirmed (`TECH-Q07`) — [`implementation-plan.md`](./docs/planning/implementation-plan.md)
 
 ### In Progress
 
@@ -46,7 +47,6 @@
 - [?] Confirm Docker for local infrastructure (`TECH-Q04`)
 - [?] Confirm Typesense remains deferred to Search Phase (`TECH-Q05`)
 - [?] Confirm OpenAPI required and Swagger UI limited to Development/Staging (`TECH-Q06`)
-- [?] Confirm Foundation order: monorepo → Nest foundation → OpenAPI client → Next foundation → first vertical slice (`TECH-Q07`)
 
 ### Not Started — Requires Phase 0 Authorization
 

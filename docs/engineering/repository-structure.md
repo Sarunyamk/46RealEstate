@@ -317,7 +317,7 @@ apps/worker/src/
 
 ## 8. Foundation Build Order
 
-Proposed and awaiting `TECH-Q07`:
+Confirmed by Product Owner as `TECH-Q07` on 2026-12-02:
 
 1. Root pnpm/Turborepo/TypeScript/CI configuration
 2. Nest App skeleton and Platform foundation

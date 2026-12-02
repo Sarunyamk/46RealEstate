@@ -1,8 +1,8 @@
 # Production Implementation Plan
 
-สถานะ: Proposed — รอ Product Owner ยืนยันก่อนอนุญาต Phase 0
+สถานะ: Phase map และลำดับ Foundation ยืนยันโดย Product Owner เมื่อ 2026-12-02; Phase 0 ยังไม่อนุญาตให้เริ่มจนกว่าจะปิด Technology Decision ที่เหลือ
 
-กลยุทธ์แนะนำ: Foundation ก่อน แล้วส่งมอบแบบ Vertical Slice ที่ผ่าน Database → API → UI → Test ตามขอบเขตของแต่ละ Phase
+กลยุทธ์ที่ยืนยันแล้ว: Foundation ก่อน แล้วส่งมอบแบบ Vertical Slice ที่ผ่าน Database → API → UI → Test ตามขอบเขตของแต่ละ Phase
 
 ## 1. Planning Contract
 
@@ -13,7 +13,9 @@
 - Provider ที่มีค่าใช้จ่าย, Production credential และข้อมูลจริงต้องได้รับอนุมัติเฉพาะเรื่อง
 - Phase plan อธิบายลำดับและ Gate; Feature Requirements ยังคงเป็นเจ้าของ Acceptance Criteria
 
-## 2. Workflow Proposal — Awaiting Confirmation
+## 2. Delivery Workflow
+
+สถานะ: Foundation-first/Vertical Slice ยืนยันแล้ว; รายละเอียด Git workflow และ Staging workflow ยังรอยืนยันใน `open-items.md`
 
 - `main`: checked-in state ที่ผ่าน Gate; เป้าหมายระยะยาวคือ Production release line
 - `feature/<scope>`: branch อายุสั้นสำหรับงานหนึ่ง Phase slice หรือ bounded change
@@ -48,7 +50,42 @@
 - Documentation และ `PROJECT_STATE.md` อัปเดตเฉพาะจุดที่ Source of Truth เปลี่ยน
 - ไม่มี placeholder, secret, Demo data หรือ provider-specific type รั่วเข้า Production boundary
 
-## 5. Proposed Phases
+## 5. Implementation Order
+
+### 5.1 Phase 0 Foundation Order
+
+Phase 0 ไม่เลือกทำ Next.js หรือ NestJS ทั้งระบบก่อนอีกฝั่ง แต่สร้าง Contract และการเชื่อมต่อขั้นต่ำตามลำดับนี้:
+
+1. สร้าง pnpm workspace, Turborepo, root TypeScript/config และ Quality Gate
+2. สร้าง NestJS App skeleton และ Platform Foundation ที่มีผู้ใช้จริง เช่น typed config, validation, exception mapping, correlation ID, structured logging และ health/readiness
+3. สร้าง OpenAPI generation pipeline แล้ว generate `packages/api-client`; Next.js ห้ามเขียน HTTP DTO ซ้ำด้วยมือ
+4. สร้าง Next.js App shell, localized route skeleton, Theme Provider และ Semantic Tokens ผ่าน `packages/ui`
+5. ทำ connectivity proof ให้ Next Server เรียก Nest ผ่าน generated client และ Client mutation ผ่าน thin Next BFF
+6. ตรวจ build, lint, typecheck, test, boundary และ generated-artifact freshness ก่อนผ่าน Phase 0 Gate
+
+Phase 0 ห้ามสร้าง Business Feature หรือ abstraction เปล่าที่ไม่มี consumer จริง เช่น PasswordHasher, Session Guard, Permission Guard หรือ Property Repository สิ่งเหล่านี้ต้องเกิดใน Phase ที่มี Use Case แรก
+
+### 5.2 Feature Order After Foundation
+
+ตั้งแต่ Phase 1 เป็นต้นไปให้พัฒนาเป็น Vertical Slice ตามลำดับภายใน Feature:
+
+```text
+Requirement + Acceptance Criteria
+  -> Database schema/migration (เมื่อจำเป็น)
+  -> Nest Domain/Application/Infrastructure
+  -> Nest Controller + OpenAPI
+  -> Generated API Client
+  -> Next Server/BFF/UI
+  -> Unit/Integration/Contract/E2E evidence
+  -> Documentation checkpoint
+```
+
+- NestJS เป็น final authority ของ validation, authorization และ business workflow
+- Next.js เป็นเจ้าของ rendering, interaction, SEO และ thin BFF แต่ไม่สร้าง business rule ชุดที่สอง
+- ห้ามทำ NestJS ทุก Feature ให้เสร็จก่อนเริ่ม Next.js และห้ามทำ Next.js ทุกหน้าด้วย Mock ก่อนมี Contract
+- แต่ละ Slice ต้องจบด้วยผลลัพธ์ที่ทดสอบหรือสาธิตได้ ไม่ใช่เพียง Folder/Interface
+
+## 6. Confirmed Phases
 
 ### Phase 0 — Repository Foundation
 
@@ -243,7 +280,7 @@ Exit Gate:
 - Critical/High security defect ไม่มีค้าง
 - Product Owner อนุมัติ Go-live แยกจาก code-complete
 
-## 6. Change Control
+## 7. Change Control
 
 - การสลับลำดับ Phase ต้องบันทึก dependency และผลต่อ Gate
 - Feature ที่ต้องใช้ร่วมกับ Phase ถัดไปอาจทำเป็น thin seam ได้ แต่ห้ามสร้าง speculative framework
