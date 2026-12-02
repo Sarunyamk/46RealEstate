@@ -1,5 +1,7 @@
 # System Architecture
 
+Module/data ownership และ cross-module dependency ที่อนุญาตอยู่ใน [Module Boundaries](./module-boundaries.md); เอกสารนี้ยังคงเป็นเจ้าของภาพรวม runtime และ deployment topology
+
 ## 1. Architectural Style
 
 TypeScript monorepo, modular monolith backend, hybrid Next.js Backend-for-Frontend (BFF), PostgreSQL authoritative store, Typesense disposable search read model and asynchronous Worker/Outbox processing.

@@ -6,11 +6,12 @@ Requirements and architecture documentation are approved for prototype work. The
 
 ## Read before changing anything
 
-1. `srs.md`
-2. `GLOSSARY.md`
-3. `docs/README.md`
-4. The relevant product/architecture/engineering document
-5. ADRs referenced by that document
+1. `PROJECT_STATE.md`
+2. `srs.md`
+3. `GLOSSARY.md`
+4. `docs/README.md`
+5. The relevant product/architecture/engineering document
+6. ADRs referenced by that document
 
 Do not infer authorization from a prototype, screenshot, old SRS text or future-scope note.
 
@@ -41,6 +42,7 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - Update the canonical document, then update pointers; do not copy an entire rule into several places.
 - Any unresolved provider, legal, brand or operations decision stays in `docs/planning/open-items.md`.
 - Do not invent company facts, awards, testimonials, addresses, contacts, statistics or legal text.
+- Update `PROJECT_STATE.md` at a material checkpoint, phase transition or blocker change. Do not turn it into a chronological activity log; Git owns history.
 
 ## Quality gates
 

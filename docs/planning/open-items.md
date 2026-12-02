@@ -38,6 +38,15 @@
 - Availability, RPO และ RTO ยังเป็น provisional ตาม [Production Readiness](../operations/production-readiness.md)
 - ต้องยืนยันหลัง Private Beta และข้อมูลใช้งานจริง 30–60 วัน
 
+## Engineering Workflow Confirmation
+
+ข้อเสนอเหล่านี้ถูกใช้ร่าง Engineering Execution Pack แต่ Product Owner ยังต้องยืนยันก่อนเริ่ม Phase 0:
+
+- Foundation แล้วพัฒนาแบบ Vertical Slice
+- `main` เป็น checked-in baseline, ใช้ short-lived `feature/*` และคง `demo` สำหรับ Prototype
+- เตรียม Staging หลัง Repository Foundation โดยห้ามสมัครบริการมีค่าใช้จ่ายก่อนอนุมัติ
+- ลำดับ Phase และ Exit Gate ตาม [Implementation Plan](./implementation-plan.md)
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline
