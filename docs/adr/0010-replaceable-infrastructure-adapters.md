@@ -1,0 +1,3 @@
+# Keep infrastructure libraries replaceable behind owned ports
+
+Application และ Domain จะพึ่ง interface ที่ระบบเป็นเจ้าของสำหรับ dependency ที่มีผลกว้างหรือมีแนวโน้มเปลี่ยน เช่น Repository, PasswordHasher, ObjectStorage, Search, Mail และ Map ส่วน Prisma, password-hashing library และผู้ให้บริการภายนอกเป็น Infrastructure Adapter ที่ทำตาม interface เหล่านั้น Library-specific types, errors และ clients ห้ามรั่วเข้า Controller contract, Use Case หรือ Domain; การเปลี่ยน adapter จึงไม่ต้องเขียน business rules ใหม่ ทั้งนี้จะไม่สร้าง wrapper ให้ทุก dependency โดยอัตโนมัติ—Port ต้องมี use case จริงและสะท้อนภาษาของระบบ ไม่ใช่ API ของ library ที่ถูกห่อ
