@@ -1,6 +1,6 @@
 # Production Implementation Plan
 
-สถานะ: Phase map และลำดับ Foundation ยืนยันโดย Product Owner เมื่อ 2026-12-02; Phase 0 ยังไม่อนุญาตให้เริ่มจนกว่าจะปิด Technology Decision ที่เหลือ
+สถานะ: Phase map, Foundation order และ `TECH-Q01–Q07` ยืนยันโดย Product Owner เมื่อ 2026-12-02; Phase 0 ยังไม่อนุญาตจนกว่า Prototype Review และ explicit Phase 0 authorization จะเสร็จ
 
 กลยุทธ์ที่ยืนยันแล้ว: Foundation ก่อน แล้วส่งมอบแบบ Vertical Slice ที่ผ่าน Database → API → UI → Test ตามขอบเขตของแต่ละ Phase
 

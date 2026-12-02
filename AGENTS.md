@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. Engineering Tech Stack and Repository Structure are in owner review with unresolved `TECH-Q*` items. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized.
+Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. `TECH-Q01–Q07` are answered; exact dependency versions are verified/pinned only after Phase 0 authorization. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized.
 
 ## Read before changing anything
 

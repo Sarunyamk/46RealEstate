@@ -187,7 +187,7 @@ Nest remains final authorization authority even if Next hides/guards UI
 
 `PasswordHasher` belongs to `identity-access/application/ports`; Argon2id adapter belongs to its Infrastructure It is not `platform/hash-service` or a generic util
 
-Do not create JWT support while opaque sessions remain the approved architecture `TECH-Q03` must be resolved before Identity implementation
+Do not create JWT support in MVP. `TECH-Q03` confirms opaque revocable server-side sessions with Secure HttpOnly Cookie; a new approved external-client use case is required before reconsidering JWT.
 
 ## 4. Next.js Application Structure
 

@@ -78,7 +78,7 @@ Reject unknown/unapproved fields. Never accept an arbitrary JSON object as a tru
 - Bootstrap through small configuration functions owned by `bootstrap/`; validate environment before listening.
 - Apply security headers and an explicit CORS origin allowlist from typed configuration. Never use reflected arbitrary origins with credentials.
 - Register the one Problem Details filter/mapping path and the confirmed Standard Schema validation/serialization path; do not add a global `{ success, data }` response wrapper.
-- Swagger UI follows `TECH-Q06`; OpenAPI artifact generation remains independent from whether the interactive viewer is enabled.
+- OpenAPI artifact generation is mandatory; Swagger UI is enabled only in Development/Staging and is not a Public Production surface (`TECH-Q06`).
 - Global guards/interceptors exist only when their real Phase/use case exists; do not scaffold JWT, audit or mutation behavior globally in Phase 0.
 
 Official references: https://docs.nestjs.com/security/helmet and https://docs.nestjs.com/security/cors

@@ -7,7 +7,7 @@
 - Stage: Pre-production planning
 - Current branch: `main`
 - Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: ปิด Technology Decision ที่เหลือและยืนยัน Repository Structure/Engineering Execution Pack ก่อนสร้าง Production monorepo
+- Active objective: ทำ Prototype Review และ final Engineering Execution Pack review ก่อนขอ explicit Phase 0 authorization
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -31,8 +31,8 @@
 1. Delivery strategy: Foundation แล้วส่งมอบแบบ Vertical Slice
 2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
 3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
-4. รายละเอียด Technology Decision ที่ยังไม่ปิดก่อนอนุญาต Phase 0
-5. Tech questions `TECH-Q02`, `TECH-Q03`, `TECH-Q05` และ `TECH-Q06` ใน [Open Items](./docs/planning/open-items.md); `TECH-Q01` Base UI, `TECH-Q04` no-Docker local development และ `TECH-Q07` Foundation order ยืนยันแล้ว
+4. Repository Structure และ Engineering Execution Pack ฉบับสุดท้ายก่อนอนุญาต Phase 0
+5. Technology decisions `TECH-Q01–Q07` ใน [Open Items](./docs/planning/open-items.md) ยืนยันครบแล้ว; exact dependency versions ยังคงตรวจและ pin ใน Phase 0
 
 ## Explicitly Not Authorized Yet
 
@@ -47,7 +47,7 @@
 Product Owner และ Agent ต้องร่วมกันทบทวน:
 
 - Tech Stack และ version-selection policy
-- theme scope, session/JWT, Typesense และ OpenAPI/Swagger; Local Development ยืนยันว่าไม่ใช้ Docker Compose แล้ว
+- Prototype approval/revision list และ final Phase 0 scope; Technology Decision Register ปิดครบแล้ว
 - Module ownership และกรณี cross-module ที่สำคัญ
 - Code quality/reuse rules
 - Database/migration rules

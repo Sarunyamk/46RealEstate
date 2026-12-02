@@ -44,10 +44,8 @@
 
 ### Waiting for Product Owner
 
-- [?] Confirm Light/Dark theme scope (`TECH-Q02`)
-- [?] Confirm opaque session only and no JWT in MVP (`TECH-Q03`)
-- [?] Confirm Typesense remains deferred to Search Phase (`TECH-Q05`)
-- [?] Confirm OpenAPI required and Swagger UI limited to Development/Staging (`TECH-Q06`)
+- [?] Review the Full HTML Prototype and record approval or required revisions
+- [?] Explicitly authorize Phase 0 after Prototype Review and final Engineering Execution Pack review
 
 ### Not Started — Requires Phase 0 Authorization
 
@@ -67,7 +65,7 @@
 | --- | --- | --- |
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
 | Prototype | Validate public/back-office UX and content ownership | Awaiting Product Review |
-| Engineering confirmation | Close stack/structure decisions before code | In review — pending `TECH-Q02`, `03`, `05`, `06` |
+| Engineering confirmation | Close stack/structure decisions before code | `TECH-Q01–Q07` complete — final Execution Pack review remains |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Not authorized — owner approval required |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |

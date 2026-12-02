@@ -36,8 +36,8 @@
 | Simple browser forms | Native constraints + server-side Zod | Proposed | Progressive enhancement ตาม use case |
 | Business invariant | Domain entity/value/policy, not Zod-only | Proposed | Nest Module owner เป็น authority |
 | Database invariant | PostgreSQL FK/unique/check/not-null | Proposed | เสริม Domain/Application rule ที่ database พิสูจน์ได้ |
-| HTTP contract | Nest-generated OpenAPI | Proposed (`TECH-Q06`) | Canonical contract; generated client ห้ามแก้มือ |
-| API explorer | Swagger UI in Development/Staging only | Proposed (`TECH-Q06`) | ปิดหรือป้องกันใน Production |
+| HTTP contract | Nest-generated OpenAPI | **Confirmed** (`TECH-Q06`) | Canonical contract; generated client ห้ามแก้มือ |
+| API explorer | Swagger UI in Development/Staging only | **Confirmed** (`TECH-Q06`) | ไม่เปิดเป็น Public Production surface |
 
 Validation layers:
 
@@ -60,6 +60,7 @@ Untrusted input
 | Component source | shadcn/ui installed into `packages/ui` | **Confirmed** | Code-owned components ไม่ copy หลายที่ |
 | Headless primitive | shadcn Base UI variant, explicitly not Radix | **Confirmed** | Product Owner confirmed 2026-12-02 |
 | Theme | Theme Provider + CSS variables + Tailwind `@theme inline` | **Confirmed** | Theme value เปลี่ยนได้โดยไม่แก้ Feature JSX |
+| Initial theme scope | Luxury Navy/Gold theme เดียว; no user-facing Light/Dark toggle in MVP | **Confirmed** (`TECH-Q02`) | Exact color values remain pending Brand Input |
 | Color policy | Semantic Color Tokens | **Confirmed** | Feature ห้าม raw palette/arbitrary hex |
 | Forms | shadcn Field + React Hook Form + Zod | **Confirmed** | Accessible error/description/label states |
 | Icons | Lucide through UI-owned wrapper/convention | Proposed | Icon size/color ใช้ token |
@@ -122,8 +123,8 @@ Phase 0 ต้องเพิ่ม automated check สำหรับ raw palet
 | --- | --- | --- |
 | Public accounts | None in MVP | Confirmed by SRS |
 | Internal auth | Invitation-only | Confirmed by SRS |
-| Browser authentication | Opaque revocable server-side session + secure cookie | Existing ADR; owner reconfirm requested `TECH-Q03` because JWT was mentioned later |
-| JWT | Not in MVP unless a new mobile/third-party/service use case is approved | Proposed/needs reconfirmation |
+| Browser authentication | Opaque revocable server-side session + Secure HttpOnly Cookie | **Confirmed** (`TECH-Q03`) |
+| JWT | Not in MVP; requires a new approved mobile/third-party/service use case | **Rejected for MVP** (`TECH-Q03`) |
 | Password hashing | `PasswordHasher` owned Port + Argon2id adapter | Existing ADR/Proposed implementation |
 | Authorization | Capability Guard in Nest; Next guard only for UX/BFF | Confirmed architecture |
 | MFA | Privileged capabilities | Confirmed requirement |
@@ -142,7 +143,7 @@ PostgreSQL authoritative Listing
   -> Typesense public Published + Available documents
 ```
 
-- Typesense remains proposed in Architecture but installation is Deferred to Search Phase (`TECH-Q05`)
+- Typesense remains the planned search read model, but installation is Deferred to Phase 5 Search and excluded from Repository Foundation (`TECH-Q05`, Confirmed)
 - Back Office authoritative lookup remains PostgreSQL
 - `ListingSearch` Port prevents provider types from entering Application/Domain
 - If Typesense is rejected later, PostgreSQL search or another engine implements the same owned capability after requirement/load evaluation
@@ -175,7 +176,7 @@ Drive file/folder link
 | --- | --- | --- |
 | Transactional work | PostgreSQL Outbox committed with business write | Confirmed architecture |
 | Worker dispatch baseline | PostgreSQL claim/poll/retry/idempotency | Proposed |
-| Session store baseline | PostgreSQL | Proposed (`TECH-Q03`) |
+| Session store baseline | PostgreSQL | Proposed implementation for confirmed opaque sessions; verify in Identity Phase |
 | Redis/Valkey | Do not install until load/queue use case proves need | Proposed |
 | BullMQ | Not in Foundation | Deferred |
 | Next public cache | cache tags + targeted revalidation | Confirmed architecture |
