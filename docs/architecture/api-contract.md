@@ -79,6 +79,8 @@ Exact resource naming is finalized with the OpenAPI design; action endpoints are
 - Public SEO listing pages accept deterministic `page` pagination aligned with URL state.
 - Back Office large tables may use cursor pagination for stable traversal.
 - Responses include page/cursor metadata and total count only when the cost is bounded.
+- Every collection endpoint has a server-owned default and hard maximum page size; missing pagination must never mean “return every row.”
+- Reject invalid/negative/out-of-range values through the transport schema, and use a deterministic tie-breaker in every paginated sort.
 
 ## Errors
 

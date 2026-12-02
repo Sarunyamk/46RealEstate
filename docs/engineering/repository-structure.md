@@ -205,6 +205,7 @@ apps/web/
    │  ├─ api/               purpose-built BFF Route Handlers only
    │  ├─ providers.tsx
    │  ├─ layout.tsx
+   │  ├─ loading.tsx
    │  ├─ error.tsx
    │  ├─ global-error.tsx
    │  └─ not-found.tsx

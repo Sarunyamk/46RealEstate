@@ -38,6 +38,10 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - Published data is archived, not hard-deleted.
 - Every privileged change goes through server-side authorization and produces the required Audit Event.
 
+## Engineering decision order
+
+When choices conflict, prefer security and correctness first, then maintainability, measured performance and brevity. Explain a material trade-off in the owning document or ADR; do not add abstraction merely to make code shorter.
+
 ## Change discipline
 
 - If a requirement and an ADR conflict, stop and surface it.
@@ -50,6 +54,7 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - Update `PROGRESS.md` when starting/finishing a bounded task or changing a blocker, and leave an exact Resume note for any `[-]` item.
 - Update `SHARED.md` in the same change that adds, moves, removes or materially changes a public reusable contract.
 - Follow `docs/engineering/documentation-governance.md`; code/test/docs that make a checkpoint true ship together.
+- For version-sensitive framework/library behavior, verify the pinned version against current official documentation before coding. Prefer the official versioned page or official LLM/text endpoint, read only the relevant section and record a changed decision in the canonical owner; generic templates and training memory are not authority.
 
 ## Quality gates
 

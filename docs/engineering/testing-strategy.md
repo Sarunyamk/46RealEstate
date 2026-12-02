@@ -38,6 +38,8 @@ Run against real disposable PostgreSQL with migrations. Verify constraints, tran
 - Verify status/error shape and absence of private fields.
 - Snapshot/check OpenAPI intentionally; generated-client freshness is a CI gate.
 - Verify BFF mapping separately from Nest business tests.
+- Verify collection defaults/max limits, deterministic pagination and rejection of invalid bounds.
+- Verify liveness/readiness semantics independently, including dependency failure without exposing diagnostics.
 
 ### Worker Integration Tests
 
@@ -107,6 +109,7 @@ Critical Back Office paths:
 - CSV formula injection and malicious file/link handling
 - SSRF protection for Drive/external URLs
 - dependency/secret/container scans
+- deployed-edge security headers/CSP/CORS behavior for approved origins and providers
 
 ## Definition of Done
 

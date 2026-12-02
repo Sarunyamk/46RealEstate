@@ -29,6 +29,7 @@
 - [x] Documentation update matrix and feature/phase close protocol — [`documentation-governance.md`](./docs/engineering/documentation-governance.md)
 - [x] Phase map and Foundation order confirmed (`TECH-Q07`) — [`implementation-plan.md`](./docs/planning/implementation-plan.md)
 - [x] Full Markdown audit and per-file Agent documentation map — [`docs/README.md`](./docs/README.md); 52 files checked for ownership, consistency and local links
+- [x] Reviewed external Next/Nest agent templates and integrated only compatible rules — official-doc verification, contract-first UI, route resilience, explicit cache policy, HTTP security/health and bounded pagination
 
 ### In Progress
 

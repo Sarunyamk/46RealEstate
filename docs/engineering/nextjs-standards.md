@@ -51,8 +51,19 @@ Do not use one global rendering strategy for every route.
 - Generated OpenAPI client is the only general NestJS HTTP client.
 - Wrap calls in domain-named server data functions, not generic fetch helpers.
 - Map API DTOs to view models where presentation differs.
+- Define the API/view-model contract and all loading, empty, error, unauthorized and stale states before building a data-driven UI. Mock/demo shape never becomes a second contract.
 - Avoid waterfalls: parallelize independent fetches and stream meaningful sections.
 - Do not cache private/authenticated responses in shared caches.
+
+## Caching and Revalidation
+
+- Declare cache intent at the owned server data function or route; never rely on remembered framework defaults because Next.js caching behavior changes across versions and with Cache Components.
+- Public content may opt into caching with stable entity/collection tags; publication events trigger targeted tag/path revalidation.
+- Back Office, session-bound and private reads are dynamic/no-store and never enter a shared cache.
+- Do not use site-wide revalidation for one Listing, and do not add `no-store` to every request by habit.
+- Decide whether to enable Next.js Cache Components during Phase 0 after a pinned-version spike; until then, do not document APIs from the previous and new cache models as interchangeable.
+
+Official references: https://nextjs.org/docs/app/api-reference/functions/fetch and https://nextjs.org/docs/app/getting-started/caching
 
 ## Metadata and SEO
 
@@ -80,6 +91,16 @@ Official metadata reference: https://nextjs.org/docs/app/getting-started/metadat
 - Use progressive enhancement for forms/navigation where practical.
 - Loading, empty, error, unauthorized and stale-data states are explicit.
 - Mutations show server-confirmed state; optimistic UI is allowed only with rollback/error design.
+- Do not use an Effect for server data fetching, derived render state or event logic. Use an Effect only to synchronize with an external browser system; add memoization only when measurement or referential stability requires it.
+
+## Route Resilience
+
+- Provide `loading.tsx`, `error.tsx`, `not-found.tsx` and narrower boundaries where the route family has distinct recovery/UX needs; do not generate empty files for every folder.
+- `error.tsx`/`global-error.tsx` are Client Components; `global-error.tsx` supplies its own `html` and `body` and is the last-resort boundary.
+- Expected form/API failures are typed return states; unexpected exceptions reach an error boundary and safe monitoring path.
+- Never show raw stack/provider/database messages. Loading UI uses a layout-matching skeleton where it improves perceived stability and respects reduced motion.
+
+Official error-handling reference: https://nextjs.org/docs/app/getting-started/error-handling
 
 ## Design System
 
@@ -95,6 +116,13 @@ Official metadata reference: https://nextjs.org/docs/app/getting-started/metadat
 - BFF may adapt cookies, CSRF, web-specific payload and safe response shaping.
 - BFF never reimplements NestJS publication, pricing or permission rules.
 - Forward correlation context safely; do not reflect arbitrary incoming headers.
+
+## Web Security Headers
+
+- Define and test an environment-aware header policy: `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, least-privilege `Permissions-Policy` and clickjacking protection through CSP `frame-ancestors` with an appropriate fallback where required.
+- Enable HSTS only on an approved HTTPS Production domain/edge; never force it on localhost.
+- Disable unnecessary framework-identifying headers, allowlist remote image/media origins and keep CSP `connect-src`, `img-src`, `media-src` and `frame-src` aligned with approved API/CDN/map/YouTube providers.
+- Do not copy a static CSP or obsolete `X-XSS-Protection` checklist from a template. Test the final headers at the deployed edge because hosting/CDN may modify them.
 
 ## TypeScript and Code Quality
 

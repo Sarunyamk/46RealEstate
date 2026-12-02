@@ -219,6 +219,8 @@ Canonical questions and their current statuses are `TECH-Q01` through `TECH-Q07`
 
 ## Official References Reviewed
 
+Version-sensitive API details must be rechecked against the pinned release during the implementing Phase. Official versioned documentation or an official LLM/text view may accelerate lookup, but copied generic templates are never a source of truth.
+
 - [Node.js releases](https://nodejs.org/en/about/previous-releases)
 - [Next.js support policy](https://nextjs.org/support-policy)
 - [NestJS validation](https://docs.nestjs.com/techniques/validation)

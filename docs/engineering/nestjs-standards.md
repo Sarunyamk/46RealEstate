@@ -73,6 +73,25 @@ Validation is layered:
 
 Reject unknown/unapproved fields. Never accept an arbitrary JSON object as a trusted dynamic schema/value.
 
+## Bootstrap and HTTP Security
+
+- Bootstrap through small configuration functions owned by `bootstrap/`; validate environment before listening.
+- Apply security headers and an explicit CORS origin allowlist from typed configuration. Never use reflected arbitrary origins with credentials.
+- Register the one Problem Details filter/mapping path and the confirmed Standard Schema validation/serialization path; do not add a global `{ success, data }` response wrapper.
+- Swagger UI follows `TECH-Q06`; OpenAPI artifact generation remains independent from whether the interactive viewer is enabled.
+- Global guards/interceptors exist only when their real Phase/use case exists; do not scaffold JWT, audit or mutation behavior globally in Phase 0.
+
+Official references: https://docs.nestjs.com/security/helmet and https://docs.nestjs.com/security/cors
+
+## Health and Readiness
+
+- Liveness proves the process/event loop can respond and must not fail only because a downstream dependency is unavailable.
+- Readiness verifies dependencies required to accept traffic, including PostgreSQL when applicable, with strict timeouts and no secret/config detail.
+- Health endpoints return a small owned response, avoid sensitive diagnostics and are excluded from ordinary user authentication while remaining protectable at the network/operations layer.
+- Do not couple health semantics to Docker; the same endpoints serve local checks, hosting platforms and monitoring.
+
+Official health-check reference: https://docs.nestjs.com/recipes/terminus
+
 ## Dynamic Attributes
 
 - Core fields are code/database-owned.
