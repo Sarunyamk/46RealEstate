@@ -24,6 +24,7 @@
 - [x] Database/migration rules — [`docs/engineering/database-standards.md`](./docs/engineering/database-standards.md)
 - [x] Confirmed production phase map — [`docs/planning/implementation-plan.md`](./docs/planning/implementation-plan.md)
 - [x] Full HTML Prototype baseline — [`prototype/`](./prototype/README.md)
+- [x] Full Prototype Product Review รอบแรก — ตรวจ 20 routes บน Desktop และ 6 representative routes บน Mobile; ผลคือ Revision required ใน [`product-review.md`](./docs/prototype/product-review.md)
 - [x] Project Guide scaffold deferred until pre-production — [`guide/`](./guide/README.md)
 - [x] Progress and shared-code handoff protocol — this file and [`SHARED.md`](./SHARED.md)
 - [x] Documentation update matrix and feature/phase close protocol — [`documentation-governance.md`](./docs/engineering/documentation-governance.md)
@@ -44,7 +45,7 @@
 
 ### Waiting for Product Owner
 
-- [?] Review the Full HTML Prototype and record approval or required revisions
+- [?] `PROTO-R01` — เลือกแนวทางแก้ Prototype: A แก้ Must-fix ทั้งหมด, B Public + Mobile ก่อน, หรือ C ยอมรับ known gaps — [`product-review.md`](./docs/prototype/product-review.md)
 - [?] Explicitly authorize Phase 0 after Prototype Review and final Engineering Execution Pack review
 
 ### Not Started — Requires Phase 0 Authorization
@@ -64,7 +65,7 @@
 | Phase | Goal | Status / Next Gate |
 | --- | --- | --- |
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
-| Prototype | Validate public/back-office UX and content ownership | Awaiting Product Review |
+| Prototype | Validate public/back-office UX and content ownership | Review complete — revision required; awaiting `PROTO-R01` |
 | Engineering confirmation | Close stack/structure decisions before code | `TECH-Q01–Q07` complete — final Execution Pack review remains |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Not authorized — owner approval required |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |

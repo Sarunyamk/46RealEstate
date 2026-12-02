@@ -88,3 +88,10 @@ Decision IDs:
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน
 - ต้องมี Content Ownership Overlay ระบุสิ่งที่แก้ผ่าน Back Office, system-generated และ code-owned
 - เก็บ Project Guide prototype ปัจจุบันเป็นโครงตั้งต้น และเลื่อนการเติมรายละเอียดจริงไปช่วงใกล้ Production หลัง Workflow และหน้าจอ Back Office มีความเสถียร เพื่อลดเอกสารล้าสมัยหรือการแก้ซ้ำ
+
+## Prototype Review Decision
+
+- [?] `PROTO-R01` — ผล Review รอบแรกคือ Revision required ตาม [`product-review.md`](../prototype/product-review.md)
+  - A — แก้ Must-fix ทั้งหมดก่อนอนุมัติ Prototype (แนะนำ)
+  - B — แก้ Public + Mobile ก่อน แล้ว review Back Office รอบถัดไป
+  - C — ยอมรับ known gaps เป็น concept-only และบันทึก scope reduction รายข้อ

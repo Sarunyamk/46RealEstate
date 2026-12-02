@@ -1,6 +1,6 @@
 # Full Interactive HTML Prototype Brief
 
-> Status: Implemented in [`../../prototype/`](../../prototype/) · Awaiting Product Review · 2026-12-02
+> Status: Implemented in [`../../prototype/`](../../prototype/) · Review complete, revision required · See [`product-review.md`](./product-review.md) · 2026-12-02
 
 ## Objective
 

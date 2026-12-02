@@ -97,6 +97,7 @@
 | [`property-discovery-benchmark.md`](./research/property-discovery-benchmark.md) | Research evidence และที่มาของ Discovery additions/deferment | Benchmark ใหม่เปลี่ยนข้อสรุป; ไม่ใช่ Requirement owner |
 | [`prototype-brief.md`](./prototype/prototype-brief.md) | หน้าจอ/flow/state ที่ Prototype ต้องสาธิต | Prototype acceptance/scope เปลี่ยน |
 | [`content-control-matrix.md`](./prototype/content-control-matrix.md) | UI region → BO/System/Code/Pending owner และ editor | Editability/source/role ของ UI เปลี่ยน |
+| [`product-review.md`](./prototype/product-review.md) | ผลตรวจ Full Prototype, route matrix, must-fix และคำถามอนุมัติ | เมื่อ review ซ้ำ, แก้ revision หรือ Product Owner ตัดสิน Prototype Gate |
 | [`prototype/README.md`](../prototype/README.md) | วิธีรันและข้อจำกัดของ Full HTML Demo | วิธีรันหรือข้อจำกัด artifact เปลี่ยน |
 | [`guide/README.md`](../guide/README.md) | สถานะ วิธีรัน และข้อจำกัดของ Project Guide prototype | Guide workflow/deployment status เปลี่ยน |
 

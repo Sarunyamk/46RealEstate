@@ -7,7 +7,7 @@
 - Stage: Pre-production planning
 - Current branch: `main`
 - Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: ทำ Prototype Review และ final Engineering Execution Pack review ก่อนขอ explicit Phase 0 authorization
+- Active objective: ตัดสิน `PROTO-R01` และแก้ Prototype revisions ตาม [`product-review.md`](./docs/prototype/product-review.md) ก่อน final Engineering Execution Pack review และ explicit Phase 0 authorization
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -16,6 +16,7 @@
 - System Architecture, Logical Data Model, API/BFF rules และ ADRs
 - Next.js, NestJS, Testing และ SEO standards
 - Full interactive HTML prototype สำหรับ Product Review
+- Product Review รอบแรกเสร็จแล้ว: 20 routes บน Desktop และ 6 representative routes บน Mobile; ผลคือ **Revision required before approval**
 - Location/POI/Discovery Collection research และ prototype coverage
 - Project Guide scaffold; รายละเอียดถูกเลื่อนไปช่วงใกล้ Production
 - Engineering Execution Pack ฉบับร่าง: Implementation Plan, Module Boundaries, Code Quality/Reuse และ Database Standards
