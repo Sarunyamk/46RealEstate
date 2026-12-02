@@ -19,16 +19,17 @@
 13. [Repository Structure](./engineering/repository-structure.md) — ตำแหน่ง Nest/Next/Worker/packages และ type/schema placement
 14. [Code Quality and Reuse](./engineering/code-quality-and-reuse.md)
 15. [Shared and Reusable Catalog](../SHARED.md)
-16. [Database Standards](./engineering/database-standards.md)
-17. [Next.js Standards](./engineering/nextjs-standards.md)
-18. [NestJS Standards](./engineering/nestjs-standards.md)
-19. [Testing Strategy](./engineering/testing-strategy.md)
-20. [Implementation Plan](./planning/implementation-plan.md)
-21. [SEO Requirements](./seo/seo-requirements.md)
-22. [Prototype Brief](./prototype/prototype-brief.md)
-23. [Content Control Matrix](./prototype/content-control-matrix.md)
-24. [Open Items](./planning/open-items.md)
-25. [Project Guide Prototype](../guide/README.md) — โครงคู่มือซึ่งเลื่อนไปเติมรายละเอียดช่วงใกล้ Production
+16. [Documentation Governance](./engineering/documentation-governance.md) — Trigger → เอกสารที่ต้องอัปเดตเมื่อเริ่ม/จบ Feature หรือ Phase
+17. [Database Standards](./engineering/database-standards.md)
+18. [Next.js Standards](./engineering/nextjs-standards.md)
+19. [NestJS Standards](./engineering/nestjs-standards.md)
+20. [Testing Strategy](./engineering/testing-strategy.md)
+21. [Implementation Plan](./planning/implementation-plan.md)
+22. [SEO Requirements](./seo/seo-requirements.md)
+23. [Prototype Brief](./prototype/prototype-brief.md)
+24. [Content Control Matrix](./prototype/content-control-matrix.md)
+25. [Open Items](./planning/open-items.md)
+26. [Project Guide Prototype](../guide/README.md) — โครงคู่มือซึ่งเลื่อนไปเติมรายละเอียดช่วงใกล้ Production
 
 ## Supporting Documents
 
@@ -54,6 +55,7 @@
 - File/folder/type/schema placement: `docs/engineering/repository-structure.md`
 - Cross-stack code/reuse rules: `docs/engineering/code-quality-and-reuse.md`
 - Existing public reusable contracts: `SHARED.md`; Code/export/tests remain authoritative for implementation
+- Documentation update triggers and phase/feature close procedure: `docs/engineering/documentation-governance.md`
 - Physical database conventions: `docs/engineering/database-standards.md`; once implementation begins, `schema.prisma` and migrations own the actual physical schema
 
 When documents conflict, stop and resolve the conflict before implementation. Do not copy the same rule into multiple documents unless one document is an index pointing to its canonical owner.

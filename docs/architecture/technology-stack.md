@@ -58,7 +58,7 @@ Untrusted input
 | --- | --- | --- | --- |
 | Styling | Tailwind CSS 4 | **Confirmed** | Utility for layout/spacing; color ผ่าน semantic token |
 | Component source | shadcn/ui installed into `packages/ui` | **Confirmed** | Code-owned components ไม่ copy หลายที่ |
-| Headless primitive | shadcn Base UI variant, explicitly not Radix | Proposed (`TECH-Q01`) | เป็น current shadcn default; รอ owner ยืนยันชื่อสุดท้าย |
+| Headless primitive | shadcn Base UI variant, explicitly not Radix | **Confirmed** | Product Owner confirmed 2026-12-02 |
 | Theme | Theme Provider + CSS variables + Tailwind `@theme inline` | **Confirmed** | Theme value เปลี่ยนได้โดยไม่แก้ Feature JSX |
 | Color policy | Semantic Color Tokens | **Confirmed** | Feature ห้าม raw palette/arbitrary hex |
 | Forms | shadcn Field + React Hook Form + Zod | **Confirmed** | Accessible error/description/label states |

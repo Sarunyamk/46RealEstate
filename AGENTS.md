@@ -13,7 +13,8 @@ Requirements and architecture documentation are approved for prototype work. The
 5. `docs/README.md`
 6. The relevant product/architecture/engineering document
 7. `SHARED.md` before adding a reusable component/function/schema/type
-8. ADRs referenced by that document
+8. `docs/engineering/documentation-governance.md` when starting/finishing a feature or phase
+9. ADRs referenced by that document
 
 Do not infer authorization from a prototype, screenshot, old SRS text or future-scope note.
 
@@ -48,6 +49,7 @@ Do not infer authorization from a prototype, screenshot, old SRS text or future-
 - Update `PROJECT_STATE.md` at a material checkpoint, phase transition or blocker change. Do not turn it into a chronological activity log; Git owns history.
 - Update `PROGRESS.md` when starting/finishing a bounded task or changing a blocker, and leave an exact Resume note for any `[-]` item.
 - Update `SHARED.md` in the same change that adds, moves, removes or materially changes a public reusable contract.
+- Follow `docs/engineering/documentation-governance.md`; code/test/docs that make a checkpoint true ship together.
 
 ## Quality gates
 

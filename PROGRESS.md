@@ -25,21 +25,22 @@
 - [x] Proposed production phases — [`docs/planning/implementation-plan.md`](./docs/planning/implementation-plan.md)
 - [x] Full HTML Prototype baseline — [`prototype/`](./prototype/README.md)
 - [x] Project Guide scaffold deferred until pre-production — [`guide/`](./guide/README.md)
+- [x] Progress and shared-code handoff protocol — this file and [`SHARED.md`](./SHARED.md)
+- [x] Documentation update matrix and feature/phase close protocol — [`documentation-governance.md`](./docs/engineering/documentation-governance.md)
 
 ### In Progress
 
 - [-] Record current Tech Stack decisions and explanations — [`docs/architecture/technology-stack.md`](./docs/architecture/technology-stack.md)
   - Confirmed: Prisma ORM 7
   - Confirmed: Tailwind CSS + shadcn/ui
+  - Confirmed: shadcn/ui Base UI variant; explicitly not Radix
   - Confirmed: Theme Provider + Semantic Color Tokens; no raw palette classes in feature code
   - Confirmed: React Hook Form + Zod for complex forms
   - Pending items are listed by ID in [`open-items.md`](./docs/planning/open-items.md)
 - [-] Define production repository/folder structure — [`docs/engineering/repository-structure.md`](./docs/engineering/repository-structure.md)
-- [x] Establish progress and shared-code handoff protocol — this file and [`SHARED.md`](./SHARED.md)
 
 ### Waiting for Product Owner
 
-- [?] Confirm shadcn/ui primitive choice: Base UI, explicitly not Radix (`TECH-Q01`)
 - [?] Confirm Light/Dark theme scope (`TECH-Q02`)
 - [?] Confirm opaque session only and no JWT in MVP (`TECH-Q03`)
 - [?] Confirm Docker for local infrastructure (`TECH-Q04`)

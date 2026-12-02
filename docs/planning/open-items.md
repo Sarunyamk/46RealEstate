@@ -58,7 +58,7 @@
 
 คำถามที่ Agent ห้ามเดา:
 
-- [ ] `TECH-Q01` — ยืนยัน shadcn/ui แบบ Base UI ซึ่งไม่ใช้ Radix และเป็น default ปัจจุบันหรือไม่?
+- [x] `TECH-Q01` — ยืนยัน shadcn/ui แบบ Base UI ซึ่งไม่ใช้ Radix — Confirmed 2026-12-02
 - [ ] `TECH-Q02` — Theme ช่วงแรกต้องมี Light + Dark หรือใช้ Luxury Navy/Gold theme เดียวก่อน?
 - [ ] `TECH-Q03` — ยืนยัน Opaque Session + secure cookie และไม่สร้าง JWT ใน MVP หรือมี use case ใดต้องใช้ JWT?
 - [ ] `TECH-Q04` — ยืนยัน Docker Compose สำหรับ Local Infrastructure โดย Next/Nest/Worker ยังรันด้วย `pnpm dev` หรือไม่?

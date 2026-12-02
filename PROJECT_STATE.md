@@ -30,7 +30,7 @@
 2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
 3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
 4. Phase order และขนาดของแต่ละ Gate ใน [Implementation Plan](./docs/planning/implementation-plan.md)
-5. Tech questions `TECH-Q01`–`TECH-Q07` ใน [Open Items](./docs/planning/open-items.md)
+5. Tech questions `TECH-Q02`–`TECH-Q07` ใน [Open Items](./docs/planning/open-items.md); `TECH-Q01` Base UI confirmed
 
 ## Explicitly Not Authorized Yet
 
