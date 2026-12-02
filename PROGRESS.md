@@ -31,21 +31,17 @@
 - [x] Phase map and Foundation order confirmed (`TECH-Q07`) — [`implementation-plan.md`](./docs/planning/implementation-plan.md)
 - [x] Full Markdown audit and per-file Agent documentation map — [`docs/README.md`](./docs/README.md); 52 files checked for ownership, consistency and local links
 - [x] Reviewed external Next/Nest agent templates and integrated only compatible rules — official-doc verification, contract-first UI, route resilience, explicit cache policy, HTTP security/health and bounded pagination
+- [x] Final Engineering Execution Pack review — stack/version baseline, architecture boundaries, Phase 0 scope/out-of-scope, database boundary and quality gates verified; stale Prototype Gate wording corrected — [`engineering-execution-pack-review.md`](./docs/planning/engineering-execution-pack-review.md)
+- [x] Record current Tech Stack decisions and explanations — [`technology-stack.md`](./docs/architecture/technology-stack.md); exact patches remain a Phase 0 compatibility task
+- [x] Define production repository/folder structure — [`repository-structure.md`](./docs/engineering/repository-structure.md)
 
 ### In Progress
 
-- [-] Record current Tech Stack decisions and explanations — [`docs/architecture/technology-stack.md`](./docs/architecture/technology-stack.md)
-  - Confirmed: Prisma ORM 7
-  - Confirmed: Tailwind CSS + shadcn/ui
-  - Confirmed: shadcn/ui Base UI variant; explicitly not Radix
-  - Confirmed: Theme Provider + Semantic Color Tokens; no raw palette classes in feature code
-  - Confirmed: React Hook Form + Zod for complex forms
-  - Pending items are listed by ID in [`open-items.md`](./docs/planning/open-items.md)
-- [-] Define production repository/folder structure — [`docs/engineering/repository-structure.md`](./docs/engineering/repository-structure.md)
+- ไม่มีงาน implementation ที่กำลังทำ; รอ `PHASE0-Q01`
 
 ### Waiting for Product Owner
 
-- [?] Explicitly authorize Phase 0 after Prototype Review and final Engineering Execution Pack review
+- [?] `PHASE0-Q01` — Explicitly authorize Phase 0 ตาม [`engineering-execution-pack-review.md`](./docs/planning/engineering-execution-pack-review.md)
 
 ### Not Started — Requires Phase 0 Authorization
 
@@ -65,7 +61,7 @@
 | --- | --- | --- |
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
-| Engineering confirmation | Close stack/structure decisions before code | `TECH-Q01–Q07` complete — final Execution Pack review remains |
+| Engineering confirmation | Close stack/structure decisions before code | Complete — waiting for `PHASE0-Q01` only |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Not authorized — owner approval required |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
@@ -83,7 +79,7 @@
 1. Run `git status --short` และ `git log -1 --oneline`
 2. อ่าน [`PROJECT_STATE.md`](./PROJECT_STATE.md)
 3. อ่านหัวข้อ Current Workstream และ Waiting for Product Owner ในไฟล์นี้
-4. อ่านคำถาม `TECH-Q*` ใน [`open-items.md`](./docs/planning/open-items.md)
+4. อ่านคำถาม `PHASE0-Q01` ใน [`engineering-execution-pack-review.md`](./docs/planning/engineering-execution-pack-review.md)
 5. ห้ามเริ่ม Production code จนกว่า Phase 0 จะถูกอนุมัติใน `PROJECT_STATE.md`
 6. ก่อนสร้าง shared component/function/schema ให้ตรวจ [`SHARED.md`](./SHARED.md) และค้น Code ด้วย `rg`
 

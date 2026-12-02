@@ -7,7 +7,7 @@
 - Stage: Pre-production planning
 - Current branch: `main`
 - Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: ทำ final Engineering Execution Pack review ก่อนขอ explicit Phase 0 authorization
+- Active objective: รอคำตอบ `PHASE0-Q01`; Engineering Execution Pack ผ่าน final review แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -19,9 +19,9 @@
 - Full Prototype ผ่าน Product Review, revision และ Product Owner อนุมัติว่าเพียงพอแล้ว (`PROTO-R01: A`); known limitations บันทึกใน [`product-review.md`](./docs/prototype/product-review.md)
 - Location/POI/Discovery Collection research และ prototype coverage
 - Project Guide scaffold; รายละเอียดถูกเลื่อนไปช่วงใกล้ Production
-- Engineering Execution Pack ฉบับร่าง: Implementation Plan, Module Boundaries, Code Quality/Reuse และ Database Standards
+- Engineering Execution Pack ผ่าน final consistency/version review: Implementation Plan, Technology Stack, Repository Structure, Module Boundaries, Code Quality/Reuse, Database Standards และ Quality Gates
 - Progress/Handoff protocol และ Shared Reuse Catalog
-- Technology Stack/Repository Structure ฉบับร่างพร้อมสถานะ Confirmed/Proposed/Deferred
+- Technology Stack/Repository Structure ผ่าน final review พร้อมสถานะ Confirmed/Proposed/Deferred; Proposed baseline รอ `PHASE0-Q01`
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 - Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
@@ -32,8 +32,8 @@
 1. Delivery strategy: Foundation แล้วส่งมอบแบบ Vertical Slice
 2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
 3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
-4. Repository Structure และ Engineering Execution Pack ฉบับสุดท้ายก่อนอนุญาต Phase 0
-5. Technology decisions `TECH-Q01–Q07` ใน [Open Items](./docs/planning/open-items.md) ยืนยันครบแล้ว; exact dependency versions ยังคงตรวจและ pin ใน Phase 0
+4. Repository Structure และ Engineering Execution Pack review เสร็จแล้ว; รอ Product Owner ตอบ `PHASE0-Q01`
+5. Technology decisions `TECH-Q01–Q07` ยืนยันครบแล้ว; exact dependency versions ยังคงตรวจและ pin ใน Phase 0
 
 ## Explicitly Not Authorized Yet
 
@@ -45,16 +45,9 @@
 
 ## Next Decision Gate
 
-Product Owner และ Agent ต้องร่วมกันทบทวน:
+Final review ครบแล้วใน [Engineering Execution Pack Review](./docs/planning/engineering-execution-pack-review.md) คำถามที่ Product Owner ต้องตอบคือ `PHASE0-Q01` เท่านั้น
 
-- Tech Stack และ version-selection policy
-- Prototype Gate ปิดแล้ว; ต้องทบทวน final Phase 0 scope โดย Technology Decision Register ปิดครบแล้ว
-- Module ownership และกรณี cross-module ที่สำคัญ
-- Code quality/reuse rules
-- Database/migration rules
-- Entry criteria และ exit gate ของ Phase 0; Phase map และ Foundation order ยืนยันแล้ว
-
-เมื่อยืนยันแล้วจึงเปลี่ยน Current Gate เป็น `Phase 0 — Repository Foundation` และอนุญาตเฉพาะ Deliverables ของ Phase 0
+เมื่อ Product Owner ตอบ `PHASE0-Q01: A` จึงเปลี่ยน Current Gate เป็น `Phase 0 — Repository Foundation` และอนุญาตเฉพาะ Deliverables ของ Phase 0
 
 ## Resume Reading
 

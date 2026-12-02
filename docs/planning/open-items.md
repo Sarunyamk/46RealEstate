@@ -47,6 +47,14 @@
 - เตรียม Staging หลัง Repository Foundation โดยห้ามสมัครบริการมีค่าใช้จ่ายก่อนอนุมัติ
 - [x] ลำดับ Phase, Foundation-first strategy และ Exit Gate ตาม [Implementation Plan](./implementation-plan.md) — Confirmed 2026-12-02
 
+## Phase Authorization
+
+Engineering Execution Pack ผ่าน final consistency/version review แล้วใน [Final Review](./engineering-execution-pack-review.md) แต่ Production implementation ยังไม่ได้รับอนุญาต
+
+- [?] `PHASE0-Q01` — อนุมัติให้เริ่ม Phase 0 ตาม Baseline, Scope, Out of Scope และ Exit Evidence ที่ review แล้วหรือไม่?
+  - **A — อนุมัติ (แนะนำ):** เริ่ม Phase 0 และ pin exact patch versions หลัง compatibility checks
+  - **B — ยังไม่อนุมัติ:** คง Pre-production planning และระบุสิ่งที่ต้องแก้
+
 ## Technology Decision Register
 
 สถานะที่ยืนยันแล้ว:

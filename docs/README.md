@@ -63,6 +63,7 @@
 | File | Owns / ใช้ทำอะไร | Update trigger |
 | --- | --- | --- |
 | [`implementation-plan.md`](./planning/implementation-plan.md) | Phase order, In/Out of Scope, entry/exit gate และ Vertical Slice order | Phase scope/order/gate เปลี่ยนหรือ Phase ปิด |
+| [`engineering-execution-pack-review.md`](./planning/engineering-execution-pack-review.md) | Final pre-Phase-0 consistency/version review, reviewed scope และ `PHASE0-Q01` | Review evidence/scope เปลี่ยนหรือ Product Owner ตัดสิน Phase 0 |
 | [`open-items.md`](./planning/open-items.md) | Business/brand/legal/provider/technology decision ที่ยัง Pending และคำตอบที่ยืนยันแล้ว | พบคำถามใหม่หรือ Product Owner ตอบ |
 
 ## Architecture Documents

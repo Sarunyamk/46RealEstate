@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. `TECH-Q01–Q07` are answered; exact dependency versions are verified/pinned only after Phase 0 authorization. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized.
+Requirements, architecture documentation and the full interactive HTML prototype have passed Product Review; the Product Owner confirmed the Prototype is sufficient on 2 December 2026 (`PROTO-R01: A`). `TECH-Q01–Q07` are answered and the final Engineering Execution Pack review is complete. Exact dependency versions are verified/pinned only after explicit Phase 0 authorization. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized; Agent must wait for `PHASE0-Q01: A`.
 
 ## Read before changing anything
 

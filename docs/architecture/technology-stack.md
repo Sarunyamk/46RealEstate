@@ -15,15 +15,15 @@
 
 | Concern | Selection | Status | Notes |
 | --- | --- | --- | --- |
-| Runtime | Node.js 24 LTS, exact supported patch at Phase 0 | Proposed | เลือกสาย mature; ตรวจ compatibility กับ Nest/Prisma อีกครั้ง |
+| Runtime | Node.js 24 LTS, exact patched `24.x >=24.15` at Phase 0 | Proposed | เลือกสาย mature; Nest 12 schematics กำหนด 24.15+ บน Node 24 line |
 | Language | TypeScript 6, strict | Proposed | `noUncheckedIndexedAccess` และ strict flags ตาม config ที่ยืนยัน |
 | Package manager | pnpm workspace, exact version pinned | Proposed | root lockfile เดียวและ workspace protocol |
 | Task orchestration | Turborepo | Proposed | build/typecheck/test/cache ตาม package graph |
 | Module format | ESM | Proposed | สอดคล้องกับ NestJS 12/new project ecosystem |
 | Frontend | Next.js 16 Active LTS + React 19.3 | Proposed | App Router, RSC, SEO และ BFF; pin patched release |
 | Backend | NestJS 12 modular monolith | Proposed | Business capability modules, REST/OpenAPI |
-| Database | PostgreSQL 18 supported minor | Proposed | PostgreSQL authoritative store |
-| ORM | Prisma ORM 7 | **Confirmed** | อยู่ Nest Infrastructure เท่านั้น; pin CLI/client compatible version |
+| Database | PostgreSQL 18 latest supported minor | Proposed | PostgreSQL authoritative store; ยังไม่ใช้ PostgreSQL 19 เพราะ Prisma 7 support matrix ที่ทบทวนครอบคลุมถึง 18 |
+| ORM | Prisma ORM 7 | **Confirmed** | อยู่ Nest Infrastructure เท่านั้น; pin `prisma@7` และ `@prisma/client@7` ที่ compatible กัน ห้ามใช้ unqualified `latest` |
 
 ## Validation and Contracts
 
@@ -214,9 +214,9 @@ Docker is not required for Local Development or Business/Application code. Local
 | Formatting/lint | Exact tool selection in Phase 0; must support Next/Nest/TS6 and import boundaries | Deferred |
 | Architecture checks | restricted imports/dependency graph + custom raw-color scan | Proposed |
 
-## Pending Decisions
+## Pending Decision
 
-Canonical questions and their current statuses are `TECH-Q01` through `TECH-Q07` in [Open Items](../planning/open-items.md). Agent must ask Product Owner instead of converting a Pending item to Confirmed silently
+`TECH-Q01` through `TECH-Q07` ยืนยันครบแล้ว คำถามที่เหลือก่อนติดตั้ง Technology ใด ๆ คือ `PHASE0-Q01` ใน [Final Engineering Execution Pack Review](../planning/engineering-execution-pack-review.md) และ [Open Items](../planning/open-items.md) Agent ต้องรอ explicit authorization และห้ามแปลง Proposed baseline เป็น Confirmed เอง
 
 ## Official References Reviewed
 
