@@ -1,5 +1,7 @@
 # Full Interactive HTML Prototype Brief
 
+> Status: Implemented in [`../../prototype/`](../../prototype/) · Awaiting Product Review · 2026-12-02
+
 ## Objective
 
 สร้าง Prototype ที่ทำให้ Product Owner เห็น Public Website และ Back Office flow ก่อน Production Code โดยทดสอบความเข้าใจ Feature, Visual Direction, Responsive, Motion, Empty/Error states และสิ่งที่แก้ผ่าน Back Office

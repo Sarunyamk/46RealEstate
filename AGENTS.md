@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements and architecture documentation are being finalized. A full interactive HTML prototype is authorized only after the Product Owner confirms shared understanding of the documentation. Production application implementation is not yet authorized.
+Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. Production application implementation is not yet authorized.
 
 ## Read before changing anything
 

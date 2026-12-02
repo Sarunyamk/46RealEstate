@@ -10,7 +10,7 @@
 | Purpose | Company Portfolio + Property Discovery + Property Publishing |
 | Primary languages | ไทยและอังกฤษ |
 | Business owner | 46 Real Estate |
-| Status | รอยืนยัน Shared Understanding ก่อนเริ่ม Full HTML Prototype |
+| Status | Shared Understanding อนุมัติแล้ว · Full HTML Prototype รอ Product Review |
 | Production code | ยังไม่เริ่มจนกว่า Prototype และเอกสารจะได้รับการยืนยัน |
 
 เอกสารนี้เป็นข้อกำหนดแม่ เอกสารรายละเอียดที่เชื่อมโยงอยู่ใน [Documentation Index](docs/README.md) หากข้อความขัดกัน ให้แก้ข้อขัดแย้งในเอกสารต้นทางและปรับเอกสารนี้พร้อมกัน ห้ามใช้ความทรงจำในโค้ดเป็นแหล่งอ้างอิงแทนเอกสาร
@@ -312,3 +312,5 @@ Business requirements Q1–Q100 ถูกนำมาสรุปในเอก
 - รายการใน Section 16 ยังเปิดอยู่แต่ไม่ขวางการทำ Prototype
 - อนุญาตให้เริ่ม Full Interactive HTML Prototype ตาม Section 15
 - การยืนยัน Prototype ภายหลังจึงเป็น Gate ก่อนเริ่ม Production Application Code
+
+**Approval recorded:** เจ้าของโครงการยืนยันให้เริ่ม Full Prototype แล้วเมื่อ 2 ธันวาคม 2569 ปัจจุบัน Prototype อยู่ที่ [`prototype/`](prototype/) และยังต้องผ่าน Product Review ก่อนเริ่ม Production Application Code
