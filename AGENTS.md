@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype and Project Guide prototype on 2 December 2026; the implementations in `prototype/` and `guide/` are awaiting Product Review. Production application implementation is not yet authorized.
+Requirements and architecture documentation are approved for prototype work. The Product Owner authorized the full interactive HTML prototype on 2 December 2026; the implementation in `prototype/` is awaiting Product Review. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production, so agents must not expand it ahead of confirmed workflows. Production application implementation is not yet authorized.
 
 ## Read before changing anything
 

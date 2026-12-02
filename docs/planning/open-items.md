@@ -54,4 +54,4 @@
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน
 - ต้องมี Content Ownership Overlay ระบุสิ่งที่แก้ผ่าน Back Office, system-generated และ code-owned
-- Project Guide prototype ต้องรวบรวม Decision Checklist, Business Inputs, คู่มือ Back Office/CSV/SEO, ค่าใช้จ่าย และ Launch Checklist โดยไม่สร้างข้อมูลบริษัทแทนเจ้าของ
+- เก็บ Project Guide prototype ปัจจุบันเป็นโครงตั้งต้น และเลื่อนการเติมรายละเอียดจริงไปช่วงใกล้ Production หลัง Workflow และหน้าจอ Back Office มีความเสถียร เพื่อลดเอกสารล้าสมัยหรือการแก้ซ้ำ
