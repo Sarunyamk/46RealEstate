@@ -283,7 +283,9 @@ Prototype ต้องมี **Content Ownership Overlay** ที่เปิด
 
 รายละเอียดอยู่ที่ [Testing Strategy](docs/engineering/testing-strategy.md)
 
-## 14. Delivery Phases
+## 14. Delivery Lifecycle (High-level)
+
+หัวข้อนี้อธิบายวงจรส่งมอบระดับ Product เท่านั้น Phase การพัฒนา, In/Out of Scope และ Exit Gate ที่ Agent ต้องใช้ทำงานจริงเป็นเจ้าของโดย [Production Implementation Plan](docs/planning/implementation-plan.md)
 
 1. **Requirements and Architecture** — เอกสารชุดนี้และ ADR
 2. **Full Interactive HTML Prototype** — Public ครบ flow และ Backoffice representative flow

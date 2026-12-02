@@ -59,8 +59,8 @@ Phase 0 ไม่เลือกทำ Next.js หรือ NestJS ทั้ง�
 1. สร้าง pnpm workspace, Turborepo, root TypeScript/config และ Quality Gate
 2. สร้าง NestJS App skeleton และ Platform Foundation ที่มีผู้ใช้จริง เช่น typed config, validation, exception mapping, correlation ID, structured logging และ health/readiness
 3. สร้าง OpenAPI generation pipeline แล้ว generate `packages/api-client`; Next.js ห้ามเขียน HTTP DTO ซ้ำด้วยมือ
-4. สร้าง Next.js App shell, localized route skeleton, Theme Provider และ Semantic Tokens ผ่าน `packages/ui`
-5. ทำ connectivity proof ให้ Next Server เรียก Nest ผ่าน generated client และ Client mutation ผ่าน thin Next BFF
+4. สร้าง `packages/ui` พร้อม shadcn Base UI, Theme Provider และ Semantic Tokens
+5. สร้าง Next.js App shell และ localized route skeleton แล้วทำ connectivity proof ให้ Next Server เรียก Nest ผ่าน generated client และ Client mutation ผ่าน thin Next BFF
 6. ตรวจ build, lint, typecheck, test, boundary และ generated-artifact freshness ก่อนผ่าน Phase 0 Gate
 
 Phase 0 ห้ามสร้าง Business Feature หรือ abstraction เปล่าที่ไม่มี consumer จริง เช่น PasswordHasher, Session Guard, Permission Guard หรือ Property Repository สิ่งเหล่านี้ต้องเกิดใน Phase ที่มี Use Case แรก
@@ -95,9 +95,9 @@ In Scope:
 
 - ยืนยัน exact supported versions จาก official sources ณ วันเริ่มงาน
 - pnpm workspace + Turborepo ตาม Architecture หากไม่มี blocking incompatibility
-- `apps/web`, `apps/api`, `apps/worker`, `packages/api-client`, `packages/ui`, `packages/config`
+- `apps/web`, `apps/api`, `packages/api-client`, `packages/ui`, `packages/config`; ยังไม่สร้าง Worker App จนมี consumer จริงใน Phase 3
 - TypeScript strict, lint/format, unit-test runners และ shared config ที่มีผู้ใช้จริง
-- environment schema แยก Web/API/Worker; committed `.env.example` ไม่มี secret
+- environment schema แยก Web/API; committed `.env.example` ไม่มี secret และเพิ่ม Worker schema เมื่อสร้าง Worker App
 - local disposable PostgreSQL และ test database workflow
 - Health/readiness endpoints ที่ไม่เปิด secret
 - CI baseline: install with frozen lockfile, typecheck, lint, test, build และ secret scan
@@ -162,6 +162,7 @@ Objective: เปลี่ยน Drive source ให้เป็น managed medi
 
 In Scope:
 
+- สร้าง `apps/worker` พร้อม platform config/observability เมื่อเริ่ม Media Import consumer แรก
 - Media Source/Asset/Property Media ownership
 - Drive link validation และ SSRF/permission/type/size protection
 - ObjectStorage/ImageProcessor ports และ local/test adapters

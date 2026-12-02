@@ -7,7 +7,7 @@
 - Stage: Pre-production planning
 - Current branch: `main`
 - Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: ยืนยัน Technology Stack, Repository Structure, Engineering Execution Pack และลำดับ Phase ก่อนสร้าง Production monorepo
+- Active objective: ปิด Technology Decision ที่เหลือและยืนยัน Repository Structure/Engineering Execution Pack ก่อนสร้าง Production monorepo
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -22,6 +22,7 @@
 - Progress/Handoff protocol และ Shared Reuse Catalog
 - Technology Stack/Repository Structure ฉบับร่างพร้อมสถานะ Confirmed/Proposed/Deferred
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
+- Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
 ## In Review — Owner Confirmation Required
 
@@ -50,7 +51,7 @@ Product Owner และ Agent ต้องร่วมกันทบทวน:
 - Module ownership และกรณี cross-module ที่สำคัญ
 - Code quality/reuse rules
 - Database/migration rules
-- Proposed phases, entry criteria และ exit gate
+- Entry criteria และ exit gate ของ Phase 0; Phase map และ Foundation order ยืนยันแล้ว
 
 เมื่อยืนยันแล้วจึงเปลี่ยน Current Gate เป็น `Phase 0 — Repository Foundation` และอนุญาตเฉพาะ Deliverables ของ Phase 0
 

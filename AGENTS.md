@@ -10,7 +10,7 @@ Requirements and architecture documentation are approved for prototype work. The
 2. `PROGRESS.md`
 3. `srs.md`
 4. `GLOSSARY.md`
-5. `docs/README.md`
+5. `docs/README.md` — documentation map; use it to select the canonical owner for the task
 6. The relevant product/architecture/engineering document
 7. `SHARED.md` before adding a reusable component/function/schema/type
 8. `docs/engineering/documentation-governance.md` when starting/finishing a feature or phase

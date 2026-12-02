@@ -322,8 +322,8 @@ Confirmed by Product Owner as `TECH-Q07` on 2026-12-02:
 1. Root pnpm/Turborepo/TypeScript/CI configuration
 2. Nest App skeleton and Platform foundation
 3. OpenAPI artifact + generator spike + `packages/api-client`
-4. Next App shell, i18n route skeleton and generated-client proof
-5. `packages/ui` shadcn Base UI + Theme Provider + Semantic Tokens
+4. `packages/ui` shadcn Base UI + Theme Provider + Semantic Tokens
+5. Next App shell, i18n route skeleton and generated-client proof
 6. Worker skeleton only when first Outbox consumer is scheduled, not empty architecture theater
 7. First complete Identity vertical slice proves patterns before broad scaffolding
 

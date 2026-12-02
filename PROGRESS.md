@@ -22,12 +22,13 @@
 - [x] Module ownership — [`docs/architecture/module-boundaries.md`](./docs/architecture/module-boundaries.md)
 - [x] Cross-stack code/reuse rules — [`docs/engineering/code-quality-and-reuse.md`](./docs/engineering/code-quality-and-reuse.md)
 - [x] Database/migration rules — [`docs/engineering/database-standards.md`](./docs/engineering/database-standards.md)
-- [x] Proposed production phases — [`docs/planning/implementation-plan.md`](./docs/planning/implementation-plan.md)
+- [x] Confirmed production phase map — [`docs/planning/implementation-plan.md`](./docs/planning/implementation-plan.md)
 - [x] Full HTML Prototype baseline — [`prototype/`](./prototype/README.md)
 - [x] Project Guide scaffold deferred until pre-production — [`guide/`](./guide/README.md)
 - [x] Progress and shared-code handoff protocol — this file and [`SHARED.md`](./SHARED.md)
 - [x] Documentation update matrix and feature/phase close protocol — [`documentation-governance.md`](./docs/engineering/documentation-governance.md)
 - [x] Phase map and Foundation order confirmed (`TECH-Q07`) — [`implementation-plan.md`](./docs/planning/implementation-plan.md)
+- [x] Full Markdown audit and per-file Agent documentation map — [`docs/README.md`](./docs/README.md); 52 files checked for ownership, consistency and local links
 
 ### In Progress
 
@@ -51,7 +52,7 @@
 ### Not Started — Requires Phase 0 Authorization
 
 - [ ] Create pnpm/Turborepo production workspace
-- [ ] Create `apps/api`, `apps/web`, `apps/worker`
+- [ ] Create Phase 0 Apps: `apps/api`, `apps/web`; create `apps/worker` with its first real consumer in Phase 3
 - [ ] Create `packages/ui`, `packages/api-client`, `packages/config`
 - [ ] Install or pin any Production dependency
 - [ ] Create Prisma schema/migration

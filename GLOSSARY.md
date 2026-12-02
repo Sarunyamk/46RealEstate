@@ -43,7 +43,7 @@ _Avoid_: บ้าน, ห้องเช่า เมื่อกล่าว�
 _Avoid_: Property เมื่อต้องแยกความสัมพันธ์ระหว่างทั้งอาคารกับรายห้อง
 
 **Listing**:
-ประกาศสาธารณะของ **Property** หรือ **Unit** สำหรับธุรกรรมประเภทใดประเภทหนึ่ง ได้แก่ **Sale Listing**, **Rental Listing** หรือ **Transfer Listing** โดยทรัพย์เดียวกันอาจมีหลายประเภทประกาศพร้อมกัน
+ข้อเสนอทางธุรกิจของ **Property** หรือ **Unit** สำหรับธุรกรรมประเภทใดประเภทหนึ่ง ได้แก่ **Sale Listing**, **Rental Listing** หรือ **Transfer Listing** ซึ่งอาจอยู่ระหว่าง Draft หรือเผยแพร่สู่สาธารณะ และทรัพย์เดียวกันอาจมีหลายประเภทข้อเสนอพร้อมกัน
 _Avoid_: Property เมื่อต้องการกล่าวถึงตัวประกาศหรือข้อเสนอทางการตลาด
 
 **Sale Listing**:
@@ -151,11 +151,11 @@ _Avoid_: Listing Assignee, Property Owner
 _Avoid_: Listing Type, Transaction Type
 
 **Core Property Field**:
-ข้อมูลหลักที่ workflow และความถูกต้องของระบบพึ่งพาโดยตรง เช่น รหัส ประเภท ราคา พื้นที่มาตรฐาน ทำเล สถานะ และผู้รับผิดชอบ จึงไม่สามารถสร้างหรือเปลี่ยนความหมายจาก Back Office ได้
+ข้อมูลคงรูปของ **Property** หรือ **Unit** ที่ระบุ identity, hierarchy และข้อเท็จจริงหลัก เช่น รหัส ประเภท ความสัมพันธ์โครงการ/อาคาร พื้นที่มาตรฐาน ทำเล และสถานะของตัวทรัพย์ ราคา Publication Status, Transaction Status และ Listing Assignee เป็นข้อมูลของ **Listing** ไม่ใช่ Core Property Field
 _Avoid_: Property Attribute Definition
 
 **Property Attribute Definition**:
-คำจำกัดความของข้อมูลทรัพย์ที่ Admin ปรับได้ เช่น ชื่อสองภาษา ชนิดข้อมูล ความจำเป็น หน่วย ตัวเลือก Property Type ที่ใช้ และการอนุญาตให้แสดง กรอง หรือเปรียบเทียบ
+คำจำกัดความของข้อมูลเฉพาะประเภททรัพย์ เช่น ชื่อสองภาษา ชนิดข้อมูล ความจำเป็น หน่วย ตัวเลือก **Property Type** ที่ใช้ และการอนุญาตให้แสดง กรอง หรือเปรียบเทียบ
 _Avoid_: Core Property Field, Database Column
 
 **Property Attribute Value**:

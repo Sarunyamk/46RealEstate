@@ -17,7 +17,7 @@ Legend:
 | Home Hero copy/media | BO | CMS / Home / Hero | Admin/Content-capable Manager | Bilingual review/preview |
 | Home primary search behavior | Code + System | Search contract | Developer | Labels controlled; logic not CMS-defined |
 | Transaction entry cards | System + BO | Transaction taxonomy + CMS copy | Admin | Types fixed to sale/rent/transfer |
-| Property type cards | BO + System | Property Type definitions | Admin | Manager only with schema capability |
+| Property type cards | BO + System | Property Type definitions | Admin/Manager with effective schema capability | Manager receives the capability by default; Admin may revoke it individually |
 | Hot Property items/order/schedule | BO | Listings / Hot Property | Manager | Auto-removes invalid listings |
 | Discovery Collections | BO + System | Collection definition + published search projection | Manager/Admin | Manual or approved dynamic rules |
 | Listing cards | System | Published Listing projection | Manager supplies data | Layout Code-owned |
@@ -79,7 +79,7 @@ Legend:
 | --- | --- | --- | --- |
 | User/ordinary role status | BO | Superadmin/Admin | Cannot alter Superadmin boundary |
 | Technical integrations/secrets | BO restricted | Superadmin | Never exposed to ordinary Admin |
-| Property Type/Attribute Definition | BO | Admin; delegated Manager capability | Audited/versioned |
+| Property Type/Attribute Definition | BO | Admin/Manager with effective schema capability | Manager receives the capability by default; Admin may revoke it individually; audited/versioned |
 | Geographic Area/POI/Transit master | BO | Admin/Manager | Core identity; source and verification audited |
 | Nearby Place Relation | System + BO review | Worker; Manager reviews/recalculates | Project relation inherited unless override |
 | Discovery Collection | BO + System | Admin/Manager | Rule validation, preview and publication gate |

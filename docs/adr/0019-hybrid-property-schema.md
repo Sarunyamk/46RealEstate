@@ -7,4 +7,4 @@ Property และ Listing จะใช้ Hybrid Schema: ข้อมูลท�
 - กำหนดฟิลด์เฉพาะประเภททั้งหมดใน Code: type-safe แต่ทุกการเพิ่มหัวข้อต้อง deploy และไม่ตรงกับความต้องการให้ธุรกิจปรับเอง
 - ให้สร้างฟิลด์อิสระทุกอย่าง: flexible สูงแต่ทำให้ workflow, permission, SEO และข้อมูลหลักไม่มีความหมายคงที่
 
-Dynamic attributes ห้ามควบคุม business workflow, permission หรือ publication logic การเปลี่ยน data type ของ definition ที่มีค่าใช้งานแล้วต้อง deprecate definition เดิมและสร้างใหม่ การเปลี่ยน definition, role และ user status ต้องสร้าง Audit Event; Admin จัดการผู้ใช้และบทบาทได้แต่ห้ามแก้หรือมอบสิทธิ์ Superadmin ส่วน Manager ใช้ template และได้รับสิทธิ์จัดการ schema เพิ่มได้เฉพาะเมื่อ Superadmin มอบ capability โดยตรง
+Dynamic attributes ห้ามควบคุม business workflow, permission หรือ publication logic การเปลี่ยน data type ของ definition ที่มีค่าใช้งานแล้วต้อง deprecate definition เดิมและสร้างใหม่ และการเปลี่ยน definition ต้องสร้าง Audit Event รายละเอียดว่า Role ใดมี capability นี้เป็นเจ้าของโดย [Roles and Permissions](../product/roles-permissions.md) ไม่ใช่ ADR นี้
