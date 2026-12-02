@@ -91,7 +91,4 @@ Decision IDs:
 
 ## Prototype Review Decision
 
-- [?] `PROTO-R01` — ผล Review รอบแรกคือ Revision required ตาม [`product-review.md`](../prototype/product-review.md)
-  - A — แก้ Must-fix ทั้งหมดก่อนอนุมัติ Prototype (แนะนำ)
-  - B — แก้ Public + Mobile ก่อน แล้ว review Back Office รอบถัดไป
-  - C — ยอมรับ known gaps เป็น concept-only และบันทึก scope reduction รายข้อ
+- [x] `PROTO-R01` — เลือก A, ดำเนินการ revision และ Product Owner ยืนยันว่า Prototype เพียงพอแล้ว — Confirmed 2026-12-02; known limitations อยู่ใน [`product-review.md`](../prototype/product-review.md)

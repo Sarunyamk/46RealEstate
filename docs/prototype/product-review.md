@@ -1,7 +1,7 @@
 # Full HTML Prototype — Product Review
 
 > Review date: 2026-12-02  
-> Reviewer result: **Revision required before Product Owner approval**  
+> Final Product Owner result: **Approved as sufficient for pre-production planning** · `PROTO-R01: A` · 2026-12-02
 > Artifact reviewed: [`../../prototype/`](../../prototype/)  
 > Canonical scope: [`prototype-brief.md`](./prototype-brief.md), [`../product/requirements-traceability.md`](../product/requirements-traceability.md)
 
@@ -14,11 +14,32 @@
 - เทียบกับ Prototype Brief, Content Control Matrix และ Requirements Traceability
 - รอบนี้เป็น Review เท่านั้น ไม่มีการแก้ UI หรือเปลี่ยน Product Requirement
 
+## Owner Resolution
+
+Product Owner เลือก `PROTO-R01: A` และให้ดำเนินการแก้ Must-fix จากนั้นยืนยันว่า Prototype ปัจจุบันเพียงพอแล้วเมื่อวันที่ 2026-12-02 จึงปิด Prototype Gate โดยไม่ต้องรอให้ Static Prototype เลียนแบบ Production behavior ทุกกรณี
+
+สิ่งที่เพิ่มหลัง Review รอบแรก:
+
+- Review Tools สำหรับ Default/Loading/Empty/Error/Closed/Permission และ Reduced Motion
+- Ownership detail panel ที่อธิบาย role, source, localization และ workflow
+- Search filters ใน URL, pagination, bathroom/move-in/amenity filters และ typed suggestions
+- Hot Property carousel, Floor Plan/Video poster และ Compare compatibility/empty/unavailable states
+- About, Services, Case Study, Content Hub, Article detail, SEO Landing และ Legal placeholder routes
+- Back Office representative interactions สำหรับ Property filter/bulk state, Create state, Content types, Inquiry selection และ editor modals
+- Responsive containment และ mobile filter flow เพิ่มเติม
+
+Known limitations ที่ Product Owner ยอมรับ:
+
+- เป็น Static Prototype; state บางส่วนอยู่ใน memory/local storage และไม่มี API/Database จริง
+- การแก้ไข Back Office บาง flow จบที่ representative modal/toast ไม่ persist หลัง refresh
+- การตรวจ Desktop และ representative mobile viewport ผ่านแล้ว แต่ exhaustive real-device/browser QA เป็นงานของ Production phase
+- ข้อมูล Brand, Company, Legal และ Provider จริงยังคงเป็น Pending Business Input
+
 ## Executive Result
 
 Prototype สื่อภาพรวมผลิตภัณฑ์และทิศทาง Modern Editorial Luxury ได้ดี โดยเฉพาะ Home, Listing Detail, Closed Listing, Discovery Collection, Dashboard, Property Editor, Dynamic Schema, POI, Hot Property และ Inquiry scope ที่ไม่กลายเป็น Booking/CRM
 
-อย่างไรก็ตาม ยังอนุมัติเป็น Full Prototype ไม่ได้ เพราะ:
+Review รอบแรกยังไม่แนะนำให้อนุมัติจนกว่าประเด็นต่อไปนี้จะถูกแก้หรือ Product Owner ยอมรับเป็น known limitations:
 
 1. Mobile หลายหน้ามี horizontal overflow ทำให้หัวข้อ ปุ่ม ฟอร์ม และตารางถูกตัด
 2. Prototype-wide controls ตาม Brief ยังไม่ครบหรือยังเป็นเพียง Demo label/toast
@@ -43,7 +64,7 @@ Prototype สื่อภาพรวมผลิตภัณฑ์และท�
 | Inquiry boundary | Pass | จำกัด New/Contacted/Closed/Spam และระบุว่าไม่มี assignment, pipeline, commission หรือ agent notification |
 | Reduced-motion CSS | Pass with limitation | รองรับ `prefers-reduced-motion`; ยังขาด prototype toggle/demo control |
 
-## Required Revisions Before Approval
+## Initial Review Findings and Revision Scope
 
 ### R1 — Responsive and Mobile Usability
 
@@ -172,7 +193,7 @@ Acceptance evidence:
 
 ## Product Owner Decisions
 
-### `PROTO-R01` — Revision Direction
+### `PROTO-R01` — Resolved Revision Direction
 
 **[คำถามที่ต้องตอบ]** ต้องการให้ดำเนินการแบบใดต่อ?
 
@@ -180,11 +201,11 @@ Acceptance evidence:
 - **B — Fix only Public + Mobile first:** แก้ Public UX, Search, Detail, Compare และ Responsive ก่อน แล้ว review Back Office รอบถัดไป
 - **C — Accept known gaps:** ยอมรับ Prototype เป็น concept-only และย้าย gaps ไป Production backlog; ต้องบันทึก scope reduction รายข้อ
 
-สถานะปัจจุบัน: **Awaiting `PROTO-R01` answer**
+สถานะปัจจุบัน: **Answered `PROTO-R01: A` · Prototype accepted as sufficient**
 
 ## Gate Effect
 
-- Prototype Gate: **ไม่ผ่าน — revision required**
+- Prototype Gate: **ผ่านโดย Product Owner — approved as sufficient**
 - Phase 0: **ยังไม่อนุญาต**
 - Production dependencies/schema/source code: **ห้ามเริ่ม**
-- การแก้ Prototype หลังเลือก `PROTO-R01` ไม่ถือเป็น Production implementation
+- ขั้นตอนถัดไป: final Engineering Execution Pack review และ explicit Phase 0 authorization

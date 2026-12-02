@@ -5,8 +5,19 @@
   window.PrototypeState = {
     lang: "TH",
     favorites: new Set(savedFavorites),
-    compare: new Set(["noble-river-1801", "sathorn-heritage-2804", "ari-courtyard-home"]),
-    filters: { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", bedrooms: "ทั้งหมด", areaMin: "", furnishing: "ทั้งหมด", pet: "ทั้งหมด", nearby: "ทั้งหมด", sort: "recommended", query: "" },
+    compare: new Set(["noble-river-1801", "sathorn-heritage-2804", "bangna-logistics-land"]),
+    filters: { transaction: "ทั้งหมด", type: "ทั้งหมด", district: "ทั้งหมด", min: "", max: "", bedrooms: "ทั้งหมด", bathrooms: "ทั้งหมด", areaMin: "", furnishing: "ทั้งหมด", pet: "ทั้งหมด", nearby: "ทั้งหมด", moveIn: "ทั้งหมด", amenity: "ทั้งหมด", sort: "recommended", query: "", page: "1" },
+    demoState: "default",
+    reducedMotion: false,
+    carouselIndex: 0,
+    selectedInquiry: "inq-001",
+    contentSection: "home",
+    adminPropertyQuery: "",
+    adminPropertyStatus: "ทั้งหมด",
+    adminPropertyType: "ทั้งหมด",
+    adminPropertyAssignee: "ทั้งหมด",
+    selectedProperties: new Set(),
+    archivedProperties: new Set(),
     importStep: 1,
     hotOrder: data.properties.filter((p) => p.hot).map((p) => p.id),
     inboxStatus: { "inq-001": "New", "inq-002": "Contacted", "inq-003": "New", "inq-004": "Closed" },
@@ -28,12 +39,13 @@
   };
 
   function publicHeader(active = "") {
+    const english = window.PrototypeState.lang === "EN";
     const links = [
-      ["home", "หน้าหลัก", "#/home"],
-      ["search", "ค้นหาทรัพย์", "#/search"],
-      ["portfolio", "ผลงาน", "#/portfolio"],
-      ["article", "บทความ", "#/article"],
-      ["contact", "ติดต่อเรา", "#/contact"],
+      ["home", english ? "Home" : "หน้าหลัก", "#/home"],
+      ["search", english ? "Properties" : "ค้นหาทรัพย์", "#/search"],
+      ["portfolio", english ? "Company" : "บริษัท", "#/about"],
+      ["article", english ? "Insights" : "บทความ", "#/content"],
+      ["contact", english ? "Contact" : "ติดต่อเรา", "#/contact"],
     ];
     return `
       <header class="site-header" data-owner="CODE">
@@ -44,7 +56,7 @@
           </nav>
           <div class="header-actions">
             <button class="icon-button lang-button" type="button" data-action="toggle-lang" aria-label="เปลี่ยนภาษา">${window.PrototypeState.lang}</button>
-            <a class="button button--gold" href="#/contact">ฝากทรัพย์กับเรา</a>
+            <a class="button button--gold" href="#/contact">${english ? "List with us" : "ฝากทรัพย์กับเรา"}</a>
             <button class="icon-button menu-button" type="button" data-action="mobile-menu" aria-label="เปิดเมนู">≡</button>
           </div>
         </div>
@@ -59,15 +71,16 @@
   }
 
   function footer() {
+    const english = window.PrototypeState.lang === "EN";
     return `<footer class="site-footer" data-owner="BO">
       <div class="container">
         <div class="footer-grid">
-          <div class="footer-brand">${brand()}<p>พื้นที่สาธิตสำหรับยืนยันประสบการณ์เว็บไซต์บริษัทและระบบค้นหาอสังหาริมทรัพย์ ข้อมูลทั้งหมดเป็น Demo</p></div>
-          <div class="footer-column"><h3>EXPLORE</h3><a href="#/search">ค้นหาทรัพย์</a><a href="#/portfolio">ผลงาน</a><a href="#/article">บทความ</a></div>
-          <div class="footer-column"><h3>SERVICES</h3><a href="#/search">ซื้อและขาย</a><a href="#/search">เช่า</a><a href="#/contact">เซ้งและลงทุน</a></div>
+          <div class="footer-brand">${brand()}<p>${english ? "A review prototype for the company portfolio and property discovery experience. All content is demo data." : "พื้นที่สาธิตสำหรับยืนยันประสบการณ์เว็บไซต์บริษัทและระบบค้นหาอสังหาริมทรัพย์ ข้อมูลทั้งหมดเป็น Demo"}</p></div>
+          <div class="footer-column"><h3>EXPLORE</h3><a href="#/search">${english ? "Find a property" : "ค้นหาทรัพย์"}</a><a href="#/portfolio">${english ? "Portfolio" : "ผลงาน"}</a><a href="#/content">${english ? "Insights" : "บทความ"}</a></div>
+          <div class="footer-column"><h3>SERVICES</h3><a href="#/services">${english ? "Buy & sell" : "ซื้อและขาย"}</a><a href="#/services">${english ? "Rent" : "เช่า"}</a><a href="#/contact">${english ? "Transfer & investment" : "เซ้งและลงทุน"}</a></div>
           <div class="footer-column" data-owner="PENDING"><h3>CONTACT — DEMO</h3><a href="#/contact">${data.company.phone}</a><a href="#/contact">${data.company.email}</a><a href="#/contact">LINE ${data.company.line}</a></div>
         </div>
-        <div class="footer-bottom"><span>© 46 Real Estate — Interactive Prototype</span><span>ข้อมูลสมมติ · No booking · No real transactions</span></div>
+        <div class="footer-bottom"><span>© 46 Real Estate — Interactive Prototype</span><span>${english ? "Demo data · No booking · No real transactions" : "ข้อมูลสมมติ · No booking · No real transactions"}</span><span><a href="#/legal/privacy">Privacy</a> · <a href="#/legal/cookies">Cookies</a> · <a href="#/legal/terms">Terms</a></span></div>
       </div>
     </footer>`;
   }
@@ -95,6 +108,18 @@
         </div>
       </div>
     </article>`;
+  }
+
+  function statePanel(kind, retryAction = "reset-demo-state") {
+    const copy = {
+      loading: ["กำลังโหลดข้อมูล", "กำลังเตรียมข้อมูลสาธิตจาก Public projection"],
+      empty: ["ยังไม่มีข้อมูลในมุมมองนี้", "ลองเปลี่ยนตัวกรองหรือกลับสู่ Default state"],
+      error: ["โหลดข้อมูลไม่สำเร็จ", "นี่คือ representative error state โดยข้อมูลจริงยังไม่สูญหาย"],
+      closed: ["รายการนี้ไม่พร้อมให้บริการ", "URL ยังคงเปิดได้และระบบควรเสนอทางเลือกที่เกี่ยวข้อง"],
+      permission: ["ไม่มีสิทธิ์เข้าถึงส่วนนี้", "Back Office ตรวจ capability ทั้งที่ UI และ API"],
+    };
+    const [title, message] = copy[kind] || copy.empty;
+    return `<section class="state-panel state-panel--${kind}" role="${kind === "error" ? "alert" : "status"}"><div class="state-panel__icon">${kind === "loading" ? '<span class="spinner"></span>' : kind === "error" ? "!" : kind === "permission" ? "×" : "46"}</div><h2>${title}</h2><p>${message}</p>${kind !== "loading" ? `<button class="button button--navy" data-action="${retryAction}">กลับสู่ Default</button>` : ""}</section>`;
   }
 
   function adminShell(active, title, subtitle, content, actions = "") {
@@ -140,5 +165,5 @@
     return meters < 1000 ? `${meters.toLocaleString()} ม.` : `${(meters / 1000).toFixed(1)} กม.`;
   }
 
-  window.UI = { publicHeader, footer, propertyCard, adminShell, statusBadge, brand, formatDistance };
+  window.UI = { publicHeader, footer, propertyCard, adminShell, statusBadge, brand, formatDistance, statePanel };
 })();

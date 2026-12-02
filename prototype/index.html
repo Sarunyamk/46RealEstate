@@ -23,10 +23,33 @@
         <span class="dock-dot"></span>
         Content ownership
       </button>
+      <button class="dock-button" id="review-tools-toggle" type="button" aria-expanded="false">
+        Review tools
+      </button>
       <button class="dock-button" id="route-menu-toggle" type="button" aria-expanded="false">
         ดูทุกหน้าจอ
       </button>
     </div>
+
+    <aside class="review-tools" id="review-tools" aria-hidden="true" aria-label="เครื่องมือตรวจ Prototype">
+      <div class="review-tools__head">
+        <div><span class="eyebrow">Product review</span><h2>State & motion</h2></div>
+        <button class="icon-button" id="review-tools-close" type="button" aria-label="ปิดเครื่องมือตรวจ">×</button>
+      </div>
+      <label class="form-field" for="review-state">
+        <span class="field-label">Representative state</span>
+        <select class="select" id="review-state">
+          <option value="default">Default</option>
+          <option value="loading">Loading</option>
+          <option value="empty">Empty</option>
+          <option value="error">Error</option>
+          <option value="closed">Closed / unavailable</option>
+          <option value="permission">Permission denied</option>
+        </select>
+      </label>
+      <button class="button button--outline button--block" id="motion-toggle" type="button" aria-pressed="false">Reduced motion: System</button>
+      <p class="fineprint">State ใช้กับหน้าที่เปิดอยู่ เมื่อ state ไม่เกี่ยวข้อง หน้าจะแสดงคำอธิบายแทนการสร้าง behavior ปลอม</p>
+    </aside>
 
     <aside class="route-panel" id="route-panel" aria-hidden="true" aria-label="รายการหน้าจอ Prototype">
       <div class="route-panel__head">
