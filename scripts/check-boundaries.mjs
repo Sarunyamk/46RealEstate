@@ -18,7 +18,7 @@ function violations(path, source) {
       reasons.push(`forbidden import ${fileName}`);
     }
   }
-  if (!path.endsWith("/themes.css") && rawPalette.test(source))
+  if (path !== "packages/ui/src/styles/tokens.css" && rawPalette.test(source))
     reasons.push("use a semantic color token");
   return reasons;
 }

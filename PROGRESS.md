@@ -41,6 +41,7 @@
 - [x] Workspace pnpm/Turborepo, Nest health และ Prisma lifecycle, generated OpenAPI client, Next ไทย/อังกฤษและ BFF, UI tokens, lint/boundaries และคู่มือรัน [README](./README.md)
 - [x] ตรวจ lint, format, typecheck, contract freshness, build, HTTP smoke และ npm audit บนเครื่อง ทดสอบ API 3 เคสรวม Prisma readiness ด้วย PostgreSQL 18 แบบแยกฐานข้อมูล
 - [x] Windows clean checkout ผ่าน frozen install, audit, secret scan, lint, format, typecheck, contract freshness, tests, build และ HTTP smoke ตรวจแล้วว่าไฟล์ tracked คงเดิม
+- [x] จัดข้อความ UI แยกไฟล์ไทย/อังกฤษและแยกหมวด `header` / `home` ถอดระบบธีมตาม `TECH-Q02` ที่อัปเดต ตรวจ lint, format, typecheck, build และ smoke ของเส้นทางภาษาแล้ว
 - [!] GitHub Actions workflow พร้อมใช้งาน แต่ local repository ยังไม่มี Git remote จึงยังไม่มีผล hosted CI. Resume ที่ [Foundation workflow](./.github/workflows/foundation.yml) เมื่อ branch ขึ้น remote แล้ว
 
 ## Phase Status

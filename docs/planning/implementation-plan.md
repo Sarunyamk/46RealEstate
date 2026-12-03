@@ -59,7 +59,7 @@ Phase 0 ไม่เลือกทำ Next.js หรือ NestJS ทั้ง�
 1. สร้าง pnpm workspace, Turborepo, root TypeScript/config และ Quality Gate
 2. สร้าง NestJS App skeleton และ Platform Foundation ที่มีผู้ใช้จริง เช่น typed config, validation, exception mapping, correlation ID, structured logging และ health/readiness
 3. สร้าง OpenAPI generation pipeline แล้ว generate `packages/api-client`; Next.js ห้ามเขียน HTTP DTO ซ้ำด้วยมือ
-4. สร้าง `packages/ui` พร้อม shadcn Base UI, Theme Provider และ Semantic Tokens
+4. สร้าง `packages/ui` พร้อม shadcn Base UI และ Semantic Tokens แบบคงที่
 5. สร้าง Next.js App shell และ localized route skeleton แล้วทำ connectivity proof ให้ Next Server เรียก Nest ผ่าน generated client และ Client mutation ผ่าน thin Next BFF
 6. ตรวจ build, lint, typecheck, test, boundary และ generated-artifact freshness ก่อนผ่าน Phase 0 Gate
 

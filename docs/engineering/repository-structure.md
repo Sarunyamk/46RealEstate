@@ -13,7 +13,7 @@ Phase 0 ได้รับอนุมัติแล้ว โครงสร�
 │  ├─ api/                 NestJS modular monolith REST API
 │  └─ worker/              Outbox consumers and scheduled reconciliation
 ├─ packages/
-│  ├─ ui/                  shadcn source, Base UI adapters, tokens, Theme Provider
+│  ├─ ui/                  shadcn source, Base UI adapters, static tokens
 │  ├─ api-client/          generated from Nest OpenAPI; never hand-edited
 │  ├─ config/              shared TS/lint/test/build config with real consumers
 │  ├─ event-contracts/     create only when API producer + Worker consumer exist
@@ -262,11 +262,8 @@ packages/ui/
    │  ├─ field.tsx
    │  ├─ input.tsx
    │  └─ ...shadcn-owned source
-   ├─ providers/
-   │  └─ theme-provider.tsx
    ├─ styles/
    │  ├─ tokens.css
-   │  ├─ themes.css
    │  └─ globals.css
    ├─ icons/
    └─ index.ts
@@ -323,7 +320,7 @@ Confirmed by Product Owner as `TECH-Q07` on 2026-12-02:
 1. Root pnpm/Turborepo/TypeScript/CI configuration
 2. Nest App skeleton and Platform foundation
 3. OpenAPI artifact + generator spike + `packages/api-client`
-4. `packages/ui` shadcn Base UI + Theme Provider + Semantic Tokens
+4. `packages/ui` shadcn Base UI + static Semantic Tokens
 5. Next App shell, i18n route skeleton and generated-client proof
 6. Worker skeleton only when first Outbox consumer is scheduled, not empty architecture theater
 7. First complete Identity vertical slice proves patterns before broad scaffolding

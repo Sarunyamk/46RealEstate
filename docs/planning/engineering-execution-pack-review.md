@@ -67,7 +67,7 @@ Official evidence reviewed:
 1. Create root pnpm/Turborepo/TypeScript/quality configuration.
 2. Create `apps/api` Nest skeleton and only the Platform foundation required for configuration, safe errors, validation, OpenAPI, observability, health and Prisma lifecycle.
 3. Generate the OpenAPI artifact, run a bounded client-generator spike and create generated `packages/api-client`.
-4. Create `packages/ui` with shadcn Base UI, Theme Provider and Semantic Tokens.
+4. Create `packages/ui` with shadcn Base UI and static Semantic Tokens. The updated `TECH-Q02` removes theme switching from scope.
 5. Create `apps/web` Next shell, localized route skeleton and one generated-client connectivity proof.
 6. Create `packages/config` only for configuration with real consumers.
 7. Pass build, lint, typecheck, unit, foundation integration, boundary, raw-color and generated-artifact freshness checks.

@@ -5,7 +5,6 @@
   "type": "module",
   "exports": {
     "./button": "./src/components/button.tsx",
-    "./theme-provider": "./src/providers/theme-provider.tsx",
     "./styles.css": "./src/styles/globals.css"
   },
   "scripts": {

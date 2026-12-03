@@ -10,7 +10,7 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 
 | Package | Status | Owns | Must not contain |
 | --- | --- | --- | --- |
-| `packages/ui` | Active | shadcn/ui Base UI, Theme Provider, Semantic Tokens | Listing/Property/Inquiry business rules, API DTOs |
+| `packages/ui` | Active | shadcn/ui Base UI and static Semantic Tokens | Listing/Property/Inquiry business rules, API DTOs |
 | `packages/api-client` | Active | Generated TypeScript client/types from Nest OpenAPI | Hand-written request/response types, business rules |
 | `packages/config` | Active | Shared strict TypeScript baseline | Runtime secrets, business configuration |
 | `packages/event-contracts` | Create later when API producer + Worker consumer exist | Versioned integration-event schemas only | Domain entities, repositories, provider clients |
@@ -25,14 +25,13 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 | Strict TypeScript base | [typescript.json](./packages/config/typescript.json) | Config | Build | Config | API, Web, UI, API Client | Extend this per package and choose the owner-specific module mode there | Runtime environment values |
 | OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next health service | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
 | Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
-| Theme Provider and tokens | [theme-provider.tsx](./packages/ui/src/providers/theme-provider.tsx), [tokens.css](./packages/ui/src/styles/tokens.css) | Theme | Server + CSS | UI | Thai/English Next root layout | Import provider and shared CSS, then use semantic utility classes | Business status or configuration |
+| Static color tokens | [tokens.css](./packages/ui/src/styles/tokens.css) | Styles | CSS | UI | Thai/English Next root layout | Import shared CSS, then use semantic utility classes | Business status or configuration |
 | Locale configuration and message loader | [locales.ts](./apps/web/src/i18n/locales.ts), [get-messages.ts](./apps/web/src/i18n/get-messages.ts) | Web platform | Server | Web | Default redirect, localized layout, Home | Validate supported routes and load the static UI catalog for one locale | Back Office content, API fields |
 
 ## Candidate UI Catalog — Add Only When Installed
 
 รายการนี้เป็น planning checklist ไม่ใช่ Code ที่มีแล้ว:
 
-- Theme Provider and semantic tokens
 - Button, Input, Textarea, Select, Checkbox, Radio Group, Switch
 - Field, Label, Description, Error Message
 - Dialog, Alert Dialog, Drawer/Sheet, Popover, Tooltip

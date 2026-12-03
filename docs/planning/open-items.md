@@ -65,10 +65,10 @@
 
 - [x] Prisma ORM 7
 - [x] Tailwind CSS + shadcn/ui
-- [x] Theme Provider + Semantic Color Tokens; Feature code ห้าม raw palette/arbitrary hex
+- [x] Static Semantic Color Tokens; Feature code ห้าม raw palette/arbitrary hex
 - [x] React Hook Form + Zod สำหรับ Complex Form
 - [x] Local Development ไม่ใช้ Docker Compose; Phase 0 ใช้ PostgreSQL ที่ติดตั้งในเครื่อง และ Phase ถัดไปใช้ native process หรือ owned local adapter จนกว่า Product Owner จะอนุมัติให้เปลี่ยน
-- [x] Initial visual theme ใช้ Luxury Navy/Gold theme เดียว; exact brand token values ยังรอ Brand Input
+- [x] ใช้สไตล์ CSS ชุดเดียวสำหรับ UI; exact brand token values ยังรอ Brand Input
 - [x] Internal authentication ใช้ Opaque Session + Secure HttpOnly Cookie; ไม่มี JWT ใน MVP
 - [x] Typesense อยู่ใน Architecture แต่ติดตั้งเมื่อถึง Phase 5 Search
 - [x] OpenAPI เป็น HTTP contract; Swagger UI เปิดเฉพาะ Development/Staging
@@ -76,12 +76,12 @@
 Decision IDs:
 
 - [x] `TECH-Q01` — ยืนยัน shadcn/ui แบบ Base UI ซึ่งไม่ใช้ Radix — Confirmed 2026-12-02
-- [x] `TECH-Q02` — Initial UI ใช้ Luxury Navy/Gold theme เดียวผ่าน Theme Provider/Semantic Tokens; ยังไม่มี user-facing Light/Dark toggle — Confirmed 2026-12-02
+- [x] `TECH-Q02` — Product Owner ปรับ scope เมื่อ 2026-12-03 ให้ใช้สไตล์ CSS ชุดเดียวและถอด Theme Provider, theme switching และ Light/Dark toggle
 - [x] `TECH-Q03` — Opaque revocable server-side session + Secure HttpOnly Cookie; ไม่สร้าง JWT ใน MVP — Confirmed 2026-12-02
 - [x] `TECH-Q04` — ไม่ใช้ Docker Compose สำหรับ Local Development; Next/Nest/Worker รันด้วย `pnpm dev`, ใช้ Native PostgreSQL และเลือก native process/local adapter สำหรับ service อื่น — Confirmed 2026-12-02
 - [x] `TECH-Q05` — Typesense อยู่ในแผน Search Phase และไม่ติดตั้งใน Repository Foundation — Confirmed 2026-12-02
 - [x] `TECH-Q06` — OpenAPI เป็น contract ที่ต้องมี; Swagger UI เปิดเฉพาะ Development/Staging และไม่เปิด Public Production — Confirmed 2026-12-02
-- [x] `TECH-Q07` — ลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → Next foundation/theme → first Identity vertical slice — Confirmed 2026-12-02
+- [x] `TECH-Q07` — ลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → UI/Next foundation → first Identity vertical slice — Confirmed 2026-12-02
 
 ## Future Scope — Not MVP
 
