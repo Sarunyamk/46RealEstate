@@ -1,34 +1,26 @@
-import {
-  Controller,
-  Get,
-  Inject,
-  SerializeOptions,
-  ServiceUnavailableException,
-} from "@nestjs/common";
+import { Controller, Get, SerializeOptions } from "@nestjs/common";
 import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from "@nestjs/swagger";
-import { z } from "zod";
-import { Database } from "../database/database.module.js";
 import { problemDetailsSchema } from "../errors/problem-details.filter.js";
+import { livenessResponseSchema, readinessResponseSchema } from "./health.schema.js";
+import { HealthService } from "./health.service.js";
 
-const alive = z.object({ status: z.literal("ok") });
-const ready = z.object({ status: z.literal("ready") });
 const openApi = { target: "openapi-3.0" } as const;
 
 @ApiTags("Health")
 @Controller("health")
 export class HealthController {
-  constructor(@Inject(Database) private readonly database: Database) {}
+  constructor(private readonly health: HealthService) {}
 
   @Get("live")
-  @SerializeOptions({ schema: alive })
-  @ApiOkResponse({ schema: alive["~standard"].jsonSchema.output(openApi) })
-  getLiveness(): z.infer<typeof alive> {
-    return { status: "ok" };
+  @SerializeOptions({ schema: livenessResponseSchema })
+  @ApiOkResponse({ schema: livenessResponseSchema["~standard"].jsonSchema.output(openApi) })
+  getLiveness() {
+    return this.health.getLiveness();
   }
 
   @Get("ready")
-  @SerializeOptions({ schema: ready })
-  @ApiOkResponse({ schema: ready["~standard"].jsonSchema.output(openApi) })
+  @SerializeOptions({ schema: readinessResponseSchema })
+  @ApiOkResponse({ schema: readinessResponseSchema["~standard"].jsonSchema.output(openApi) })
   @ApiServiceUnavailableResponse({
     content: {
       "application/problem+json": {
@@ -36,8 +28,7 @@ export class HealthController {
       },
     },
   })
-  async getReadiness(): Promise<z.infer<typeof ready>> {
-    if (!(await this.database.isReady())) throw new ServiceUnavailableException();
-    return { status: "ready" };
+  getReadiness() {
+    return this.health.getReadiness();
   }
 }

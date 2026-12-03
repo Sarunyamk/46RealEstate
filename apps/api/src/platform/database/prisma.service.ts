@@ -1,16 +1,16 @@
-import { Injectable, Module } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import type { OnModuleDestroy } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
 import { AppConfigService } from "../config/app-config.service.js";
 
 @Injectable()
-export class Database implements OnModuleDestroy {
-  private readonly client?: PrismaClient;
+export class PrismaService implements OnModuleDestroy {
+  private readonly prisma?: PrismaClient;
 
   constructor(config: AppConfigService) {
     if (config.databaseUrl) {
-      this.client = new PrismaClient({
+      this.prisma = new PrismaClient({
         adapter: new PrismaPg({
           connectionString: config.databaseUrl,
           connectionTimeoutMillis: 1500,
@@ -21,20 +21,12 @@ export class Database implements OnModuleDestroy {
     }
   }
 
-  async isReady() {
-    if (!this.client) return false;
-    try {
-      await this.client.$queryRaw`SELECT 1`;
-      return true;
-    } catch {
-      return false;
-    }
+  get client(): PrismaClient {
+    if (!this.prisma) throw new Error("Database connection is not configured");
+    return this.prisma;
   }
 
   async onModuleDestroy() {
-    await this.client?.$disconnect();
+    await this.prisma?.$disconnect();
   }
 }
-
-@Module({ providers: [Database], exports: [Database] })
-export class DatabaseModule {}

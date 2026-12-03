@@ -2,6 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { createOpenApiDocument } from "../dist/bootstrap/configure-openapi.js";
 import { AppConfigService } from "../dist/platform/config/app-config.service.js";
+import { PrismaService } from "../dist/platform/database/prisma.service.js";
 
 let app;
 afterEach(async () => {
@@ -56,11 +57,19 @@ test("HTTP liveness, readiness failure, correlation and generated contract", asy
 });
 
 test.skipIf(!process.env.TEST_DATABASE_URL)(
-  "readiness queries native PostgreSQL through Prisma",
+  "readiness queries PostgreSQL and Nest disconnects Prisma on shutdown",
   async () => {
     const base = await start(process.env.TEST_DATABASE_URL);
     const response = await fetch(base + "/health/ready");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ready" });
+    const disconnect = vi.spyOn(app.get(PrismaService).client, "$disconnect");
+    try {
+      await app.close();
+      app = undefined;
+      expect(disconnect).toHaveBeenCalledTimes(1);
+    } finally {
+      disconnect.mockRestore();
+    }
   },
 );

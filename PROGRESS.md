@@ -50,9 +50,9 @@
 
 - [x] Product Owner รับชุดแรกพร้อมระบุให้เพิ่ม timestamps เมื่อ 2026-12-03 เพิ่ม `createdAt` ครบ 8 ตารางและ `updatedAt` ครบตารางที่เปลี่ยนแถวเดิมได้ ทดสอบ PostgreSQL ผ่าน 6/6 รวม migration รอบแรก/รอบซ้ำและ drift check ผ่าน lint, format, typecheck, OpenAPI freshness, build และ smoke [schema](./apps/api/prisma/schema.prisma) · [migration](./apps/api/prisma/migrations/20261203000000_identity_audit_foundation/migration.sql)
 - [x] Product Owner รับชุด AppModule แบบ static และ AppConfigService เมื่อ 2026-12-03 ตรวจ lint, format, typecheck และ OpenAPI freshness ผ่านใน clean copy หลังตรวจรับรัน PostgreSQL integration ซ้ำผ่าน 7/7, force build Nest/Next ผ่าน และเปิดทั้งสองแอปเพื่อทดสอบ HTTP smoke ผ่าน
-- [!] ติดตั้ง dependency ใน workspace หลักยังติด Windows pnpm package rename ส่วน clean copy ใน Temp ติดตั้งจาก frozen lockfile และทดสอบผ่านแล้ว
-- [ ] ชุดถัดไป: แยก PrismaModule/PrismaService และทดสอบ lifecycle กับ PostgreSQL ก่อนส่งตรวจรับ
-- [ ] PasswordHasher และ login session รอหลังตรวจชุด PrismaModule
+- [!] Workspace หลัก resolve Nest และ typecheck ได้แล้วโดยใช้ virtual store นอก workspace บนเครื่องนี้ Turbopack ยังอ่าน dependency จาก path นั้นไม่ได้ ให้ใช้ `pnpm --filter @46/web exec next build --webpack` ชั่วคราวและรัน smoke จาก workspace ได้
+- [x] Product Owner รับชุด PrismaModule/PrismaService และ Health เมื่อ 2026-12-03 ตรวจจาก workspace จริงผ่าน lint, format, typecheck, PostgreSQL 7/7 รวม shutdown, OpenAPI freshness, API build, Webpack build และ HTTP smoke
+- [ ] ชุดถัดไป: PasswordHasher และ login session ฝั่ง Nest ตาม [แผนส่งตรวจ Phase 1](./PROJECT_STATE.md#phase-1-review-order)
 
 ## Phase Status
 

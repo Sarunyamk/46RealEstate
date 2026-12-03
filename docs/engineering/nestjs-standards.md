@@ -55,6 +55,7 @@ Nest controller responsibility reference: https://docs.nestjs.com/controllers
 ## Prisma and PostgreSQL
 
 - Prisma exists only in infrastructure.
+- `PrismaModule` exports a shared `PrismaService`. The service owns adapter/client lifecycle and disconnects on Nest shutdown. Modules that need database access import `PrismaModule` for their repositories.
 - API/Domain never returns Prisma-generated types.
 - Use database foreign keys, unique/check constraints and decimal/time types to reinforce invariants.
 - Multi-write business operations and Outbox Event are atomic.
@@ -87,6 +88,7 @@ Official references: https://docs.nestjs.com/security/helmet and https://docs.ne
 
 ## Health and Readiness
 
+- Health follows `HealthController → HealthService → HealthRepository → PrismaService`. Health-specific response schemas live next to the controller in `health.schema.ts`.
 - Liveness proves the process/event loop can respond and must not fail only because a downstream dependency is unavailable.
 - Readiness verifies dependencies required to accept traffic, including PostgreSQL when applicable, with strict timeouts and no secret/config detail.
 - Health endpoints return a small owned response, avoid sensitive diagnostics and are excluded from ordinary user authentication while remaining protectable at the network/operations layer.

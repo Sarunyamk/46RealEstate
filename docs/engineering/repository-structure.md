@@ -143,11 +143,11 @@ Domain Entity/Policy       Infrastructure Adapter
 | Zod global validation | `bootstrap/configure-validation.ts` | Nest Standard Schema pipe; reject invalid/unknown fields ตาม contract |
 | OpenAPI/Swagger | `bootstrap/configure-openapi.ts` | OpenAPI artifact canonical; UI Dev/Staging only if confirmed |
 | Environment | `platform/config/` | `app-config.module.ts` registers Nest configuration, `api-config.ts` validates it, and `app-config.service.ts` exports typed settings |
-| Prisma lifecycle | `platform/database/` | connection/health only; business query remains module repository |
+| Prisma lifecycle | `platform/database/prisma.module.ts` and `prisma.service.ts` | Shared connection and shutdown lifecycle; repository owns queries |
 | Transaction | `platform/transactions/` | explicit Unit of Work/transaction contract, not generic CRUD |
 | Error mapping | `platform/errors/` | one owned Problem Details mapping path |
 | Correlation/logging | `platform/observability/` | technical telemetry without PII |
-| Health/readiness | `platform/health/` | safe endpoint, no secret/config dump |
+| Health/readiness | `platform/health/` | Controller, service, repository and colocated response schemas |
 
 ### Error Handling
 
@@ -279,6 +279,8 @@ packages/ui/
 
 ## 6. Type and Schema Placement
 
+เริ่มจากโมดูลที่เป็นเจ้าของข้อมูล ตัวอย่าง login ใช้ `modules/identity-access/presentation/http/schemas/login.request.schema.ts` และ `login.response.schema.ts` วางคู่กับ HTTP controller แล้ว derive DTO type จาก schema เดียวกันเมื่อจำเป็น ใช้ `application/` สำหรับ command/query และ `domain/` สำหรับ business types
+
 | Type/schema | Owner/location | Cross-app rule |
 | --- | --- | --- |
 | Nest request/response Zod | Module `presentation/http/schemas` | Produces OpenAPI; Next does not import source |
@@ -291,7 +293,9 @@ packages/ui/
 | Environment schema | owning App platform/config | Do not create one union of every App secret |
 | Integration event schema | `packages/event-contracts` when real producer/consumer exist | Versioned stable event only |
 
-Do not create one global `types.ts` If a type has no clear owner, stop and resolve ownership first
+ถ้าใช้ซ้ำเฉพาะใน Nest หลายโมดูล ให้เก็บใน platform area ที่รับผิดชอบเรื่องนั้น เช่น Problem Details ใน `platform/errors/` การย้ายเข้าที่กลางต้องมีผู้ใช้จริงและความหมายเดียวกัน
+
+ถ้าใช้ทั้ง Next และ Nest เพราะเป็นข้อมูลที่ส่งผ่าน HTTP ให้ Nest schema สร้าง OpenAPI แล้วใช้ type จาก `packages/api-client` ใน Next ส่วน Next form schema และ view model อยู่ใกล้ feature ของ Next หากมีสัญญาที่ใช้ข้าม runtime และไม่มี HTTP เป็นเจ้าของ ให้เลือก package ตามเรื่องเมื่อมีผู้ใช้จริง หลีกเลี่ยง `common`, `packages/types` และ `types.ts` ที่รวมหลายเรื่อง
 
 ## 7. Worker Structure
 
