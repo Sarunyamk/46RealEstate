@@ -30,7 +30,7 @@ $env:PG_BIN = 'C:/Program Files/PostgreSQL/18/bin'
 pnpm test:db
 ```
 
-On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated database. The native readiness case is skipped when you run the ordinary test command without that variable.
+On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner applies migrations twice, checks schema drift and runs database integration tests. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated test database that already has the migrations applied. The ordinary test command skips PostgreSQL cases when that variable is absent.
 
 ## Verification
 
@@ -45,4 +45,4 @@ pnpm build
 pnpm test:smoke
 ```
 
-When changing the Nest HTTP contract, run `pnpm contract:generate` and commit both the OpenAPI JSON and generated client. The database has a datasource-only Prisma schema for the readiness probe. Business models and migration application begin with Identity in Phase 1.
+When changing the Nest HTTP contract, run `pnpm contract:generate` and commit both the OpenAPI JSON and generated client. To apply the Identity and Audit migration locally, set `DATABASE_URL` for the dedicated development database, then run `pnpm --filter @46/api exec prisma migrate deploy`. Application startup uses the existing database and does not apply migrations.

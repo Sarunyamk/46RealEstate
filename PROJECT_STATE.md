@@ -4,9 +4,9 @@
 
 ## Current Gate
 
-- Stage: Phase 0 — Repository Foundation complete
-- Production implementation: มีการอนุมัติ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
-- Active objective: รออนุมัติขอบเขต Phase 1 หลัง Product Owner รับผลตรวจในเครื่องและ GitHub Actions ผ่าน
+- Stage: Phase 1 — Identity, Access and Audit
+- Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
+- Active objective: เริ่มชุด authentication หลัง Product Owner รับ database foundation และตรวจ timestamps แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -24,16 +24,16 @@
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 - Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
-## Outside Phase 0
+## Outside Phase 1
 
-- Worker, Identity, Business database models/migrations และ Product features
+- Worker, Property/Listing features และบัญชีสำหรับ Public actors
 - สมัคร/ซื้อ Domain, Hosting, Database, Email, Map หรือ Provider อื่น
 - Deploy Production/Staging ไปบริการภายนอก
 - ใส่ข้อมูลบริษัท ลูกค้า Agent หรือ Property จริง
 
 ## Next Decision Gate
 
-ขออนุมัติเริ่ม [Phase 1 — Identity, Access and Audit](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
+ส่งชุด authentication ให้ Product Owner ตรวจหลังทดสอบตาม [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
 
 ## Resume Reading
 

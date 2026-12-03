@@ -33,7 +33,8 @@
 
 - เก็บเวลาเป็น PostgreSQL `timestamptz` ใน UTC; แปลง timezone เฉพาะ presentation
 - ใช้ database/application clock ตาม contract เดียวใน transaction; test ใช้ controllable clock
-- Entity ทั่วไปมี `createdAt`, `updatedAt`; lifecycle ใช้ field เฉพาะ เช่น `publishedAt`, `closedAt`, `archivedAt`
+- ตารางที่เก็บข้อมูลธุรกิจมี `createdAt` ทุกตาราง รวมถึงตารางเชื่อม ตารางที่แก้ข้อมูลในแถวเดิมได้มี `updatedAt` ด้วย เช่น User Grant, Session และ invite/reset token
+- ตาราง append-only และตารางเชื่อมที่เพิ่มหรือลบความสัมพันธ์ด้วยการเพิ่มหรือลบแถวใช้ `createdAt` ส่วนเวลาเชิงธุรกิจใช้ field ตามเหตุการณ์ เช่น `occurredAt`, `revokedAt`, `publishedAt` และ `archivedAt`
 - วันที่ธุรกิจที่ไม่มีเวลาใช้ date type ไม่แปลงเป็น midnight timestamp
 - Operation ที่เสี่ยง lost update ใช้ optimistic concurrency/version หรือ conditional update ที่ตรวจผล
 - ห้ามพึ่ง timestamp เพียงอย่างเดียวเป็น idempotency key

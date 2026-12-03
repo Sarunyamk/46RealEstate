@@ -12,7 +12,7 @@
 
 ## Current Workstream
 
-**Phase 0 complete — awaiting Phase 1 approval**
+**Phase 1 — Identity, Access and Audit**
 
 ### Completed
 
@@ -44,7 +44,12 @@
 - [x] จัดข้อความ UI แยกไฟล์ไทย/อังกฤษและแยกหมวด `header` / `home` ถอดระบบธีมตาม `TECH-Q02` ที่อัปเดต ตรวจ lint, format, typecheck, build และ smoke ของเส้นทางภาษาแล้ว
 - [x] Product Owner รับ Phase 0 ส่วนที่ตรวจในเครื่องเมื่อ 2026-12-03 ชุดตรวจบนโค้ดล่าสุดผ่าน frozen install, audit, secret scan, lint, format, typecheck, OpenAPI freshness, PostgreSQL integration (3 tests), build และ HTTP smoke
 - [x] GitHub Actions ผ่านทุกขั้นบน commit `a80c67a` ของ branch `feature/phase-0-foundation` [Foundation run 47030091418](https://github.com/Sarunyamk/46RealEstate/actions/runs/47030091418)
-- [?] รอ Product Owner อนุมัติเริ่ม Phase 1 ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
+- [x] Product Owner อนุมัติเริ่ม Phase 1 เมื่อ 2026-12-03
+
+### Phase 1 Review
+
+- [x] Product Owner รับชุดแรกพร้อมระบุให้เพิ่ม timestamps เมื่อ 2026-12-03 เพิ่ม `createdAt` ครบ 8 ตารางและ `updatedAt` ครบตารางที่เปลี่ยนแถวเดิมได้ ทดสอบ PostgreSQL ผ่าน 6/6 รวม migration รอบแรก/รอบซ้ำและ drift check ผ่าน lint, format, typecheck, OpenAPI freshness, build และ smoke [schema](./apps/api/prisma/schema.prisma) · [migration](./apps/api/prisma/migrations/20261203000000_identity_audit_foundation/migration.sql)
+- [ ] ชุดถัดไป: เริ่ม PasswordHasher และ flow สำหรับ login session ใน `feature/phase-1-identity`
 
 ## Phase Status
 
@@ -56,7 +61,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — awaiting owner authorization |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — first persistence package accepted |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

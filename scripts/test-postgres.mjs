@@ -68,7 +68,25 @@ try {
       env: { ...process.env, PGPASSWORD: password },
     },
   );
-  const test = runPnpm(["test"], { ...process.env, TEST_DATABASE_URL: url + "/realestate_test" });
+  const testUrl = url + "/realestate_test";
+  const migrationEnv = { ...process.env, DATABASE_URL: testUrl };
+  for (const args of [
+    ["migrate", "deploy"],
+    ["migrate", "deploy"],
+    [
+      "migrate",
+      "diff",
+      "--from-config-datasource",
+      "--to-schema",
+      "prisma/schema.prisma",
+      "--exit-code",
+    ],
+  ]) {
+    const migration = runPnpm(["--filter", "@46/api", "exec", "prisma", ...args], migrationEnv);
+    if (migration.error) throw migration.error;
+    if (migration.status !== 0) throw new Error("Database migration verification failed");
+  }
+  const test = runPnpm(["test"], { ...process.env, TEST_DATABASE_URL: testUrl });
   if (test.error) throw test.error;
   if (test.status !== 0) throw new Error("Database tests failed");
 } finally {

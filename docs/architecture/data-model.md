@@ -157,7 +157,7 @@ No assignee, pipeline, commission or revenue fields in MVP.
 
 ### AuditEvent
 
-Actor, capability/role context, action, target, timestamp, result, safe before/after summary and correlation ID. Audit is append-oriented and separate from application logs.
+Actor, capability/role context, action, target, result, safe before/after summary and correlation ID. `occurredAt` records when the action happened. `createdAt` records when it was stored. Audit is append-oriented and separate from application logs.
 
 ### OutboxEvent
 

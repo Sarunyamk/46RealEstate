@@ -1,9 +1,157 @@
 generator client {
-  provider = "prisma-client"
-  output = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
   importFileExtension = "js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum InternalUserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+
+  @@map("internal_user_status")
+}
+
+enum UserGrantEffect {
+  ALLOW
+  DENY
+
+  @@map("user_grant_effect")
+}
+
+enum IdentityTokenPurpose {
+  INVITATION
+  PASSWORD_RESET
+
+  @@map("identity_token_purpose")
+}
+
+enum AuditResult {
+  SUCCEEDED
+  DENIED
+  FAILED
+
+  @@map("audit_result")
+}
+
+model InternalUser {
+  id             String             @id @default(uuid()) @db.Uuid
+  email          String             @unique(map: "uq_internal_users_email") @db.VarChar(254)
+  displayName    String             @map("display_name") @db.VarChar(160)
+  roleId         String             @map("role_id") @db.Uuid
+  status         InternalUserStatus @default(INVITED)
+  passwordHash   String?            @map("password_hash") @db.Text
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  role           Role               @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  grants         UserGrant[]
+  sessions       Session[]
+  identityTokens IdentityToken[]
+  auditEvents    AuditEvent[]
+
+  @@index([roleId], map: "idx_internal_users_role_id")
+  @@map("internal_users")
+}
+
+model Role {
+  id               String           @id @default(uuid()) @db.Uuid
+  key              String           @unique(map: "uq_roles_key") @db.VarChar(64)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  users            InternalUser[]
+  roleCapabilities RoleCapability[]
+
+  @@map("roles")
+}
+
+model Capability {
+  key              String           @id @db.VarChar(96)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt        DateTime         @updatedAt @map("updated_at") @db.Timestamptz(3)
+  roleCapabilities RoleCapability[]
+  grants           UserGrant[]
+
+  @@map("capabilities")
+}
+
+model RoleCapability {
+  roleId        String     @map("role_id") @db.Uuid
+  capabilityKey String     @map("capability_key") @db.VarChar(96)
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  role          Role       @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  capability    Capability @relation(fields: [capabilityKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([roleId, capabilityKey], map: "pk_role_capabilities")
+  @@map("role_capabilities")
+}
+
+model UserGrant {
+  userId        String          @map("user_id") @db.Uuid
+  capabilityKey String          @map("capability_key") @db.VarChar(96)
+  effect        UserGrantEffect
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  user          InternalUser    @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  capability    Capability      @relation(fields: [capabilityKey], references: [key], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([userId, capabilityKey], map: "pk_user_grants")
+  @@map("user_grants")
+}
+
+model Session {
+  id            String       @id @default(uuid()) @db.Uuid
+  userId        String       @map("user_id") @db.Uuid
+  tokenDigest   Bytes        @unique(map: "uq_sessions_token_digest") @map("token_digest")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expiresAt     DateTime     @map("expires_at") @db.Timestamptz(3)
+  revokedAt     DateTime?    @map("revoked_at") @db.Timestamptz(3)
+  mfaVerifiedAt DateTime?    @map("mfa_verified_at") @db.Timestamptz(3)
+  user          InternalUser @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, revokedAt], map: "idx_sessions_user_revocation")
+  @@index([expiresAt], map: "idx_sessions_expiration")
+  @@map("sessions")
+}
+
+model IdentityToken {
+  id          String               @id @default(uuid()) @db.Uuid
+  userId      String               @map("user_id") @db.Uuid
+  purpose     IdentityTokenPurpose
+  tokenDigest Bytes                @unique(map: "uq_identity_tokens_digest") @map("token_digest")
+  createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(3)
+  expiresAt   DateTime             @map("expires_at") @db.Timestamptz(3)
+  consumedAt  DateTime?            @map("consumed_at") @db.Timestamptz(3)
+  revokedAt   DateTime?            @map("revoked_at") @db.Timestamptz(3)
+  user        InternalUser         @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([userId, purpose, consumedAt, revokedAt], map: "idx_identity_tokens_user_purpose")
+  @@index([expiresAt], map: "idx_identity_tokens_expiration")
+  @@map("identity_tokens")
+}
+
+model AuditEvent {
+  id            String        @id @default(uuid()) @db.Uuid
+  actorId       String?       @map("actor_id") @db.Uuid
+  actorRoleKey  String?       @map("actor_role_key") @db.VarChar(64)
+  capabilityKey String?       @map("capability_key") @db.VarChar(96)
+  action        String        @db.VarChar(96)
+  targetType    String        @map("target_type") @db.VarChar(64)
+  targetId      String?       @map("target_id") @db.Uuid
+  result        AuditResult
+  safeChanges   Json?         @map("safe_changes") @db.JsonB
+  correlationId String        @map("correlation_id") @db.Uuid
+  occurredAt    DateTime      @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  actor         InternalUser? @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([occurredAt, id], map: "idx_audit_events_timeline")
+  @@index([actorId, occurredAt, id], map: "idx_audit_events_actor_timeline")
+  @@index([targetType, targetId, occurredAt], map: "idx_audit_events_target")
+  @@map("audit_events")
 }
