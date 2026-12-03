@@ -52,7 +52,8 @@
 - [x] Product Owner รับชุด AppModule แบบ static และ AppConfigService เมื่อ 2026-12-03 ตรวจ lint, format, typecheck และ OpenAPI freshness ผ่านใน clean copy หลังตรวจรับรัน PostgreSQL integration ซ้ำผ่าน 7/7, force build Nest/Next ผ่าน และเปิดทั้งสองแอปเพื่อทดสอบ HTTP smoke ผ่าน
 - [!] Workspace หลัก resolve Nest และ typecheck ได้แล้วโดยใช้ virtual store นอก workspace บนเครื่องนี้ Turbopack ยังอ่าน dependency จาก path นั้นไม่ได้ ให้ใช้ `pnpm --filter @46/web exec next build --webpack` ชั่วคราวและรัน smoke จาก workspace ได้
 - [x] Product Owner รับชุด PrismaModule/PrismaService และ Health เมื่อ 2026-12-03 ตรวจจาก workspace จริงผ่าน lint, format, typecheck, PostgreSQL 7/7 รวม shutdown, OpenAPI freshness, API build, Webpack build และ HTTP smoke
-- [ ] ชุดถัดไป: PasswordHasher และ login session ฝั่ง Nest ตาม [แผนส่งตรวจ Phase 1](./PROJECT_STATE.md#phase-1-review-order)
+- [x] Product Owner รับ [AuthModule → AuthService → AuthRepository](./apps/api/src/modules/auth/auth.module.ts) และ Global PrismaModule เมื่อ 2026-12-03 ตรวจจาก workspace จริงผ่าน [ชุดทดสอบ](./apps/api/test/login.test.mjs) ร่วมกับ PostgreSQL 14/14, lint, format, typecheck, OpenAPI freshness, Nest build, Next Webpack build และ HTTP smoke
+- [ ] ชุดถัดไปคือ HTTP และ Back Office sign-in เริ่มจาก `AuthController` และ Zod schema ใน `auth/` ดูขอบเขตใน [Phase 1 Review Order](./PROJECT_STATE.md#phase-1-review-order)
 
 ## Phase Status
 
@@ -64,7 +65,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — first persistence package accepted |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Nest login service accepted |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

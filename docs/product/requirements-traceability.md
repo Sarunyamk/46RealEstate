@@ -20,7 +20,7 @@
 | FR-I01 Unified Inquiry | Contact modals/pages | Inquiry | Minimal fields, context, consent separation and success/error states |
 | FR-I02 Inquiry Processing | Backoffice Inbox | Inquiry | Status limited to New/Contacted/Closed/Spam; no CRM fields |
 | FR-I03 Direct Contact | Listing/contact CTA | SiteSetting, AgentProfile | LINE/Email/company fallback and no automatic conversation sync |
-| FR-A01 Authentication and Accounts | Login, User/Role | InternalUser, Role, Capability, Session | Invite, MFA/privilege rules, reactivation and protected Superadmin |
+| FR-A01 Authentication and Accounts | Login, User/Role | InternalUser, Role, Capability, Session | [Nest login and Session tests](../../apps/api/test/login.test.mjs), HTTP sign-in/logout, invite, MFA/privilege rules, reactivation and protected Superadmin |
 | FR-A02 Property/Unit/Listing CRUD | Property list/editor | Domain aggregates | Draft-to-publish E2E, separate transaction listings, audit |
 | FR-A03 Dynamic Property Schema | Property Schema/editor | PropertyType, AttributeDefinition/Value | Add field without migration; validation/filter/compare propagation |
 | FR-A04 Drive Media | Property editor/import status | MediaSource, MediaAsset | Import job, error state, managed public URL and alt text |

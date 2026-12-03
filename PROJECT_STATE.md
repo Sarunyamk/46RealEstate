@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: เริ่มชุด PasswordHasher และ login session หลัง Product Owner รับ database foundation, AppModule/Config และ PrismaModule แล้ว
+- Active objective: ชุด HTTP และ Back Office sign-in หลัง Product Owner รับ `AuthService.login()`, PasswordHasher และ Global PrismaModule แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ส่งชุด authentication ให้ Product Owner ตรวจหลังทดสอบตาม [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
+ส่งชุด HTTP และ Back Office sign-in ให้ Product Owner ตรวจหลังทดสอบตาม [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
 
 ## Phase 1 Review Order
 

@@ -63,7 +63,8 @@ apps/api/
    │  ├─ health/
    │  └─ transactions/
    └─ modules/
-      ├─ identity-access/
+      ├─ auth/
+      ├─ user/              planned with account management
       ├─ property-catalog/
       ├─ property-schema/
       ├─ listings-publication/
@@ -80,41 +81,22 @@ apps/api/
 ### Module Template
 
 ```text
-modules/listings-publication/
-├─ listings-publication.module.ts
-├─ presentation/
-│  └─ http/
-│     ├─ controllers/
-│     │  └─ listing.controller.ts
-│     └─ schemas/
-│        ├─ create-listing.request.schema.ts
-│        └─ listing-detail.response.schema.ts
-├─ application/
-│  ├─ use-cases/
-│  │  ├─ create-listing/
-│  │  │  ├─ create-listing.ts
-│  │  │  ├─ create-listing.command.ts
-│  │  │  └─ create-listing.spec.ts
-│  │  └─ publish-listing/
-│  ├─ queries/
-│  ├─ ports/
-│  │  ├─ listing-repository.ts
-│  │  ├─ property-reader.ts
-│  │  └─ media-reader.ts
-│  └─ models/
-├─ domain/
-│  ├─ entities/
-│  ├─ value-objects/
-│  ├─ policies/
-│  ├─ errors/
-│  └─ events/
-└─ infrastructure/
-   ├─ persistence/
-   │  └─ prisma-listing-repository.ts
-   └─ adapters/
+modules/auth/
+├─ auth.module.ts
+├─ auth.controller.ts              # with HTTP sign-in
+├─ auth.service.ts                 # login()
+├─ auth.repository.ts
+├─ interfaces/
+│  ├─ auth-repository.interface.ts
+│  ├─ password-hasher.interface.ts
+│  └─ session-tokens.interface.ts
+├─ schemas/                        # with HTTP sign-in
+└─ adapters/
+   ├─ argon2id-password-hasher.ts
+   └─ opaque-session-tokens.ts
 ```
 
-ไม่บังคับสร้างทุก Folder ถ้ายังไม่มี Code จริง สร้าง lazily ตาม use case
+วางไฟล์ Module, Controller, Service และ Repository ที่รากของ feature เพื่อให้เห็นเส้นทางการทำงานจากชื่อไฟล์เดียวกัน ตัวอย่างงานจัดการบัญชีใช้ `user.module.ts`, `user.controller.ts`, `user.service.ts` และ `user.repository.ts` เพิ่มโฟลเดอร์ย่อย เช่น `domain/` เมื่อมี policy หรือ model ที่ feature ต้องใช้จริง
 
 ### Correct Dependency Direction
 
@@ -185,7 +167,7 @@ Nest remains final authorization authority even if Next hides/guards UI
 
 ### Password Hashing and JWT
 
-`PasswordHasher` belongs to `identity-access/application/ports`; Argon2id adapter belongs to its Infrastructure It is not `platform/hash-service` or a generic util
+ดูจุดวาง PasswordHasher และเงื่อนไขแยก Module ใน [NestJS Standards](./nestjs-standards.md#authentication-and-security)
 
 Do not create JWT support in MVP. `TECH-Q03` confirms opaque revocable server-side sessions with Secure HttpOnly Cookie; a new approved external-client use case is required before reconsidering JWT.
 
@@ -279,7 +261,7 @@ packages/ui/
 
 ## 6. Type and Schema Placement
 
-เริ่มจากโมดูลที่เป็นเจ้าของข้อมูล ตัวอย่าง login ใช้ `modules/identity-access/presentation/http/schemas/login.request.schema.ts` และ `login.response.schema.ts` วางคู่กับ HTTP controller แล้ว derive DTO type จาก schema เดียวกันเมื่อจำเป็น ใช้ `application/` สำหรับ command/query และ `domain/` สำหรับ business types
+เริ่มจากโมดูลเจ้าของ HTTP endpoint เช่น `modules/auth/schemas/login.request.schema.ts` และ `login.response.schema.ts` ในโมดูลเดียวกับ `auth.controller.ts` แล้ว derive DTO type จาก Zod schema เดียวกันเมื่อจำเป็น วาง type ที่ใช้เฉพาะกับ service ไว้ใกล้ service และใช้ `domain/` เมื่อมี business types หรือ policies ที่ต้องแยก
 
 | Type/schema | Owner/location | Cross-app rule |
 | --- | --- | --- |

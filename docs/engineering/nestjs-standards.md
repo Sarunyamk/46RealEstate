@@ -55,7 +55,7 @@ Nest controller responsibility reference: https://docs.nestjs.com/controllers
 ## Prisma and PostgreSQL
 
 - Prisma exists only in infrastructure.
-- `PrismaModule` exports a shared `PrismaService`. The service owns adapter/client lifecycle and disconnects on Nest shutdown. Modules that need database access import `PrismaModule` for their repositories.
+- Register the global `PrismaModule` once in `AppModule`. It exports `PrismaService` for persistence adapters. The service owns the client lifecycle and disconnects on Nest shutdown.
 - API/Domain never returns Prisma-generated types.
 - Use database foreign keys, unique/check constraints and decimal/time types to reinforce invariants.
 - Multi-write business operations and Outbox Event are atomic.
@@ -123,7 +123,8 @@ On commit, create Audit and Outbox events. Do not update Typesense or Next cache
 
 ## Authentication and Security
 
-- PasswordHasher port; Argon2id adapter default, verify/needsRehash contract.
+- The PasswordHasher interface owns `hash()` and `verify()`. Verification requests a rehash when a valid stored password uses an older policy. Argon2id is the default adapter.
+- Keep the session token adapter in Auth. When account setup or password reset first needs password hashing outside Auth, extract the existing interface, adapter and provider registration to `PasswordHasherModule`. Export the injection token and import the module explicitly in both consumers.
 - Opaque revocable session and protected cookie attributes.
 - MFA and invitation/reset tokens are single-use, expiry-limited and safely stored.
 - Capability authorization on every admin endpoint.
