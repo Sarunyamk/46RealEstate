@@ -1,9 +1,10 @@
 import { writeFile } from "node:fs/promises";
 import { createApi } from "./bootstrap/create-api.js";
 import { createOpenApiDocument } from "./bootstrap/configure-openapi.js";
-import { readApiConfig } from "./platform/config/api-config.js";
-
-const app = await createApi(readApiConfig({ APP_ENV: "test" }));
+// This script runs in its own process and never needs a live database.
+process.env.APP_ENV = "test";
+delete process.env.DATABASE_URL;
+const app = await createApi();
 try {
   await app.init();
   const output = process.env.OPENAPI_OUTPUT ?? new URL("../openapi.json", import.meta.url);

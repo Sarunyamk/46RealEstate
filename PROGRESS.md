@@ -49,7 +49,10 @@
 ### Phase 1 Review
 
 - [x] Product Owner รับชุดแรกพร้อมระบุให้เพิ่ม timestamps เมื่อ 2026-12-03 เพิ่ม `createdAt` ครบ 8 ตารางและ `updatedAt` ครบตารางที่เปลี่ยนแถวเดิมได้ ทดสอบ PostgreSQL ผ่าน 6/6 รวม migration รอบแรก/รอบซ้ำและ drift check ผ่าน lint, format, typecheck, OpenAPI freshness, build และ smoke [schema](./apps/api/prisma/schema.prisma) · [migration](./apps/api/prisma/migrations/20261203000000_identity_audit_foundation/migration.sql)
-- [ ] ชุดถัดไป: เริ่ม PasswordHasher และ flow สำหรับ login session ใน `feature/phase-1-identity`
+- [x] Product Owner รับชุด AppModule แบบ static และ AppConfigService เมื่อ 2026-12-03 ตรวจ lint, format, typecheck และ OpenAPI freshness ผ่านใน clean copy หลังตรวจรับรัน PostgreSQL integration ซ้ำผ่าน 7/7, force build Nest/Next ผ่าน และเปิดทั้งสองแอปเพื่อทดสอบ HTTP smoke ผ่าน
+- [!] ติดตั้ง dependency ใน workspace หลักยังติด Windows pnpm package rename ส่วน clean copy ใน Temp ติดตั้งจาก frozen lockfile และทดสอบผ่านแล้ว
+- [ ] ชุดถัดไป: แยก PrismaModule/PrismaService และทดสอบ lifecycle กับ PostgreSQL ก่อนส่งตรวจรับ
+- [ ] PasswordHasher และ login session รอหลังตรวจชุด PrismaModule
 
 ## Phase Status
 

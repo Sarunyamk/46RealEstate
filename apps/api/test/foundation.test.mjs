@@ -1,25 +1,39 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { createOpenApiDocument } from "../dist/bootstrap/configure-openapi.js";
-import { readApiConfig } from "../dist/platform/config/api-config.js";
+import { AppConfigService } from "../dist/platform/config/app-config.service.js";
 
 let app;
 afterEach(async () => {
   await app?.close();
   app = undefined;
+  vi.unstubAllEnvs();
 });
 
 async function start(databaseUrl) {
-  app = await createApi(readApiConfig({ APP_ENV: "test", DATABASE_URL: databaseUrl }));
+  vi.stubEnv("APP_ENV", "test");
+  vi.stubEnv("DATABASE_URL", databaseUrl);
+  app = await createApi();
   await app.listen(0, "127.0.0.1");
   return app.getUrl();
 }
 
-test("rejects unsafe configuration without exposing its values", () => {
-  expect(() => readApiConfig({ DATABASE_URL: "invalid-secret" })).toThrow(
-    "Invalid API configuration: DATABASE_URL",
-  );
-  expect(() => readApiConfig({ APP_ENV: "production" })).toThrow("DATABASE_URL is required");
+test("rejects unsafe configuration during Nest startup without exposing its values", async () => {
+  vi.stubEnv("APP_ENV", "test");
+  vi.stubEnv("DATABASE_URL", "invalid-secret");
+  await expect(createApi()).rejects.toThrow(/^Invalid API configuration: DATABASE_URL$/);
+
+  vi.stubEnv("APP_ENV", "production");
+  vi.stubEnv("DATABASE_URL", undefined);
+  await expect(createApi()).rejects.toThrow("DATABASE_URL is required");
+});
+
+test("injects parsed configuration into the static AppModule", async () => {
+  vi.stubEnv("APP_ENV", "test");
+  vi.stubEnv("DATABASE_URL", undefined);
+  vi.stubEnv("API_PORT", "4100");
+  app = await createApi();
+  expect(app.get(AppConfigService).http).toMatchObject({ appEnv: "test", port: 4100 });
 });
 
 test("HTTP liveness, readiness failure, correlation and generated contract", async () => {

@@ -1,10 +1,10 @@
 import { SwaggerModule } from "@nestjs/swagger";
 import { createApi } from "./bootstrap/create-api.js";
 import { createOpenApiDocument } from "./bootstrap/configure-openapi.js";
-import { readApiConfig } from "./platform/config/api-config.js";
+import { AppConfigService } from "./platform/config/app-config.service.js";
 
-const config = readApiConfig(process.env);
-const app = await createApi(config);
+const app = await createApi();
+const config = app.get(AppConfigService).http;
 app.enableShutdownHooks();
 if (config.appEnv === "development" || config.appEnv === "staging") {
   SwaggerModule.setup("docs", app, () => createOpenApiDocument(app), { raw: ["json"] });

@@ -23,6 +23,7 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 | Name | Path | Kind | Runtime | Owner | Consumers | Contract / Suitable use | Do not use for |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Strict TypeScript base | [typescript.json](./packages/config/typescript.json) | Config | Build | Config | API, Web, UI, API Client | Extend this per package and choose the owner-specific module mode there | Runtime environment values |
+| AppConfigService | [app-config.service.ts](./apps/api/src/platform/config/app-config.service.ts) | Config provider | Nest | API | Startup and DatabaseModule | Read typed, validated HTTP settings or database URL | Next.js config or exposing secrets in HTTP responses |
 | OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next health service | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
 | Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
 | Static color tokens | [tokens.css](./packages/ui/src/styles/tokens.css) | Styles | CSS | UI | Thai/English Next root layout | Import shared CSS, then use semantic utility classes | Business status or configuration |

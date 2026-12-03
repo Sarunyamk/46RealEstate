@@ -142,7 +142,7 @@ Domain Entity/Policy       Infrastructure Adapter
 | --- | --- | --- |
 | Zod global validation | `bootstrap/configure-validation.ts` | Nest Standard Schema pipe; reject invalid/unknown fields ตาม contract |
 | OpenAPI/Swagger | `bootstrap/configure-openapi.ts` | OpenAPI artifact canonical; UI Dev/Staging only if confirmed |
-| Environment | `platform/config/` | Zod schema and typed config facade; fail fast |
+| Environment | `platform/config/` | `app-config.module.ts` registers Nest configuration, `api-config.ts` validates it, and `app-config.service.ts` exports typed settings |
 | Prisma lifecycle | `platform/database/` | connection/health only; business query remains module repository |
 | Transaction | `platform/transactions/` | explicit Unit of Work/transaction contract, not generic CRUD |
 | Error mapping | `platform/errors/` | one owned Problem Details mapping path |

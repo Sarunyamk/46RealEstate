@@ -1,3 +1,4 @@
+import { registerAs } from "@nestjs/config";
 import { z } from "zod";
 
 const environment = z.object({
@@ -21,5 +22,5 @@ export function readApiConfig(input: NodeJS.ProcessEnv) {
   return { appEnv, host: values.API_HOST, port: values.API_PORT, databaseUrl: values.DATABASE_URL };
 }
 
-export const API_CONFIG = Symbol("API_CONFIG");
+export const apiConfig = registerAs("api", () => readApiConfig(process.env));
 export type ApiConfig = ReturnType<typeof readApiConfig>;

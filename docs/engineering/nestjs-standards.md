@@ -75,6 +75,8 @@ Reject unknown/unapproved fields. Never accept an arbitrary JSON object as a tru
 
 ## Bootstrap and HTTP Security
 
+- Declare one static `AppModule` in `apps/api/src/app.module.ts`. List application imports and controllers there. `bootstrap/create-api.ts` creates the app and registers HTTP-wide behavior, and `main.ts` starts the server.
+- Register `@nestjs/config` in `platform/config/app-config.module.ts`. The `api-config.ts` namespace validates and normalizes environment values with Zod at startup. Consumers inject `AppConfigService` and read typed settings through its getters. Keep database credentials out of the HTTP settings getter.
 - Bootstrap through small configuration functions owned by `bootstrap/`; validate environment before listening.
 - Apply security headers and an explicit CORS origin allowlist from typed configuration. Never use reflected arbitrary origins with credentials.
 - Register the one Problem Details filter/mapping path and the confirmed Standard Schema validation/serialization path; do not add a global `{ success, data }` response wrapper.

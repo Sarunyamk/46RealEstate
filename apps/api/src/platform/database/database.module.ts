@@ -1,15 +1,14 @@
-import { Inject, Injectable, Module } from "@nestjs/common";
+import { Injectable, Module } from "@nestjs/common";
 import type { OnModuleDestroy } from "@nestjs/common";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../../generated/prisma/client.js";
-import { API_CONFIG } from "../config/api-config.js";
-import type { ApiConfig } from "../config/api-config.js";
+import { AppConfigService } from "../config/app-config.service.js";
 
 @Injectable()
 export class Database implements OnModuleDestroy {
   private readonly client?: PrismaClient;
 
-  constructor(@Inject(API_CONFIG) config: ApiConfig) {
+  constructor(config: AppConfigService) {
     if (config.databaseUrl) {
       this.client = new PrismaClient({
         adapter: new PrismaPg({

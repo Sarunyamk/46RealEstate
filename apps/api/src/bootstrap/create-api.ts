@@ -3,26 +3,13 @@ import { randomUUID } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
   ConsoleLogger,
-  Global,
-  Module,
   StandardSchemaSerializerInterceptor,
   StandardSchemaValidationPipe,
 } from "@nestjs/common";
 import { NestFactory, Reflector } from "@nestjs/core";
-import { API_CONFIG } from "../platform/config/api-config.js";
-import type { ApiConfig } from "../platform/config/api-config.js";
-import { DatabaseModule } from "../platform/database/database.module.js";
+import { AppModule } from "../app.module.js";
 import { ProblemDetailsFilter } from "../platform/errors/problem-details.filter.js";
-import { HealthController } from "../platform/health/health.controller.js";
-
-export async function createApi(config: ApiConfig) {
-  @Global()
-  @Module({ providers: [{ provide: API_CONFIG, useValue: config }], exports: [API_CONFIG] })
-  class ApiConfigModule {}
-
-  @Module({ imports: [ApiConfigModule, DatabaseModule], controllers: [HealthController] })
-  class AppModule {}
-
+export async function createApi() {
   const app = await NestFactory.create(AppModule, {
     logger: new ConsoleLogger({ json: true }),
     abortOnError: false,
