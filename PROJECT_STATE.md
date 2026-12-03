@@ -6,7 +6,7 @@
 
 - Stage: Phase 0 — Repository Foundation
 - Production implementation: อนุมัติเฉพาะ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
-- Active objective: สร้างและตรวจ Repository Foundation ตาม [Implementation Plan](./docs/planning/implementation-plan.md)
+- Active objective: Foundation ผ่านชุดตรวจในเครื่องและจาก clean checkout แล้ว รอหลักฐาน GitHub Actions จาก remote เพื่อปิด Gate
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -20,7 +20,7 @@
 - Project Guide scaffold; รายละเอียดถูกเลื่อนไปช่วงใกล้ Production
 - Engineering Execution Pack ผ่าน final consistency/version review: Implementation Plan, Technology Stack, Repository Structure, Module Boundaries, Code Quality/Reuse, Database Standards และ Quality Gates
 - Progress/Handoff protocol และ Shared Reuse Catalog
-- Technology Stack/Repository Structure ผ่าน final review พร้อมสถานะ Confirmed/Proposed/Deferred; Proposed baseline รอ `PHASE0-Q01`
+- Phase 0 workspace, Nest/Next foundation และ OpenAPI client อยู่บน `feature/phase-0-foundation` ดูวิธีรันใน [README](./README.md)
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 - Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ตรวจผล Phase 0 ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-0--repository-foundation) ก่อนเริ่ม Identity ใน Phase 1
+ตรวจ GitHub Actions บน branch `feature/phase-0-foundation` ก่อนรวมเข้า `main` ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-0--repository-foundation) Repository ในเครื่องยังไม่มี Git remote
 
 ## Resume Reading
 

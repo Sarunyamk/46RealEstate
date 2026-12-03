@@ -35,10 +35,13 @@
 - [x] Record current Tech Stack decisions and explanations — [`technology-stack.md`](./docs/architecture/technology-stack.md); exact patches remain a Phase 0 compatibility task
 - [x] Define production repository/folder structure — [`repository-structure.md`](./docs/engineering/repository-structure.md)
 
-### In Progress
+### Phase 0 Evidence
 
 - [x] Product Owner อนุมัติ `PHASE0-Q01: A` เมื่อ 2026-12-03
-- [-] Workspace และ Nest/Next foundation บน `feature/phase-0-foundation`. Resume ด้วย `pnpm install --frozen-lockfile`, `pnpm contract:generate` และตรวจ health/readiness ตาม README เมื่อ setup เสร็จ
+- [x] Workspace pnpm/Turborepo, Nest health และ Prisma lifecycle, generated OpenAPI client, Next ไทย/อังกฤษและ BFF, UI tokens, lint/boundaries และคู่มือรัน [README](./README.md)
+- [x] ตรวจ lint, format, typecheck, contract freshness, build, HTTP smoke และ npm audit บนเครื่อง ทดสอบ API 3 เคสรวม Prisma readiness ด้วย PostgreSQL 18 แบบแยกฐานข้อมูล
+- [x] Windows clean checkout ผ่าน frozen install, audit, secret scan, lint, format, typecheck, contract freshness, tests, build และ HTTP smoke ตรวจแล้วว่าไฟล์ tracked คงเดิม
+- [!] GitHub Actions workflow พร้อมใช้งาน แต่ local repository ยังไม่มี Git remote จึงยังไม่มีผล hosted CI. Resume ที่ [Foundation workflow](./.github/workflows/foundation.yml) เมื่อ branch ขึ้น remote แล้ว
 
 ## Phase Status
 
@@ -49,7 +52,7 @@
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
-| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Authorized — in progress |
+| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Implementation and local verification complete — hosted CI pending |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
