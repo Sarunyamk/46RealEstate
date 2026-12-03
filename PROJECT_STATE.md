@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ชุด HTTP และ Back Office sign-in หลัง Product Owner รับ `AuthService.login()`, PasswordHasher และ Global PrismaModule แล้ว
+- Active objective: ชุด Back Office sign-in ฝั่ง Next หลัง Product Owner รับชุด HTTP sign-in ฝั่ง Nest แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,12 +33,12 @@
 
 ## Next Decision Gate
 
-ส่งชุด HTTP และ Back Office sign-in ให้ Product Owner ตรวจหลังทดสอบตาม [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
+รอ Product Owner ให้เริ่มชุด Back Office sign-in ฝั่ง Next ใช้จุด Resume ใน [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
 
 ## Phase 1 Review Order
 
 1. **PasswordHasher และ login session ฝั่ง Nest** ตรวจ hash/rehash, การปฏิเสธบัญชีที่ใช้ไม่ได้ และการเก็บเฉพาะ digest ของ session token
-2. **HTTP และ Back Office sign-in** ตรวจ login/logout, HttpOnly cookie, session guard, CSRF และ rate limit ขอบเขตที่ต้องใช้ MFA คงปิดไว้จนทดสอบ MFA ผ่าน
+2. **HTTP และ Back Office sign-in** ส่งตรวจ Nest ก่อนโดยครอบคลุม login/logout, session guard, rate limit และ OpenAPI เมื่อรับโค้ด Nest แล้วจึงทำหน้า Next, BFF, HttpOnly cookie, CSRF และทดสอบครบ flow ขอบเขตที่ต้องใช้ MFA คงปิดไว้จนทดสอบ MFA ผ่าน
 3. **Invitation และ user lifecycle** ตรวจ invite, reset password, ปิด/เปิดบัญชี และเพิกถอน session
 4. **Capabilities, MFA และ Audit Event** ตรวจสิทธิ์ Admin/Superadmin/Agent และหลักฐานของ privileged changes
 5. **ตรวจรับ Phase 1** รันเส้นทางจริงจาก Back Office ถึง Nest/PostgreSQL และส่งคุณตรวจ Gate ก่อน Phase 2

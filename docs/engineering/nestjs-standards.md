@@ -128,7 +128,7 @@ On commit, create Audit and Outbox events. Do not update Typesense or Next cache
 - Opaque revocable session and protected cookie attributes.
 - MFA and invitation/reset tokens are single-use, expiry-limited and safely stored.
 - Capability authorization on every admin endpoint.
-- Rate limits by risk class.
+- Apply rate limits by risk class. The current HTTP login limiter is process-local. Instances do not share its counters.
 - Secrets come from managed environment/secret store, never repository or CMS.
 
 ## Audit

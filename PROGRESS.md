@@ -53,7 +53,8 @@
 - [!] Workspace หลัก resolve Nest และ typecheck ได้แล้วโดยใช้ virtual store นอก workspace บนเครื่องนี้ Turbopack ยังอ่าน dependency จาก path นั้นไม่ได้ ให้ใช้ `pnpm --filter @46/web exec next build --webpack` ชั่วคราวและรัน smoke จาก workspace ได้
 - [x] Product Owner รับชุด PrismaModule/PrismaService และ Health เมื่อ 2026-12-03 ตรวจจาก workspace จริงผ่าน lint, format, typecheck, PostgreSQL 7/7 รวม shutdown, OpenAPI freshness, API build, Webpack build และ HTTP smoke
 - [x] Product Owner รับ [AuthModule → AuthService → AuthRepository](./apps/api/src/modules/auth/auth.module.ts) และ Global PrismaModule เมื่อ 2026-12-03 ตรวจจาก workspace จริงผ่าน [ชุดทดสอบ](./apps/api/test/login.test.mjs) ร่วมกับ PostgreSQL 14/14, lint, format, typecheck, OpenAPI freshness, Nest build, Next Webpack build และ HTTP smoke
-- [ ] ชุดถัดไปคือ HTTP และ Back Office sign-in เริ่มจาก `AuthController` และ Zod schema ใน `auth/` ดูขอบเขตใน [Phase 1 Review Order](./PROJECT_STATE.md#phase-1-review-order)
+- [x] Product Owner รับ HTTP sign-in ฝั่ง Nest เมื่อ 2026-12-03 — [AuthController](./apps/api/src/modules/auth/auth.controller.ts), [OpenAPI](./apps/api/openapi.json) และ [ชุดทดสอบ](./apps/api/test/login.test.mjs) ตรวจจาก workspace จริงหลังแยก Next ออกแล้วผ่าน 17/17 กับ PostgreSQL, lint, format, Nest/API-client typecheck, Nest build และ contract freshness ตัวจำกัด login ใช้หน่วยความจำต่อ Nest process
+- [ ] Back Office sign-in ฝั่ง Next เริ่มเมื่อ Product Owner ให้เดินหน้าชุดถัดไป ร่างเก็บใน Git stash `88a3feb6e16aa025d25da474fc0e1ad54fe99664` (`Back Office Next draft pending Nest review`) เมื่อลงมือให้คืนเฉพาะ stash นี้ แล้วจัดไฟล์ตาม [Next File Placement](./docs/engineering/repository-structure.md#next-file-placement) ก่อนรัน Next/Nest/PostgreSQL smoke และส่งตรวจ
 
 ## Phase Status
 
@@ -65,7 +66,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Nest login service accepted |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Nest HTTP Auth accepted, Back Office next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

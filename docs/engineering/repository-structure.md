@@ -98,6 +98,8 @@ modules/auth/
 
 วางไฟล์ Module, Controller, Service และ Repository ที่รากของ feature เพื่อให้เห็นเส้นทางการทำงานจากชื่อไฟล์เดียวกัน ตัวอย่างงานจัดการบัญชีใช้ `user.module.ts`, `user.controller.ts`, `user.service.ts` และ `user.repository.ts` เพิ่มโฟลเดอร์ย่อย เช่น `domain/` เมื่อมี policy หรือ model ที่ feature ต้องใช้จริง
 
+วางค่าที่ module เป็นเจ้าของใน `<module>.constants.ts` และแยก schema, decorator, guard และ OpenAPI metadata ไปยังไฟล์ตามหน้าที่ใน module นั้น เมื่อหลาย module ใช้สัญญาหรือการแปลงแบบเดียวกัน ให้วางไว้ใต้ `platform/<capability>/` เช่น `platform/openapi/` สำหรับตัวแปลง Zod และ OpenAPI constants ที่ Auth กับ Health ใช้ร่วมกัน
+
 ### Correct Dependency Direction
 
 ```text
@@ -232,6 +234,21 @@ features/properties/
 - API DTO is mapped to View Model when presentation semantics differ
 - No Prisma, Nest Domain import or provider SDK
 - Do not create root `components/shared` containing business components
+
+### Next File Placement
+
+| Code | Location |
+| --- | --- |
+| Pages, layouts, route metadata and route states | `apps/web/src/app/` using the Next file conventions |
+| Browser-facing BFF entry points | `apps/web/src/app/api/**/route.ts` with delegates imported from the owning feature or server folder |
+| Feature UI, hooks, forms and styles specific to a feature | `apps/web/src/features/<feature>/` |
+| Next-only Nest client configuration, session/cookie helpers and shared server capabilities | `apps/web/src/server/<capability>/` |
+| Static labels and locale selection | `apps/web/src/i18n/` |
+| Reusable UI primitives and semantic design tokens | `packages/ui` |
+| HTTP client and cross-app request/response types | `packages/api-client`, generated from Nest OpenAPI |
+| Shared TypeScript build settings | `packages/config` |
+
+`app/` ประกอบหน้าจาก feature และเชื่อม URL เข้ากับตัวจัดการ request ส่วน component ที่ใช้แค่ feature เดียวและ helper ที่ขึ้นกับ Next อยู่ในแอปเจ้าของตามตาราง ตรวจ [SHARED.md](../../SHARED.md) ก่อนเพิ่ม API ใช้ร่วมกัน
 
 ## 5. UI Package and shadcn Ownership
 

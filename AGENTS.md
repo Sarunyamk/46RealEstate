@@ -45,6 +45,9 @@ When choices conflict, prefer security and correctness first, then maintainabili
 ## Change discipline
 
 - Follow the [review and close workflow](./docs/engineering/documentation-governance.md#when-finishing-a-bounded-task). Test each reviewable work package, send the findings to the Product Owner and wait for acceptance before closing its documentation and committing. Get explicit acceptance at every Phase gate before starting the next Phase.
+- For a feature spanning Nest and Next, finish and verify the Nest package and generated HTTP contract first. Wait for Product Owner acceptance before implementing Next for that feature.
+- Ask the Product Owner to resolve material scope, architecture or behavior choices that existing decisions do not settle. Identify each question, give an explicit recommendation and record the answer in the owning Markdown file. Resume from the recorded decision.
+- Keep Next `app/` focused on routing, layouts and thin Route Handlers. Follow the [repository placement rules](./docs/engineering/repository-structure.md#next-file-placement) for UI, helpers and shared packages.
 - If a requirement and an ADR conflict, stop and surface it.
 - When an architectural decision changes, write a replacement ADR and remove the obsolete ADR according to `domain-modeling` rules.
 - Update the canonical document, then update pointers; do not copy an entire rule into several places.

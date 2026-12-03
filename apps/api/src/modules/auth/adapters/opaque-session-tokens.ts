@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { SESSION_TOKEN_BYTES, SESSION_TOKEN_PATTERN } from "../auth.constants.js";
 import type { SessionTokens } from "../interfaces/session-tokens.interface.js";
 
 function digestToken(token: string) {
@@ -7,14 +8,13 @@ function digestToken(token: string) {
 
 export class OpaqueSessionTokens implements SessionTokens {
   issue() {
-    const token = randomBytes(32).toString("base64url");
+    const token = randomBytes(SESSION_TOKEN_BYTES).toString("base64url");
     return { token, digest: digestToken(token) };
   }
 
   digest(token: string) {
     if (
-      token.length !== 43 ||
-      !/^[A-Za-z0-9_-]+$/.test(token) ||
+      !SESSION_TOKEN_PATTERN.test(token) ||
       Buffer.from(token, "base64url").toString("base64url") !== token
     ) {
       return undefined;

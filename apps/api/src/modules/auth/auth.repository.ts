@@ -60,4 +60,18 @@ export class AuthRepository implements AuthRepositoryPort {
       { isolationLevel: "ReadCommitted" },
     );
   }
+
+  findSession(tokenDigest: Uint8Array<ArrayBuffer>, now: Date) {
+    return this.prisma.client.session.findUnique({
+      where: { tokenDigest, revokedAt: null, expiresAt: { gt: now }, user: { status: "ACTIVE" } },
+      select: { expiresAt: true },
+    });
+  }
+
+  async revokeSession(tokenDigest: Uint8Array<ArrayBuffer>, now: Date) {
+    await this.prisma.client.session.updateMany({
+      where: { tokenDigest, revokedAt: null },
+      data: { revokedAt: now },
+    });
+  }
 }

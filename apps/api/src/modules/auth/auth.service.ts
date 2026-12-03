@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { SESSION_LIFETIME_MS } from "./auth.constants.js";
 import {
   AUTH_REPOSITORY,
   type AuthRepositoryPort,
@@ -6,7 +7,9 @@ import {
 import { PASSWORD_HASHER, type PasswordHasher } from "./interfaces/password-hasher.interface.js";
 import { SESSION_TOKENS, type SessionTokens } from "./interfaces/session-tokens.interface.js";
 
-const sessionLifetimeMs = 8 * 60 * 60 * 1000;
+export function normalizeLoginEmail(email: string) {
+  return email.trim().toLowerCase();
+}
 
 interface LoginInput {
   email: string;
@@ -27,7 +30,7 @@ export class AuthService {
   ) {}
 
   async login({ email, password, previousToken }: LoginInput): Promise<LoginResult> {
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = normalizeLoginEmail(email);
     if (
       !normalizedEmail ||
       normalizedEmail.length > 254 ||
@@ -47,7 +50,7 @@ export class AuthService {
       : undefined;
     const { token, digest } = this.tokens.issue();
     const createdAt = new Date();
-    const expiresAt = new Date(createdAt.getTime() + sessionLifetimeMs);
+    const expiresAt = new Date(createdAt.getTime() + SESSION_LIFETIME_MS);
     const saved = await this.repository.createSession({
       userId: account.id,
       expectedPasswordHash: storedHash,
@@ -58,5 +61,15 @@ export class AuthService {
       expiresAt,
     });
     return saved ? { authenticated: true, token, expiresAt } : { authenticated: false };
+  }
+
+  async getSession(token: string) {
+    const digest = this.tokens.digest(token);
+    return digest ? this.repository.findSession(digest, new Date()) : null;
+  }
+
+  async logout(token: string) {
+    const digest = this.tokens.digest(token);
+    if (digest) await this.repository.revokeSession(digest, new Date());
   }
 }

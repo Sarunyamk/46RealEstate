@@ -60,11 +60,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
     let prisma;
     let auth;
     let roleId;
+    let authUrl;
 
     beforeAll(async () => {
       vi.stubEnv("APP_ENV", "test");
       vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
       app = await createApi();
+      await app.listen(0, "127.0.0.1");
+      authUrl = (await app.getUrl()) + "/api/v1/admin/auth";
       prisma = app.get(PrismaService).client;
       auth = app.get(AuthService);
       roleId = (await prisma.role.create({ data: { key: randomUUID() } })).id;
@@ -91,6 +94,73 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
       const tokenDigest = createHash("sha256").update(token, "ascii").digest();
       return prisma.session.findUniqueOrThrow({ where: { tokenDigest } });
     }
+
+    function requestLogin(body) {
+      return fetch(authUrl + "/login", {
+        method: "POST",
+        headers: { "content-type": "application/json; charset=utf-8" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    test("keeps login public and validates its JSON body before creating a session", async () => {
+      const user = await createUser("ACTIVE", await hasher.hash(password));
+      const unsupported = await fetch(authUrl + "/login", {
+        method: "POST",
+        body: new URLSearchParams({ email: user.email, password }),
+      });
+      expect(unsupported.status).toBe(415);
+      expect((await requestLogin({ email: user.email, password, extra: true })).status).toBe(400);
+
+      const result = await requestLogin({ email: user.email, password });
+      expect(result.status).toBe(200);
+      expect(result.headers.get("cache-control")).toBe("no-store");
+      const login = await result.json();
+      expect(Object.keys(login).sort()).toEqual(["expiresAt", "token"]);
+      expect((await fetch(authUrl + "/session")).status).toBe(401);
+      expect((await fetch(authUrl + "/logout", { method: "POST" })).status).toBe(401);
+
+      const headers = { authorization: `Bearer ${login.token}` };
+      const session = await fetch(authUrl + "/session", { headers });
+      expect(session.status).toBe(200);
+      expect(await session.json()).toEqual({ expiresAt: login.expiresAt });
+      expect((await fetch(authUrl + "/logout", { method: "POST", headers })).status).toBe(204);
+      expect((await fetch(authUrl + "/session", { headers })).status).toBe(401);
+    });
+
+    test("session guard rejects expired sessions and inactive users", async () => {
+      const hash = await hasher.hash(password);
+      const expired = await createUser("ACTIVE", hash);
+      const inactive = await createUser("ACTIVE", hash);
+      const expiredLogin = await auth.login({ email: expired.email, password });
+      const inactiveLogin = await auth.login({ email: inactive.email, password });
+      const session = await sessionFor(expiredLogin.token);
+      await prisma.session.update({
+        where: { id: session.id },
+        data: { createdAt: new Date("2020-01-01"), expiresAt: new Date("2020-01-02") },
+      });
+      await prisma.internalUser.update({
+        where: { id: inactive.id },
+        data: { status: "DISABLED" },
+      });
+      for (const { token } of [expiredLogin, inactiveLogin]) {
+        const response = await fetch(authUrl + "/session", {
+          headers: { authorization: `Bearer ${token}` },
+        });
+        expect(response.status).toBe(401);
+      }
+    });
+
+    test("throttles the same email independently of case before doing more password work", async () => {
+      const email = `${randomUUID()}@example.test`;
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const response = await requestLogin({ email, password });
+        expect(response.status).toBe(401);
+      }
+      const limited = await requestLogin({ email: email.toUpperCase(), password });
+      expect(limited.status).toBe(429);
+      expect(await limited.json()).toMatchObject({ code: "RATE_LIMITED" });
+    });
 
     test("stores a digest and expiry, leaves MFA pending, and rehashes at successful login", async () => {
       const oldHash = await makeLegacyHash();
