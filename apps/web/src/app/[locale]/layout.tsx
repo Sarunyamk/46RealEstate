@@ -2,8 +2,8 @@ import "@46/ui/styles.css";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { isLocale } from "../../i18n/locales";
-import { siteName } from "../../site";
+import { isLocale } from "@/i18n/locales";
+import { siteName } from "@/site";
 
 export const metadata: Metadata = {
   title: siteName,

@@ -89,6 +89,11 @@ try {
   const test = runPnpm(["test"], { ...process.env, TEST_DATABASE_URL: testUrl });
   if (test.error) throw test.error;
   if (test.status !== 0) throw new Error("Database tests failed");
+  if (process.env.TEST_BACK_OFFICE_SMOKE === "1") {
+    const smoke = runPnpm(["test:smoke"], { ...process.env, TEST_DATABASE_URL: testUrl });
+    if (smoke.error) throw smoke.error;
+    if (smoke.status !== 0) throw new Error("Back Office smoke failed");
+  }
 } finally {
   if (postgres?.pid && postgres.exitCode === null) {
     run(executable("pg_ctl"), ["-D", data, "-w", "-m", "fast", "stop"]);

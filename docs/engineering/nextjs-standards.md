@@ -96,6 +96,8 @@ Official metadata reference: https://nextjs.org/docs/app/getting-started/metadat
 - Search/filter state is URL-owned.
 - Favorite/Compare state is browser-local and versioned defensively.
 - Use progressive enhancement for forms/navigation where practical.
+- Use React Hook Form with `zodResolver` and the shadcn Field/Input components from `packages/ui` for feature forms. Keep the form schema with its feature and link field errors to inputs. Nest validates the HTTP request against its own contract.
+- Use React `useTransition` for the pending state of async Back Office form actions and prevent repeated submissions while pending.
 - Loading, empty, error, unauthorized and stale-data states are explicit.
 - Mutations show server-confirmed state; optimistic UI is allowed only with rollback/error design.
 - Do not use an Effect for server data fetching, derived render state or event logic. Use an Effect only to synchronize with an external browser system; add memoization only when measurement or referential stability requires it.

@@ -26,8 +26,11 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 | AppConfigService | [app-config.service.ts](./apps/api/src/platform/config/app-config.service.ts) | Config provider | Nest | API | Startup and PrismaService | Read typed, validated HTTP settings or database URL | Next.js config or exposing secrets in HTTP responses |
 | PrismaModule | [prisma.module.ts](./apps/api/src/platform/database/prisma.module.ts) | Database provider | Nest | API | HealthRepository, AuthRepository | Register once in AppModule and inject PrismaService in persistence adapters | Controllers, application/domain logic or Next.js |
 | OpenAPI schema conversion | [openapi-schema.ts](./apps/api/src/platform/openapi/openapi-schema.ts) | Schema conversion and response metadata | Nest | API | Auth and Health contracts | Convert Zod input/output and reuse Problem Details content in Swagger | Runtime validation or Next.js forms |
-| OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next health service | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
-| Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
+| OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next Health and Auth API adapters | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
+| Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check, sign-in and sign-out | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
+| Input | [input.tsx](./packages/ui/src/components/input.tsx) | Component | Client | UI | Back Office email and password inputs | Import from `@46/ui/input` for Base UI input with semantic tokens | Feature validation rules |
+| Field and label | [Field](./packages/ui/src/components/field.tsx), [FieldLabel](./packages/ui/src/components/field-label.tsx), [Label](./packages/ui/src/components/label.tsx) | Components | UI | UI | Back Office sign-in form | Import from `@46/ui/field`, `@46/ui/field-label` and `@46/ui/label`. Pair `htmlFor` with the input ID | Form registration and submission |
+| FieldError | [field-error.tsx](./packages/ui/src/components/field-error.tsx) | Component | Client | UI | Back Office sign-in and sign-out | Import from `@46/ui/field-error` to render accessible form errors | Status-code mapping |
 | Static color tokens | [tokens.css](./packages/ui/src/styles/tokens.css) | Styles | CSS | UI | Thai/English Next root layout | Import shared CSS, then use semantic utility classes | Business status or configuration |
 | Locale configuration and message loader | [locales.ts](./apps/web/src/i18n/locales.ts), [get-messages.ts](./apps/web/src/i18n/get-messages.ts) | Web platform | Server | Web | Default redirect, localized layout, Home | Validate supported routes and load the static UI catalog for one locale | Back Office content, API fields |
 
@@ -35,8 +38,8 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 
 รายการนี้เป็น planning checklist ไม่ใช่ Code ที่มีแล้ว:
 
-- Button, Input, Textarea, Select, Checkbox, Radio Group, Switch
-- Field, Label, Description, Error Message
+- Textarea, Select, Checkbox, Radio Group, Switch
+- FieldDescription
 - Dialog, Alert Dialog, Drawer/Sheet, Popover, Tooltip
 - Tabs, Accordion, Dropdown Menu, Command/Combobox
 - Card, Badge, Skeleton, Separator

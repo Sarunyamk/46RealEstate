@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ชุด Back Office sign-in ฝั่ง Next หลัง Product Owner รับชุด HTTP sign-in ฝั่ง Nest แล้ว
+- Active objective: เตรียมชุด Invitation และ User lifecycle ฝั่ง Nest หลัง Product Owner รับ Back Office sign-in แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-รอ Product Owner ให้เริ่มชุด Back Office sign-in ฝั่ง Next ใช้จุด Resume ใน [Progress](./PROGRESS.md#phase-1-review) ดูขอบเขตทั้ง Phase ใน [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
+จุด Resume ของชุด Invitation และ User lifecycle อยู่ใน [Progress](./PROGRESS.md#phase-1-review) ส่ง Nest ให้ Product Owner ตรวจรับก่อนเริ่ม Next ของชุดนั้น
 
 ## Phase 1 Review Order
 

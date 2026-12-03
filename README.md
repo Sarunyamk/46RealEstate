@@ -1,6 +1,6 @@
 # 46 Real Estate
 
-Phase 0 workspace for NestJS, Next.js and shared packages. Start with [AGENTS.md](./AGENTS.md) for engineering rules and [PROGRESS.md](./PROGRESS.md) for verification evidence. The HTML prototype remains in [prototype/](./prototype/README.md).
+NestJS, Next.js and shared packages for 46 Real Estate. Start with [AGENTS.md](./AGENTS.md) for engineering rules and [PROGRESS.md](./PROGRESS.md) for verification evidence. The HTML prototype remains in [prototype/](./prototype/README.md).
 
 ## Local development
 
@@ -31,6 +31,23 @@ pnpm test:db
 ```
 
 On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner applies migrations twice, checks schema drift and runs database integration tests. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated test database that already has the migrations applied. The ordinary test command skips PostgreSQL cases when that variable is absent.
+
+## Back Office sign-in
+
+Open `http://localhost:3000/th/back-office/sign-in` or `http://localhost:3000/en/back-office/sign-in`. Interactive login requires an active Internal User in the migrated development database. The smoke runner below creates its own user and database for the duration of the test.
+
+Copy `apps/web/.env.example` to `apps/web/.env.local` when changing `NEST_API_URL` from its loopback default. For a non-loopback web host, set `WEB_ORIGIN` to the exact HTTPS origin without a trailing slash.
+
+To test the built Next app, Nest API and PostgreSQL together on Windows PowerShell:
+
+```powershell
+pnpm --filter @46/web exec next build --webpack
+$env:PG_BIN = 'C:/Program Files/PostgreSQL/18/bin'
+$env:TEST_BACK_OFFICE_SMOKE = '1'
+pnpm test:db
+```
+
+The smoke test uses loopback ports 3300 and 4400 and covers localized sign-in, login, cookie protections, session rotation and logout.
 
 ## Verification
 

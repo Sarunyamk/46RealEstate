@@ -250,6 +250,8 @@ features/properties/
 
 `app/` ประกอบหน้าจาก feature และเชื่อม URL เข้ากับตัวจัดการ request ส่วน component ที่ใช้แค่ feature เดียวและ helper ที่ขึ้นกับ Next อยู่ในแอปเจ้าของตามตาราง ตรวจ [SHARED.md](../../SHARED.md) ก่อนเพิ่ม API ใช้ร่วมกัน
 
+ใน `apps/web` ให้ `@/` อ้างถึง `src/` และใช้สำหรับ import ข้ามโฟลเดอร์ ส่วนไฟล์ในโฟลเดอร์เดียวกันใช้ `./` ได้ ใช้ package exports ตามที่แต่ละ package เปิดให้ใช้ จัด React function component หนึ่งตัวต่อไฟล์ รวมถึง component ที่ใช้ภายใน feature เดียว
+
 ## 5. UI Package and shadcn Ownership
 
 ```text
@@ -271,6 +273,7 @@ packages/ui/
 - Initialize shadcn with CSS variables enabled
 - Use Base UI variant if `TECH-Q01` is confirmed
 - Component source exists once in `packages/ui`
+- Run the shadcn CLI from the shared package, for example `pnpm dlx shadcn@latest add input --cwd packages/ui` from the repo root. Use the installed Base Nova registry source. Use `--dry-run` before replacing an installed component. Split grouped exports into one component per file and apply feature-specific sizing through component props.
 - Feature imports package exports; do not duplicate generated shadcn file in App
 - `packages/ui` cannot import `apps/*`, API DTO, Prisma or business feature
 - Feature-specific component remains in App feature even if built from shared primitives

@@ -1,4 +1,4 @@
-import { getApiLiveness } from "../../../../server/api/health";
+import { getApiLiveness } from "@/server/api/health";
 
 export async function GET() {
   const alive = await getApiLiveness();

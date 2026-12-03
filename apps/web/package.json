@@ -11,9 +11,11 @@
   "dependencies": {
     "@46/api-client": "workspace:*",
     "@46/ui": "workspace:*",
+    "@hookform/resolvers": "7.0.10",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
     "server-only": "0.0.1",
     "zod": "4.6.7"
   },
