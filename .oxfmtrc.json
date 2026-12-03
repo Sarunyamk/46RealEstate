@@ -1,1 +1,1 @@
-{ "ignorePatterns": ["**/generated/**", "**/openapi.json", "**/next-env.d.ts"] }
+{ "endOfLine": "lf", "ignorePatterns": ["**/generated/**", "**/openapi.json", "**/next-env.d.ts"] }

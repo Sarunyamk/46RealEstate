@@ -1,0 +1,10 @@
+/apps/** text eol=lf
+/packages/** text eol=lf
+/scripts/** text eol=lf
+/.github/workflows/** text eol=lf
+/package.json text eol=lf
+/pnpm-lock.yaml text eol=lf
+/pnpm-workspace.yaml text eol=lf
+/turbo.json text eol=lf
+/.oxfmtrc.json text eol=lf
+/.node-version text eol=lf
