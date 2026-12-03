@@ -16,6 +16,13 @@
 
 ## Deployment Decisions
 
+ตัวเลือกสำหรับประเมินช่วง Staging คือ Vercel (Next) + Render Node Web Service (Nest) + Supabase PostgreSQL จาก Git repository เดียวกัน
+
+- Vercel ใช้ Root Directory `apps/web` และเปิด Include source files outside Root Directory เพื่อ build ด้วย workspace packages ตั้ง `NEST_API_URL` ฝั่ง server ให้ชี้ไปที่ Render [Vercel Monorepos](https://vercel.com/docs/monorepos/monorepo-faq)
+- Render ใช้ repository root เพื่ออ่าน lockfile และ shared config โดย build ด้วย `pnpm install --frozen-lockfile && pnpm --filter @46/api build` และ start ด้วย `pnpm --filter @46/api start` ตั้ง `API_HOST=0.0.0.0` และให้ `API_PORT` ตรงกับพอร์ตของ service [Render Monorepos](https://render.com/docs/monorepo-support) · [Render Web Services](https://render.com/docs/web-services)
+- ใส่ `DATABASE_URL` เฉพาะฝั่ง Nest ใช้ Supabase Session pooler พอร์ต 5432 หาก Render เชื่อมผ่าน IPv4 และทดสอบสิทธิ์ของแอปกับแผนรัน migrations ใน Staging [Supabase Prisma Guide](https://supabase.com/docs/guides/database/prisma)
+- ก่อนเลือกแพ็กเกจจริง ให้ตรวจข้อจำกัด Vercel Hobby สำหรับการใช้งานส่วนตัวที่ไม่ใช่เชิงพาณิชย์, cold start ของ Render Free, การพัก Supabase Free และ hosting สำหรับ Worker เมื่อถึง Phase 3 [Vercel Hobby](https://vercel.com/docs/plans/hobby) · [Render Free](https://render.com/docs/free) · [Supabase pricing](https://supabase.com/pricing)
+
 - [ ] Domain และ DNS owner
 - [ ] Hosting/Cloud provider; ห้ามเลือกบริการมีค่าใช้จ่ายโดยไม่ได้รับอนุมัติ
 - [ ] PostgreSQL, Typesense, Queue/Session Store และ Object Storage provider

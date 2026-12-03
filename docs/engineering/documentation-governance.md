@@ -108,6 +108,8 @@ Feature หนึ่งรายการถือว่า Documentation Comple
 
 ## 7. Documentation Review Cadence
 
+- Commit แยกตามหัวข้องานที่ตรวจสอบได้ แต่ละ Phase มีหลาย commits ได้ เก็บ code, tests และเอกสารที่ทำให้ checkpoint นั้นเป็นจริงไว้ด้วยกัน
+
 - ทุก bounded task: Progress/Resume accuracy
 - ทุก Feature completion: Feature/traceability/API/shared evidence
 - ทุก Phase gate: Full checkpoint ตาม Phase Completion Checklist
