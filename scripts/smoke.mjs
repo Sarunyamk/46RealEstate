@@ -37,10 +37,17 @@ try {
     ["node_modules/next/dist/bin/next", "start", "-p", "3300", "-H", "127.0.0.1"],
     { NEST_API_URL: api },
   );
-  assert.match(await (await available(web + "/th")).text(), /<html lang="th">.*เชื่อมต่อสำเร็จ/s);
+  const thai = await (await available(web + "/th")).text();
+  assert.match(thai, /<html lang="th">.*เชื่อมต่อสำเร็จ/s);
+  assert.match(thai, /aria-label="เลือกภาษา".*hrefLang="en".*>English<\/a>/is);
   const english = await (await available(web + "/en")).text();
   assert.match(english, /<html lang="en">.*Connection available/s);
+  assert.match(english, /aria-label="Choose a language".*hrefLang="th".*>ภาษาไทย<\/a>/is);
   assert.match(english, /noindex, nofollow/);
+  const redirect = await fetch(web, { redirect: "manual" });
+  assert.equal(redirect.status, 307);
+  assert.equal(redirect.headers.get("location"), "/th");
+  assert.equal((await fetch(web + "/fr")).status, 404);
   assert.deepEqual(await (await available(web + "/api/health/live")).json(), { status: "ok" });
   assert.equal((await fetch(api + "/docs")).status, 404);
   console.log("Foundation smoke passed");

@@ -4,9 +4,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { isLocale } from "../../i18n/locales";
+import { siteName } from "../../site";
 
 export const metadata: Metadata = {
-  title: "46 Real Estate",
+  title: siteName,
   robots: { index: false, follow: false },
 };
 

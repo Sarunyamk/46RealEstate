@@ -31,6 +31,13 @@ app/
 - Language switch maps to the same entity/context, not always Home.
 - Admin routes are excluded from public navigation/indexing and use private cache policy.
 
+## Localization
+
+- `apps/web/src/i18n/locales.ts` owns supported locales, native language names and the default route locale.
+- Store static UI copy in `apps/web/src/i18n/messages/<locale>.ts` grouped by the UI area or feature that owns it. The current groups are `header` and `home`. Split a group into its own file per language once it becomes large enough to maintain independently.
+- Add keys to the Thai catalog and match them in English in the same change. Type checking detects missing or mismatched keys. Use server-side `getMessages(locale)` and pass the relevant copy as props to Client Components.
+- Localized content edited in Back Office, such as Listing descriptions and articles, comes from the API. Format runtime values such as prices and dates using the active locale.
+
 ## Rendering Matrix
 
 | Page | Rendering/cache intent |

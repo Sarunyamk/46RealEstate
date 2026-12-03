@@ -26,6 +26,7 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 | OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next health service | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
 | Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
 | Theme Provider and tokens | [theme-provider.tsx](./packages/ui/src/providers/theme-provider.tsx), [tokens.css](./packages/ui/src/styles/tokens.css) | Theme | Server + CSS | UI | Thai/English Next root layout | Import provider and shared CSS, then use semantic utility classes | Business status or configuration |
+| Locale configuration and message loader | [locales.ts](./apps/web/src/i18n/locales.ts), [get-messages.ts](./apps/web/src/i18n/get-messages.ts) | Web platform | Server | Web | Default redirect, localized layout, Home | Validate supported routes and load the static UI catalog for one locale | Back Office content, API fields |
 
 ## Candidate UI Catalog — Add Only When Installed
 
