@@ -6,7 +6,7 @@
 
 - Stage: Phase 0 — Repository Foundation
 - Production implementation: อนุมัติเฉพาะ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
-- Active objective: Foundation ผ่านชุดตรวจในเครื่องและจาก clean checkout แล้ว รอหลักฐาน GitHub Actions จาก remote เพื่อปิด Gate
+- Active objective: Product Owner รับ Phase 0 ส่วนที่ตรวจในเครื่องแล้วเมื่อ 2026-12-03 รอผล GitHub Actions เพื่อปิด Gate
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
