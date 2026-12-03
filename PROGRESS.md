@@ -12,7 +12,7 @@
 
 ## Current Workstream
 
-**Phase 0 — Repository Foundation**
+**Phase 0 complete — awaiting Phase 1 approval**
 
 ### Completed
 
@@ -43,7 +43,8 @@
 - [x] Windows clean checkout ผ่าน frozen install, audit, secret scan, lint, format, typecheck, contract freshness, tests, build และ HTTP smoke ตรวจแล้วว่าไฟล์ tracked คงเดิม
 - [x] จัดข้อความ UI แยกไฟล์ไทย/อังกฤษและแยกหมวด `header` / `home` ถอดระบบธีมตาม `TECH-Q02` ที่อัปเดต ตรวจ lint, format, typecheck, build และ smoke ของเส้นทางภาษาแล้ว
 - [x] Product Owner รับ Phase 0 ส่วนที่ตรวจในเครื่องเมื่อ 2026-12-03 ชุดตรวจบนโค้ดล่าสุดผ่าน frozen install, audit, secret scan, lint, format, typecheck, OpenAPI freshness, PostgreSQL integration (3 tests), build และ HTTP smoke
-- [!] GitHub Actions workflow พร้อมใช้งาน แต่ local repository ยังไม่มี Git remote จึงยังไม่มีผล hosted CI. Resume ที่ [Foundation workflow](./.github/workflows/foundation.yml) เมื่อ branch ขึ้น remote แล้ว
+- [x] GitHub Actions ผ่านทุกขั้นบน commit `a80c67a` ของ branch `feature/phase-0-foundation` [Foundation run 47030091418](https://github.com/Sarunyamk/46RealEstate/actions/runs/47030091418)
+- [?] รอ Product Owner อนุมัติเริ่ม Phase 1 ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
 
 ## Phase Status
 
@@ -54,8 +55,8 @@
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
-| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Local verification accepted by Product Owner — hosted CI pending |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
+| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — awaiting owner authorization |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

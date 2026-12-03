@@ -89,7 +89,7 @@ Requirement + Acceptance Criteria
 
 ### Phase 0 — Repository Foundation
 
-สถานะ: Product Owner รับผลตรวจในเครื่องเมื่อ 2026-12-03 ส่วน Exit Gate ของ hosted CI ยังรอ Git remote ดูหลักฐานใน [PROGRESS.md](../../PROGRESS.md)
+ปิด Phase เมื่อ 2026-12-03 หลัง Product Owner รับผลตรวจในเครื่องและ GitHub Actions ผ่าน ดูหลักฐานใน [PROGRESS.md](../../PROGRESS.md)
 
 Objective: สร้างฐาน monorepo ที่ build/test/run ซ้ำได้โดยยังไม่มี Business Feature
 

@@ -4,9 +4,9 @@
 
 ## Current Gate
 
-- Stage: Phase 0 — Repository Foundation
-- Production implementation: อนุมัติเฉพาะ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
-- Active objective: Product Owner รับ Phase 0 ส่วนที่ตรวจในเครื่องแล้วเมื่อ 2026-12-03 รอผล GitHub Actions เพื่อปิด Gate
+- Stage: Phase 0 — Repository Foundation complete
+- Production implementation: มีการอนุมัติ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
+- Active objective: รออนุมัติขอบเขต Phase 1 หลัง Product Owner รับผลตรวจในเครื่องและ GitHub Actions ผ่าน
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ตรวจ GitHub Actions บน branch `feature/phase-0-foundation` ก่อนรวมเข้า `main` ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-0--repository-foundation) Repository ในเครื่องยังไม่มี Git remote
+ขออนุมัติเริ่ม [Phase 1 — Identity, Access and Audit](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation)
 
 ## Resume Reading
 
