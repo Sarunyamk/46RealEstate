@@ -73,3 +73,13 @@ When choices conflict, prefer security and correctness first, then maintainabili
 - Prototype behavior demonstrates requirements but does not redefine them.
 - `guide/` is the Project Guide prototype for decisions, required inputs, operating instructions and launch readiness. It is not a production control panel and its browser-local state is not authoritative.
 - Git branches represent release/work states. Do not use a documentation branch as the only home of operational knowledge; keep the Project Guide versioned with the system it explains.
+
+## Agent skills
+
+### Issue tracker
+
+Track skill-managed tickets in GitHub Issues for `Sarunyamk/46RealEstate`. See [Issue tracker](./docs/agents/issue-tracker.md).
+
+### Domain docs
+
+Use a single context with the root glossary and shared ADR directory. See [Domain docs](./docs/agents/domain.md).

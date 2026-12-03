@@ -89,6 +89,13 @@
 | [`testing-strategy.md`](./engineering/testing-strategy.md) | Test layers, critical journeys, security/SEO/performance evidence | Test policy/budget/release evidence เปลี่ยน |
 | [`documentation-governance.md`](./engineering/documentation-governance.md) | Trigger → เอกสารที่ต้องอัปเดต และ Feature/Phase close checklist | Documentation workflow/ownership เปลี่ยน |
 
+## Agent skill configuration
+
+| Document | Owns | Read when |
+| --- | --- | --- |
+| [Issue tracker](./agents/issue-tracker.md) | GitHub Issues and Wayfinder ticket conventions | A skill reads or publishes tickets |
+| [Domain docs](./agents/domain.md) | Domain documentation layout and reading rules | A skill explores or records domain concepts |
+
 ## Specialist and Delivery Documents
 
 | File | Owns / ใช้ทำอะไร | Update trigger |
