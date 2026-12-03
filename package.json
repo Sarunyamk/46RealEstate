@@ -1,0 +1,26 @@
+{
+  "name": "46-real-estate",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": { "node": "24.21.0" },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:db": "node scripts/test-postgres.mjs",
+    "test:smoke": "node scripts/smoke.mjs",
+    "lint": "oxlint apps packages scripts --ignore-pattern '**/generated/**' && node scripts/check-boundaries.mjs",
+    "format:check": "oxfmt --check apps packages scripts",
+    "contract:generate": "pnpm --filter @46/api export:openapi && pnpm --filter @46/api-client generate",
+    "contract:check": "node scripts/check-contract.mjs",
+    "secrets:check": "node scripts/check-secrets.mjs"
+  },
+  "devDependencies": {
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}

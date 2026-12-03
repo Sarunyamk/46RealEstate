@@ -1,3 +1,14 @@
 # Local visual QA artifacts
 prototype/qa-*.png
 guide/qa-*.png
+
+node_modules/
+.turbo/
+.next/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+apps/api/src/generated/
+apps/web/next-env.d.ts

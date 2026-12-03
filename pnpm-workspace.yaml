@@ -1,0 +1,25 @@
+packages:
+  - apps/*
+  - packages/*
+strictPeerDependencies: true
+saveExact: true
+overrides:
+  '@hey-api/shared>cross-spawn': 7.1.0
+  '@hey-api/json-schema-ref-parser>js-yaml': 4.3.2
+  '@prisma/config>effect': 3.22.1
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  '@scarf/scarf': false
+  sharp: true
+minimumReleaseAgeExclude:
+  - '@next/env@16.5.0'
+  - '@next/swc-darwin-arm64@16.5.0'
+  - '@next/swc-darwin-x64@16.5.0'
+  - '@next/swc-linux-arm64-gnu@16.5.0'
+  - '@next/swc-linux-arm64-musl@16.5.0'
+  - '@next/swc-linux-x64-gnu@16.5.0'
+  - '@next/swc-linux-x64-musl@16.5.0'
+  - '@next/swc-win32-arm64-msvc@16.5.0'
+  - '@next/swc-win32-x64-msvc@16.5.0'
+  - next@16.5.0

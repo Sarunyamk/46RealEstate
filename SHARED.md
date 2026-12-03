@@ -4,15 +4,15 @@ Catalog นี้บอก Public Reuse Contract ที่ Agent ต้องต
 
 ## Current State
 
-ยังไม่มี Production source code ที่อนุญาตให้ reuse ข้าม App/Feature ได้ `prototype/` และ `guide/` เป็น artifacts สำหรับทบทวน ไม่ใช่ Production component source
+Phase 0 มี reusable platform contracts ตามตารางด้านล่าง ส่วน `prototype/` และ `guide/` ใช้สำหรับทบทวน
 
 ## Planned Shared Packages
 
 | Package | Status | Owns | Must not contain |
 | --- | --- | --- | --- |
-| `packages/ui` | Phase 0 pending | shadcn/ui source, Base UI adapters, Theme Provider, Semantic Tokens, accessible UI primitives | Listing/Property/Inquiry business rules, API DTOs |
-| `packages/api-client` | Phase 0 pending | Generated TypeScript client/types from Nest OpenAPI | Hand-written request/response types, business rules |
-| `packages/config` | Phase 0 pending | TypeScript/lint/test/build configurations with real consumers | Runtime secrets, business configuration |
+| `packages/ui` | Active | shadcn/ui Base UI, Theme Provider, Semantic Tokens | Listing/Property/Inquiry business rules, API DTOs |
+| `packages/api-client` | Active | Generated TypeScript client/types from Nest OpenAPI | Hand-written request/response types, business rules |
+| `packages/config` | Active | Shared strict TypeScript baseline | Runtime secrets, business configuration |
 | `packages/event-contracts` | Create later when API producer + Worker consumer exist | Versioned integration-event schemas only | Domain entities, repositories, provider clients |
 | `packages/testkit` | Create only after two real consumers | Stable builders/contract suites | Giant mutable fixture, production helpers |
 
@@ -22,7 +22,10 @@ Catalog นี้บอก Public Reuse Contract ที่ Agent ต้องต
 
 | Name | Path | Kind | Runtime | Owner | Consumers | Contract / Suitable use | Do not use for |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| _None yet_ | — | — | — | — | — | Production implementation not authorized | — |
+| Strict TypeScript base | [typescript.json](./packages/config/typescript.json) | Config | Build | Config | API, Web, UI, API Client | Extend this per package and choose the owner-specific module mode there | Runtime environment values |
+| OpenAPI client | [generated index](./packages/api-client/src/generated/index.ts) | Contract | Next server | Nest API | Next health service | Import from `@46/api-client` and regenerate with `pnpm contract:generate` | Business validation and client-side requests to Nest |
+| Button | [button.tsx](./packages/ui/src/components/button.tsx) | Component | Client | UI | Foundation connection check | Import from `@46/ui/button` for an accessible button with semantic styling | Navigation links |
+| Theme Provider and tokens | [theme-provider.tsx](./packages/ui/src/providers/theme-provider.tsx), [tokens.css](./packages/ui/src/styles/tokens.css) | Theme | Server + CSS | UI | Thai/English Next root layout | Import provider and shared CSS, then use semantic utility classes | Business status or configuration |
 
 ## Candidate UI Catalog — Add Only When Installed
 

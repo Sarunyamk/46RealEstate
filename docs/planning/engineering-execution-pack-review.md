@@ -11,7 +11,7 @@ Engineering Execution Pack สอดคล้องกันและพร้�
 ข้อสรุปสำคัญ:
 
 - Logical Database Design เสร็จแล้วใน [Logical Data Model](../architecture/data-model.md)
-- ยังไม่มี `schema.prisma`, migration หรือ Business table เพราะ Physical Schema เริ่มใน Phase 1 ตาม Use Case จริง
+- Phase 0 ใช้ `schema.prisma` ที่มี datasource และ generator ส่วน Business models, tables และ migrations เริ่มใน Phase 1 ตาม Use Case จริง
 - Phase 0 สร้างเฉพาะ Prisma lifecycle/connection/health และ migration workflow โดยไม่มี Business model
 - Browser ใช้ `Next Client -> Next BFF -> Nest`; Server Component เรียก Nest ผ่าน generated client ได้โดยตรง
 - Nest เป็น authority ของ validation, authorization, workflow และ persistence

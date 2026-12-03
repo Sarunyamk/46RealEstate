@@ -1,6 +1,6 @@
 # Production Repository Structure
 
-สถานะ: Proposed — บันทึกแนวทางก่อน Phase 0; ยังไม่อนุญาตให้สร้าง Production source tree
+Phase 0 ได้รับอนุมัติแล้ว โครงสร้างตัวอย่างด้านล่างแสดงตำแหน่งปลายทาง ให้ตรวจ [PROGRESS.md](../../PROGRESS.md) เพื่อดูสิ่งที่สร้างแล้วและ Phase ที่เกี่ยวข้อง
 
 เอกสารนี้กำหนดตำแหน่งและ ownership ของ Code เพื่อให้ Agent วางไฟล์สม่ำเสมอ Tech selection อยู่ใน [Technology Stack](../architecture/technology-stack.md), business ownership อยู่ใน [Module Boundaries](../architecture/module-boundaries.md) และ reuse catalog อยู่ใน [`SHARED.md`](../../SHARED.md)
 

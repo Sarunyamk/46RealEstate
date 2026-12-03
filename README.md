@@ -1,0 +1,48 @@
+# 46 Real Estate
+
+Phase 0 workspace for NestJS, Next.js and shared packages. Start with [AGENTS.md](./AGENTS.md) for engineering rules and [PROGRESS.md](./PROGRESS.md) for verification evidence. The HTML prototype remains in [prototype/](./prototype/README.md).
+
+## Local development
+
+Requirements are Node.js `24.21.0`, pnpm `12.25.1` and native PostgreSQL 18 for readiness testing. Node and pnpm pins live in [`.node-version`](./.node-version) and [`package.json`](./package.json).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open `http://localhost:3000/th` or `http://localhost:3000/en`. The connection indicator checks Nest liveness. The check button uses a same-origin Next BFF endpoint. In local development, Swagger UI is at `http://127.0.0.1:4000/docs`.
+
+For database readiness, connect to local PostgreSQL in `psql` as an administrator and create a dedicated login and empty development database:
+
+```sql
+CREATE ROLE realestate_dev LOGIN;
+\password realestate_dev
+CREATE DATABASE realestate_dev OWNER realestate_dev;
+```
+
+Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` to the development database. URL-encode special characters in credentials. Restart the API and check `http://127.0.0.1:4000/health/ready` for a 200 response. Without a configured or reachable database it returns 503, while `/health/live` still checks the API process. When editing Nest TypeScript, run `pnpm --filter @46/api build` to recompile. The running local process watches the resulting JavaScript.
+
+The native integration runner creates a fresh temporary PostgreSQL cluster and a separate `realestate_test` database on a free loopback port. Each run resets the fixture by recreating the cluster. On Windows PowerShell:
+
+```powershell
+$env:PG_BIN = 'C:/Program Files/PostgreSQL/18/bin'
+pnpm test:db
+```
+
+On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated database. The native readiness case is skipped when you run the ordinary test command without that variable.
+
+## Verification
+
+```sh
+pnpm lint
+pnpm secrets:check
+pnpm format:check
+pnpm typecheck
+pnpm contract:check
+pnpm test
+pnpm build
+pnpm test:smoke
+```
+
+When changing the Nest HTTP contract, run `pnpm contract:generate` and commit both the OpenAPI JSON and generated client. The database has a datasource-only Prisma schema for the readiness probe. Business models and migration application begin with Identity in Phase 1.

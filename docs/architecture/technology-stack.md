@@ -216,7 +216,7 @@ Docker is not required for Local Development or Business/Application code. Local
 
 ## Pending Decision
 
-`TECH-Q01` through `TECH-Q07` ยืนยันครบแล้ว คำถามที่เหลือก่อนติดตั้ง Technology ใด ๆ คือ `PHASE0-Q01` ใน [Final Engineering Execution Pack Review](../planning/engineering-execution-pack-review.md) และ [Open Items](../planning/open-items.md) Agent ต้องรอ explicit authorization และห้ามแปลง Proposed baseline เป็น Confirmed เอง
+`TECH-Q01` ถึง `TECH-Q07` ยืนยันครบแล้ว และ `PHASE0-Q01: A` อนุมัติการเริ่ม Foundation เมื่อ 2026-12-03 ดูเวอร์ชันที่ติดตั้งจริงจาก manifests และ `pnpm-lock.yaml` ส่วนการตัดสินใจด้าน Hosting อยู่ใน [Open Items](../planning/open-items.md)
 
 ## Official References Reviewed
 

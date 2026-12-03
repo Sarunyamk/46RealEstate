@@ -42,6 +42,7 @@
 
 | File | Owns / ใช้ทำอะไร | Update trigger |
 | --- | --- | --- |
+| [`README.md`](../README.md) | วิธี install, run และตรวจ Repository Foundation | Local setup, command หรือ prerequisite เปลี่ยน |
 | [`AGENTS.md`](../AGENTS.md) | คำสั่งบังคับสำหรับ Agent, ลำดับอ่าน, invariant และ quality gate | เมื่อกฎที่ Agent ทุก Task ต้องรู้เปลี่ยน |
 | [`PROJECT_STATE.md`](../PROJECT_STATE.md) | Snapshot ของ current Gate, authorization, objective และ blocker สำคัญ | Material checkpoint, Gate/authorization/blocker เปลี่ยน |
 | [`PROGRESS.md`](../PROGRESS.md) | Checklist งานปัจจุบัน, evidence และ resume point | เริ่ม/หยุด/จบ bounded task หรือ blocker เปลี่ยน |

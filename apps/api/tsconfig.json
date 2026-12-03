@@ -1,0 +1,10 @@
+{
+  "extends": "@46/config/typescript.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "prisma.config.ts"]
+}

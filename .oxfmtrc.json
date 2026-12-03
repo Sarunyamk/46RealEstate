@@ -1,0 +1,1 @@
+{ "ignorePatterns": ["**/generated/**", "**/openapi.json", "**/next-env.d.ts"] }
