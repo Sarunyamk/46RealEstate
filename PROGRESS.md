@@ -12,7 +12,7 @@
 
 ## Current Workstream
 
-**Engineering Architecture and Technology Confirmation — ก่อน Phase 0**
+**Phase 0 — Repository Foundation**
 
 ### Completed
 
@@ -37,21 +37,8 @@
 
 ### In Progress
 
-- ไม่มีงาน implementation ที่กำลังทำ; รอ `PHASE0-Q01`
-
-### Waiting for Product Owner
-
-- [?] `PHASE0-Q01` — Explicitly authorize Phase 0 ตาม [`engineering-execution-pack-review.md`](./docs/planning/engineering-execution-pack-review.md)
-
-### Not Started — Requires Phase 0 Authorization
-
-- [ ] Create pnpm/Turborepo production workspace
-- [ ] Create Phase 0 Apps: `apps/api`, `apps/web`; create `apps/worker` with its first real consumer in Phase 3
-- [ ] Create `packages/ui`, `packages/api-client`, `packages/config`
-- [ ] Install or pin any Production dependency
-- [ ] Set up Prisma 7 connection/lifecycle without Business models; first Business migration belongs to Phase 1
-- [ ] Prepare native local PostgreSQL dev/test databases and reset workflow; no Docker Compose in Phase 0
-- [ ] Implement Nest/Next foundation source code
+- [x] Product Owner อนุมัติ `PHASE0-Q01: A` เมื่อ 2026-12-03
+- [-] Workspace และ Nest/Next foundation บน `feature/phase-0-foundation`. Resume ด้วย `pnpm install --frozen-lockfile`, `pnpm contract:generate` และตรวจ health/readiness ตาม README เมื่อ setup เสร็จ
 
 ## Phase Status
 
@@ -61,8 +48,8 @@
 | --- | --- | --- |
 | Pre-production requirements | Scope, requirements and architecture baseline | Complete — SRS/Product docs/ADRs |
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
-| Engineering confirmation | Close stack/structure decisions before code | Complete — waiting for `PHASE0-Q01` only |
-| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Not authorized — owner approval required |
+| Engineering confirmation | Close stack/structure decisions before code | Complete |
+| Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Authorized — in progress |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Not started — requires Phase 0 exit |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
@@ -78,9 +65,9 @@
 
 1. Run `git status --short` และ `git log -1 --oneline`
 2. อ่าน [`PROJECT_STATE.md`](./PROJECT_STATE.md)
-3. อ่านหัวข้อ Current Workstream และ Waiting for Product Owner ในไฟล์นี้
-4. อ่านคำถาม `PHASE0-Q01` ใน [`engineering-execution-pack-review.md`](./docs/planning/engineering-execution-pack-review.md)
-5. ห้ามเริ่ม Production code จนกว่า Phase 0 จะถูกอนุมัติใน `PROJECT_STATE.md`
+3. อ่านหัวข้อ Current Workstream และรายการ Resume ในไฟล์นี้
+4. ตรวจ Exit Gate ของ Phase ปัจจุบันใน [Implementation Plan](./docs/planning/implementation-plan.md)
+5. พัฒนาตามขอบเขตที่บันทึกไว้ใน `PROJECT_STATE.md`
 6. ก่อนสร้าง shared component/function/schema ให้ตรวจ [`SHARED.md`](./SHARED.md) และค้น Code ด้วย `rg`
 
 ## Update Protocol

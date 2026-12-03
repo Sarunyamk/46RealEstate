@@ -1,6 +1,6 @@
 # Production Implementation Plan
 
-สถานะ: Phase map, Foundation order และ `TECH-Q01–Q07` ยืนยันโดย Product Owner เมื่อ 2026-12-02; Prototype Review ปิดแล้ว (`PROTO-R01: A`) และ Phase 0 ยังไม่อนุญาตจนกว่าจะได้รับ `PHASE0-Q01: A` ตาม [Final Engineering Execution Pack Review](./engineering-execution-pack-review.md)
+สถานะ Phase map และ Foundation order ยืนยันเมื่อ 2026-12-02 และ Product Owner อนุมัติ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`) ตาม [Final Engineering Execution Pack Review](./engineering-execution-pack-review.md)
 
 กลยุทธ์ที่ยืนยันแล้ว: Foundation ก่อน แล้วส่งมอบแบบ Vertical Slice ที่ผ่าน Database → API → UI → Test ตามขอบเขตของแต่ละ Phase
 

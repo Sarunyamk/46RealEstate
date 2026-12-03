@@ -4,10 +4,9 @@
 
 ## Current Gate
 
-- Stage: Pre-production planning
-- Current branch: `main`
-- Production implementation: ยังไม่ได้รับอนุญาต
-- Active objective: รอคำตอบ `PHASE0-Q01`; Engineering Execution Pack ผ่าน final review แล้ว
+- Stage: Phase 0 — Repository Foundation
+- Production implementation: อนุมัติเฉพาะ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`)
+- Active objective: สร้างและตรวจ Repository Foundation ตาม [Implementation Plan](./docs/planning/implementation-plan.md)
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -25,29 +24,16 @@
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 - Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
-## In Review — Owner Confirmation Required
+## Outside Phase 0
 
-ค่าแนะนำต่อไปนี้ใช้เพื่อร่างแผน แต่ยังเปลี่ยนได้ก่อนอนุมัติ Phase 0:
-
-1. Delivery strategy: Foundation แล้วส่งมอบแบบ Vertical Slice
-2. Git workflow: `main` เป็นฐานที่ผ่าน Gate, งานใช้ `feature/*`, `demo` ใช้นำเสนอ Prototype
-3. Environment strategy: สร้าง Dev/Staging หลัง Foundation โดยยังไม่สมัครบริการมีค่าใช้จ่ายหากไม่ได้รับอนุมัติ
-4. Repository Structure และ Engineering Execution Pack review เสร็จแล้ว; รอ Product Owner ตอบ `PHASE0-Q01`
-5. Technology decisions `TECH-Q01–Q07` ยืนยันครบแล้ว; exact dependency versions ยังคงตรวจและ pin ใน Phase 0
-
-## Explicitly Not Authorized Yet
-
-- สร้าง `apps/web`, `apps/api`, `apps/worker` หรือ Production database schema
-- ติดตั้ง Dependency หรือเลือก version จริง
+- Worker, Identity, Business database models/migrations และ Product features
 - สมัคร/ซื้อ Domain, Hosting, Database, Email, Map หรือ Provider อื่น
 - Deploy Production/Staging ไปบริการภายนอก
 - ใส่ข้อมูลบริษัท ลูกค้า Agent หรือ Property จริง
 
 ## Next Decision Gate
 
-Final review ครบแล้วใน [Engineering Execution Pack Review](./docs/planning/engineering-execution-pack-review.md) คำถามที่ Product Owner ต้องตอบคือ `PHASE0-Q01` เท่านั้น
-
-เมื่อ Product Owner ตอบ `PHASE0-Q01: A` จึงเปลี่ยน Current Gate เป็น `Phase 0 — Repository Foundation` และอนุญาตเฉพาะ Deliverables ของ Phase 0
+ตรวจผล Phase 0 ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-0--repository-foundation) ก่อนเริ่ม Identity ใน Phase 1
 
 ## Resume Reading
 

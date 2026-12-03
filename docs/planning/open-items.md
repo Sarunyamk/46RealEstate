@@ -49,11 +49,7 @@
 
 ## Phase Authorization
 
-Engineering Execution Pack ผ่าน final consistency/version review แล้วใน [Final Review](./engineering-execution-pack-review.md) แต่ Production implementation ยังไม่ได้รับอนุญาต
-
-- [?] `PHASE0-Q01` — อนุมัติให้เริ่ม Phase 0 ตาม Baseline, Scope, Out of Scope และ Exit Evidence ที่ review แล้วหรือไม่?
-  - **A — อนุมัติ (แนะนำ):** เริ่ม Phase 0 และ pin exact patch versions หลัง compatibility checks
-  - **B — ยังไม่อนุมัติ:** คง Pre-production planning และระบุสิ่งที่ต้องแก้
+- [x] `PHASE0-Q01: A` — Product Owner อนุมัติ Phase 0 และการ pin dependency หลังตรวจ compatibility เมื่อ 2026-12-03 ตาม [Final Review](./engineering-execution-pack-review.md)
 
 ## Technology Decision Register
 

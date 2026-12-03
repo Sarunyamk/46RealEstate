@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Requirements, architecture documentation and the full interactive HTML prototype have passed Product Review; the Product Owner confirmed the Prototype is sufficient on 2 December 2026 (`PROTO-R01: A`). `TECH-Q01–Q07` are answered and the final Engineering Execution Pack review is complete. Exact dependency versions are verified/pinned only after explicit Phase 0 authorization. `guide/` is an approved scaffold whose detailed content is deferred until the system approaches Production. Production application implementation is not yet authorized; Agent must wait for `PHASE0-Q01: A`.
+The Product Owner approved the prototype (`PROTO-R01: A`) and authorized Phase 0 Repository Foundation (`PHASE0-Q01: A`) on 3 December 2026. Read PROJECT_STATE.md for the active gate and PROGRESS.md for verification evidence and the resume point.
 
 ## Read before changing anything
 

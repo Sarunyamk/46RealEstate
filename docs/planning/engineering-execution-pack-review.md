@@ -1,6 +1,6 @@
 # Engineering Execution Pack — Final Review
 
-สถานะ: **พร้อมให้ Product Owner ตัดสินใจ `PHASE0-Q01`** — การทบทวนเอกสารเสร็จแล้ว แต่ Production implementation ยังไม่ได้รับอนุญาต
+Product Owner อนุมัติ Phase 0 เมื่อ 2026-12-03 (`PHASE0-Q01: A`) ดูสถานะการทำงานที่ [Project State](../../PROJECT_STATE.md)
 
 วันที่ทบทวน: 2026-12-02
 
@@ -113,4 +113,4 @@ Phase 0 is complete only when:
 - **A — อนุมัติ (แนะนำ):** เริ่ม Phase 0 เต็มขอบเขตที่ระบุ และให้ Agent pin exact patch versions หลัง compatibility checks
 - **B — ยังไม่อนุมัติ:** คงสถานะ Pre-production planning และระบุสิ่งที่ต้องแก้ก่อน
 
-จนกว่าจะได้รับคำตอบ `PHASE0-Q01: A` ห้ามสร้าง Production workspace, ติดตั้ง dependency หรือสร้าง Prisma schema/migration
+คำตอบที่บันทึกไว้คือ `PHASE0-Q01: A` การสร้าง business models และ migrations เริ่มตามขอบเขต Phase 1
