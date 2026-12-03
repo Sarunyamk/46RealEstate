@@ -44,6 +44,7 @@ When choices conflict, prefer security and correctness first, then maintainabili
 
 ## Change discipline
 
+- Follow the [review and close workflow](./docs/engineering/documentation-governance.md#when-finishing-a-bounded-task). Test each reviewable work package, send the findings to the Product Owner and wait for acceptance before closing its documentation and committing. Get explicit acceptance at every Phase gate before starting the next Phase.
 - If a requirement and an ADR conflict, stop and surface it.
 - When an architectural decision changes, write a replacement ADR and remove the obsolete ADR according to `domain-modeling` rules.
 - Update the canonical document, then update pointers; do not copy an entire rule into several places.

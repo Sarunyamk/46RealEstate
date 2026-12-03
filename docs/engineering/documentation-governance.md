@@ -38,12 +38,11 @@
 
 ### When Finishing a Bounded Task
 
-- รัน Quality Gate ที่เกี่ยวข้อง
-- เปลี่ยน `[-]` เป็น `[x]` พร้อม Evidence
-- อัปเดต Canonical docs ตาม Update Matrix ด้านล่าง
-- อัปเดต `SHARED.md` ถ้า public reusable contract เปลี่ยน
-- อัปเดต traceability ถ้า Requirement ได้ evidence ใหม่
-- Commit code + test + docs ที่ทำให้สถานะนั้นจริงใน checkpoint เดียวกัน
+1. แบ่งงานเป็นชุดที่ตรวจแยกได้ตามพฤติกรรมหรือหัวข้อ
+2. รัน Quality Gate ที่เกี่ยวข้องให้ครบก่อนส่งตรวจ ระบุผลจริง วิธีทดสอบ และรายการที่ยังติดข้อจำกัด หากแก้โค้ดหลัง review ให้ทดสอบส่วนที่ได้รับผลกระทบอีกครั้ง
+3. ส่งให้ Product Owner ตรวจโค้ด หน้าจอ หรือสรุปพฤติกรรม พร้อม path และวิธีลองที่สั้นที่สุด ระหว่างรอให้บันทึกเป็น `[?]` พร้อม Resume note เมื่อได้รับ feedback ให้แก้และส่งตรวจซ้ำ
+4. เมื่อ Product Owner รับงานชุดนั้น ให้อัปเดต `PROGRESS.md` เป็น `[x]` พร้อมผลตรวจ อัปเดต canonical docs ตาม Update Matrix รวมถึง `SHARED.md` และ traceability เมื่อเกี่ยวข้อง
+5. ตรวจ diff แล้ว commit code, tests และเอกสารของชุดที่รับแล้วใน checkpoint เดียวกัน
 
 ## 3. Update Matrix
 
@@ -88,13 +87,10 @@ Feature หนึ่งรายการถือว่า Documentation Comple
 1. ตรวจ Exit Gate ใน `implementation-plan.md`
 2. รัน required typecheck/lint/unit/integration/contract/E2E/security checks
 3. ตรวจ Requirement Traceability ไม่มี requirement ใน Phase ที่ขาด evidence
-4. สรุป Gate evidence และ Phase status ใน `PROGRESS.md`
-5. เปลี่ยน Current Gate/Objective/authorization ใน `PROJECT_STATE.md`
-6. ตรวจ `open-items.md`: ปิด, carry forward หรือ mark blocker ทุกข้อ
-7. ตรวจ `SHARED.md` path/export/consumer ว่ายังตรง Code
-8. ตรวจ Architecture/Data/API/Operations docs เฉพาะสิ่งที่เปลี่ยนจริง
-9. Commit checkpoint และยืนยัน Working Tree สะอาด
-10. เริ่ม Phase ถัดไปได้เมื่อ Product Owner อนุมัติ Gate ที่ต้องอนุมัติ
+4. ส่งสรุปขอบเขต ผลตรวจ และสิ่งที่ยังค้างให้ Product Owner ตรวจรับ Phase รอคำตอบก่อนปิด Gate
+5. หลังรับ Phase แล้ว บันทึกผลตรวจและการตรวจรับใน `PROGRESS.md` อัปเดต `PROJECT_STATE.md`, `implementation-plan.md` และ canonical docs ที่ได้รับผลกระทบ
+6. ตรวจ `open-items.md` และ `SHARED.md` ให้ตรงกับของจริง แล้ว commit checkpoint และยืนยัน Working Tree สะอาด
+7. เริ่ม Phase ถัดไปเมื่อ Gate ปัจจุบันปิดครบและได้รับอนุมัติตามขอบเขต Phase ใหม่
 
 ## 6. What Not to Update Automatically
 
