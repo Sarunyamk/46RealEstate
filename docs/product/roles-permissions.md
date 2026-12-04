@@ -53,6 +53,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 
 - Send invitation and password reset links to the Internal User by email. Use a local delivery adapter in development. The production delivery provider is selected separately.
 - An invitation link expires after 24 hours. A password reset link expires after 30 minutes. Each link is single-use.
+- An Internal User in `INVITED` status can have one usable invitation at a time. A request while that invitation is valid reports that it has already been issued. A new invitation can be issued after expiry.
 - The account holder chooses the password after opening the link. New Back Office passwords require at least 15 characters, including on reset.
 
 ## Resource Lifecycle

@@ -1,5 +1,17 @@
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
+export interface InvitationIssue {
+  userId: string;
+  actorId: string;
+  tokenDigest: Uint8Array<ArrayBuffer>;
+  validForMs: number;
+  correlationId: string;
+}
+
+export type InvitationIssueResult =
+  | { status: "issued"; email: string; expiresAt: Date }
+  | { status: "not-invited" | "already-issued" | "invalid-actor" };
+
 export interface InvitationAcceptance {
   userId: string;
   tokenDigest: Uint8Array<ArrayBuffer>;
@@ -8,6 +20,7 @@ export interface InvitationAcceptance {
 }
 
 export interface UserRepositoryPort {
+  issueInvitation(input: InvitationIssue): Promise<InvitationIssueResult>;
   findInvitedUser(
     tokenDigest: Uint8Array<ArrayBuffer>,
     now: Date,
