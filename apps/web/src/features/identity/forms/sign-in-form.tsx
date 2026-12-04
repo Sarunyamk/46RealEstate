@@ -9,18 +9,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { backOfficePath } from "@/features/identity/back-office-routes";
 import { useAuthAction } from "@/features/identity/hooks/use-auth-action";
-import type { Locale } from "@/i18n/locales";
-import type { MessageCatalog } from "@/i18n/message-catalog";
+import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
 import { signInFields } from "./sign-in-fields";
 import { signInSchema } from "./sign-in.schema";
 
-export function SignInForm({
-  locale,
-  labels,
-}: {
-  locale: Locale;
-  labels: MessageCatalog["backOffice"];
-}) {
+export function SignInForm({ labels }: { labels: BackOfficeMessages["backOffice"] }) {
   const { pending, error, submit } = useAuthAction();
   const {
     register,
@@ -41,7 +34,7 @@ export function SignInForm({
       noValidate
       aria-busy={busy}
       onSubmit={handleSubmit((values) =>
-        submit(endpoint, backOfficePath(locale), {
+        submit(endpoint, backOfficePath, {
           headers: { "content-type": "application/json" },
           body: JSON.stringify(values),
         }),

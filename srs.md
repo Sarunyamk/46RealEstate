@@ -8,7 +8,7 @@
 |---|---|
 | Product | 46 Real Estate Website and Back Office |
 | Purpose | Company Portfolio + Property Discovery + Property Publishing |
-| Primary languages | ไทยและอังกฤษ |
+| UI languages | Public Web ไทยและอังกฤษ · Back Office ภาษาไทย |
 | Business owner | 46 Real Estate |
 | Status | Shared Understanding อนุมัติแล้ว · Full HTML Prototype รอ Product Review |
 | Production code | ยังไม่เริ่มจนกว่า Prototype และเอกสารจะได้รับการยืนยัน |

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { AccountListScreen } from "@/features/identity/components/account-list-screen";
-import { isLocale } from "@/i18n/locales";
+import { backOfficeLocale } from "@/i18n/locales";
 
 export default async function UsersPage({
   params,
@@ -10,6 +10,6 @@ export default async function UsersPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
-  return <AccountListScreen locale={locale} searchParams={await searchParams} />;
+  if (locale !== backOfficeLocale) notFound();
+  return <AccountListScreen searchParams={await searchParams} />;
 }

@@ -1,16 +1,9 @@
-import { getMessages } from "@/i18n/get-messages";
-import type { Locale } from "@/i18n/locales";
+import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { SignInForm } from "@/features/identity/forms/sign-in-form";
 import { BackOfficePanel } from "./back-office-panel";
 
-export async function SignInScreen({
-  locale,
-  unavailable,
-}: {
-  locale: Locale;
-  unavailable: boolean;
-}) {
-  const { backOffice } = await getMessages(locale);
+export function SignInScreen({ unavailable }: { unavailable: boolean }) {
+  const { backOffice } = backOfficeMessages;
   return (
     <BackOfficePanel>
       <p className="mb-2 text-sm font-medium text-primary">{backOffice.name}</p>
@@ -20,7 +13,7 @@ export async function SignInScreen({
           {backOffice.unavailable}
         </p>
       )}
-      <SignInForm locale={locale} labels={backOffice} />
+      <SignInForm labels={backOffice} />
     </BackOfficePanel>
   );
 }

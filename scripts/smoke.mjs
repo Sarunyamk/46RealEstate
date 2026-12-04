@@ -117,7 +117,11 @@ async function testBackOffice() {
   assert.match(signInHtml, /id="sign-in-password"[^>]*autoComplete="current-password"/i);
   assert.match(signInHtml, /เข้าสู่ระบบ/);
   assert.match(signInHtml, /noindex, nofollow/);
-  assert.match(await (await available(web + "/en/back-office/sign-in")).text(), /Sign in/);
+  assert.match(signInHtml, /<html lang="th">/);
+  assert.doesNotMatch(signInHtml, /aria-label="เลือกภาษา"|aria-label="Choose a language"/);
+  const legacySignIn = await fetch(web + "/en/back-office/sign-in", { redirect: "manual" });
+  assert.equal(legacySignIn.status, 308);
+  assert.equal(legacySignIn.headers.get("location"), "/th/back-office/sign-in");
   const requestLogin = (origin, input, cookie) =>
     fetch(loginUrl, {
       method: "POST",
@@ -179,22 +183,30 @@ async function testBackOffice() {
   const invitedHtml = await invited.text();
   assert.match(invitedHtml, /data-slot="table"/);
   assert.match(invitedHtml, /รอรับคำเชิญ/);
+  assert.match(invitedHtml, /ตัวแทน/);
+  assert.doesNotMatch(invitedHtml, /aria-label="เลือกภาษา"|aria-label="Choose a language"/);
   assert.match(invitedHtml, /noindex, nofollow/);
   assert.ok(invitedHtml.includes(invitedEmail));
   assert.ok(!invitedHtml.includes(adminEmail));
   assert.ok(!invitedHtml.includes(adminCookie.slice(adminCookie.indexOf("=") + 1)));
 
-  const firstActivePage = await (await readAccounts("/en/back-office/users?status=ACTIVE")).text();
-  assert.match(firstActivePage, /Filter by status/);
-  assert.match(firstActivePage, /href="\/en\/back-office\/users\?status=ACTIVE&amp;page=2"/);
+  const legacyList = await fetch(web + "/en/back-office/users?status=ACTIVE&page=2", {
+    redirect: "manual",
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(legacyList.status, 308);
+  assert.equal(legacyList.headers.get("location"), "/th/back-office/users?status=ACTIVE&page=2");
+  const firstActivePage = await (await readAccounts("/th/back-office/users?status=ACTIVE")).text();
+  assert.match(firstActivePage, /กรองตามสถานะ/);
+  assert.match(firstActivePage, /href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2"/);
   assert.ok(!firstActivePage.includes(invitedEmail));
   const secondActivePage = await (
-    await readAccounts("/en/back-office/users?status=ACTIVE&page=2")
+    await readAccounts("/th/back-office/users?status=ACTIVE&page=2")
   ).text();
-  assert.match(secondActivePage, /Page 2/);
-  assert.match(secondActivePage, /Previous/);
-  const emptyPage = await (await readAccounts("/en/back-office/users?page=1000")).text();
-  assert.match(emptyPage, /No accounts match this filter/);
+  assert.match(secondActivePage, /หน้า 2/);
+  assert.match(secondActivePage, /ก่อนหน้า/);
+  const emptyPage = await (await readAccounts("/th/back-office/users?page=1000")).text();
+  assert.match(emptyPage, /ไม่พบบัญชีตามตัวกรองนี้/);
   console.log("Back Office account list smoke passed");
   const rotated = await requestLogin(web, { email, password }, cookie);
   assert.equal(rotated.status, 204);

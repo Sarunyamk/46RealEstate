@@ -23,19 +23,20 @@ app/
     (marketing)/
     (discovery)/
     (content)/
-  admin/
+    back-office/      Thai only
   api/                 thin BFF only
 ```
 
-- Locale is explicit (`th`, `en`) and validated.
-- Language switch maps to the same entity/context, not always Home.
+- Public routes use and validate an explicit locale (`th`, `en`). The language switch preserves entity and filter context.
+- Back Office pages use `/th/back-office` and a Thai-only interface. Existing URLs below `/en/back-office` redirect to their Thai equivalents with the path and query intact.
 - Admin routes are excluded from public navigation/indexing and use private cache policy.
 
 ## Localization
 
 - `apps/web/src/i18n/locales.ts` owns supported locales, native language names and the default route locale.
 - Store static UI copy in `apps/web/src/i18n/messages/<locale>.ts` grouped by the UI area or feature that owns it. Split a group into its own file per language once it becomes large enough to maintain independently.
-- Add keys to the Thai catalog and match them in English in the same change. Type checking detects missing or mismatched keys. Use server-side `getMessages(locale)` and pass the relevant copy as props to Client Components.
+- Match Public UI keys in Thai and English. Use server-side `getMessages(locale)` and pass relevant copy to Client Components.
+- Store Thai-only Back Office interface copy in `apps/web/src/i18n/messages/back-office/th.ts`. An editor can still manage both language versions of public content.
 - Localized content edited in Back Office, such as Listing descriptions and articles, comes from the API. Format runtime values such as prices and dates using the active locale.
 
 ## Rendering Matrix

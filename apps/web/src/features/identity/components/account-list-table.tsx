@@ -5,20 +5,18 @@ import { TableCell } from "@46/ui/table-cell";
 import { TableHead } from "@46/ui/table-head";
 import { TableHeader } from "@46/ui/table-header";
 import { TableRow } from "@46/ui/table-row";
-import type { Locale } from "@/i18n/locales";
-import type { MessageCatalog } from "@/i18n/message-catalog";
+import { backOfficeLocale } from "@/i18n/locales";
+import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
 
 export function AccountListTable({
   items,
   labels,
-  locale,
 }: {
   items: ListUsersResponse["items"];
-  labels: MessageCatalog["accounts"];
-  locale: Locale;
+  labels: BackOfficeMessages["accounts"];
 }) {
   const roles: Readonly<Record<string, string>> = labels.roles;
-  const dates = new Intl.DateTimeFormat(locale, {
+  const dates = new Intl.DateTimeFormat(backOfficeLocale, {
     dateStyle: "medium",
     timeStyle: "short",
     timeZone: "Asia/Bangkok",
@@ -50,7 +48,7 @@ export function AccountListTable({
                 <span className="block text-muted-foreground wrap-anywhere">{email}</span>
               </TableCell>
               <TableCell className="px-4">
-                {Object.hasOwn(roles, role) ? roles[role] : role}
+                {Object.hasOwn(roles, role) ? roles[role] : labels.otherRole}
               </TableCell>
               <TableCell className="px-4">{labels.status[status]}</TableCell>
               <TableCell className="px-4">

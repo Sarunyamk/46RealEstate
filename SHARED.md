@@ -38,7 +38,7 @@ Phase 0 มี reusable platform contracts ตามตารางด้าน�
 | FieldError | [field-error.tsx](./packages/ui/src/components/field-error.tsx) | Component | Client | UI | Back Office sign-in and sign-out | Import from `@46/ui/field-error` to render accessible form errors | Status-code mapping |
 | Table primitives | [Table](./packages/ui/src/components/table.tsx), [TableHead](./packages/ui/src/components/table-head.tsx) | shadcn/ui components | Server | UI | Back Office account list | Import Table, TableHeader, TableBody, TableRow, TableHead and TableCell from their individual `@46/ui` exports. Pass `scrollLabel` for a keyboard-focusable horizontal scroll region | Data loading, filtering or pagination |
 | Static color tokens | [tokens.css](./packages/ui/src/styles/tokens.css) | Styles | CSS | UI | Thai/English Next root layout | Import shared CSS, then use semantic utility classes | Business status or configuration |
-| Locale configuration and message loader | [locales.ts](./apps/web/src/i18n/locales.ts), [get-messages.ts](./apps/web/src/i18n/get-messages.ts) | Web platform | Server | Web | Default redirect, localized layout, Home | Validate supported routes and load the static UI catalog for one locale | Back Office content, API fields |
+| Locale configuration and Public message loader | [locales.ts](./apps/web/src/i18n/locales.ts), [get-messages.ts](./apps/web/src/i18n/get-messages.ts) | Web platform | Server | Web | Default redirect, localized layout, Home | Validate Public route locales and load Public UI copy. Use `backOfficeLocale` for Thai staff routes | Translated content from the API |
 
 ## Candidate UI Catalog — Add Only When Installed
 

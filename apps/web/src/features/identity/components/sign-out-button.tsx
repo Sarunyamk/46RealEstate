@@ -4,16 +4,9 @@ import { Button } from "@46/ui/button";
 import { FieldError } from "@46/ui/field-error";
 import { signInPath } from "@/features/identity/back-office-routes";
 import { useAuthAction } from "@/features/identity/hooks/use-auth-action";
-import type { Locale } from "@/i18n/locales";
-import type { MessageCatalog } from "@/i18n/message-catalog";
+import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
 
-export function SignOutButton({
-  locale,
-  labels,
-}: {
-  locale: Locale;
-  labels: MessageCatalog["backOffice"];
-}) {
+export function SignOutButton({ labels }: { labels: BackOfficeMessages["backOffice"] }) {
   const { pending, error, submit } = useAuthAction();
   const endpoint = "/api/auth/logout";
   return (
@@ -24,7 +17,7 @@ export function SignOutButton({
       aria-busy={pending}
       onSubmit={(event) => {
         event.preventDefault();
-        submit(endpoint, signInPath(locale), {});
+        submit(endpoint, signInPath, {});
       }}
     >
       {error && <FieldError>{labels[error]}</FieldError>}
