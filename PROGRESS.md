@@ -62,7 +62,8 @@
 - [x] Product Owner รับชุดออกคำเชิญฝั่ง Nest เมื่อ 2026-12-04 — [UserService](./apps/api/src/modules/user/user.service.ts) และ [ชุดทดสอบ](./apps/api/test/user-invitation.test.mjs) PostgreSQL 31/31 รวม 5 เคสใหม่ ตรวจอายุ 24 ชั่วโมง, ลิงก์ที่ออกจริงใช้ตั้งรหัสผ่านได้, ออกพร้อมกันสำเร็จครั้งเดียว, ออกใหม่หลังหมดอายุ, rollback เมื่อบันทึก audit ไม่ได้ และปิด local inbox ใน staging ผ่าน lint, format, typecheck, Nest build, OpenAPI freshness และ Back Office smoke จาก Next build ที่ตรวจรับแล้ว
 - [x] Product Owner รับชุด Password Reset ฝั่ง Nest เมื่อ 2026-12-04 — [UserService](./apps/api/src/modules/user/user.service.ts), [UserRepository](./apps/api/src/modules/user/user.repository.ts) และ [ชุดทดสอบ](./apps/api/test/user-password-reset.test.mjs) ตรวจลิงก์อายุ 30 นาที ผลตอบกลับเดียวกันสำหรับอีเมลที่ขอรีเซ็ตได้และขอไม่ได้ ใช้ลิงก์ได้ครั้งเดียว เพิกถอน session และลิงก์รีเซ็ตอื่นหลังตั้งรหัสผ่านใหม่ และ rollback เมื่อเขียน Audit Event ไม่สำเร็จ ผ่าน PostgreSQL 40/40 รวม 9 เคสใหม่, lint, format, typecheck, Nest build, OpenAPI freshness และ Back Office smoke จาก Next build ที่ตรวจรับแล้ว
   - รอบตรวจตามภาพ VS Code เพิ่ม workspace SDK และ alias `#api/` ตรวจด้วย TypeScript Server ที่มากับ VS Code พบ 0 diagnostics ใน `auth.controller.ts` และ `user.service.ts` Node โหลด Nest exports และ alias จากไฟล์ build ได้จริง รัน PostgreSQL และ Back Office smoke ซ้ำผ่าน
-- [ ] ชุดถัดไปคือปิดและเปิดบัญชีฝั่ง Nest พร้อมเพิกถอน session และบันทึก Audit Event ตรวจกรณีบัญชีที่ได้รับการป้องกันตาม [Roles and Permissions](./docs/product/roles-permissions.md)
+- [x] Product Owner รับชุดปิดและเปิดบัญชีฝั่ง Nest เมื่อ 2026-12-04 ตาม [ACCOUNT-Q01–Q03](./docs/planning/open-items.md#phase-1--account-lifecycle) — [UserService](./apps/api/src/modules/user/user.service.ts), [UserRepository](./apps/api/src/modules/user/user.repository.ts) และ [ชุดทดสอบ](./apps/api/test/user-account-status.test.mjs) ตรวจจาก workspace จริงผ่าน PostgreSQL 51/51 รวม 11 เคสใหม่, lint, format, Nest/API-client typecheck, Nest build, OpenAPI freshness และ Back Office sign-in/logout smoke จาก Next build ที่ตรวจรับแล้ว
+- [ ] ตรวจ Capabilities ฝั่ง Nest ตามลำดับใน [Project State](./PROJECT_STATE.md#phase-1-review-order) ก่อนทำชุด MFA และเปิด HTTP endpoint สำหรับจัดการบัญชี
 
 ## Phase Status
 
@@ -74,7 +75,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — invitation and password reset verified, account status next |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — account status accepted, capabilities next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

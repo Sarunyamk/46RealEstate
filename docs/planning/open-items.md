@@ -88,6 +88,9 @@ Decision IDs:
 - [x] `IDENTITY-Q01: A` — ส่งลิงก์ทางอีเมล ทดสอบด้วย adapter ในเครื่อง เลือกผู้ส่งอีเมลจริงใน Deployment Decisions
 - [x] `IDENTITY-Q02: A` — Invitation 24 ชั่วโมง และ Password Reset 30 นาที
 - [x] `IDENTITY-Q03: A` — ผู้ใช้ตั้งรหัสผ่านใหม่เอง ขั้นต่ำ 15 ตัวอักษรในทุกบัญชี Back Office
+- [x] `ACCOUNT-Q01: A` — Admin ปิดและเปิดบัญชีได้เฉพาะ Manager และ Agent
+- [x] `ACCOUNT-Q02: A` — แยกการยกเลิกคำเชิญออกจากการปิดบัญชีที่เคยใช้งาน
+- [x] `ACCOUNT-Q03: A` — หลังเปิดบัญชีเดิม ผู้ใช้ล็อกอินใหม่ด้วยรหัสผ่านเดิม
 
 ยืนยันเมื่อ 2026-12-04 รายละเอียดอยู่ใน [Internal User lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 

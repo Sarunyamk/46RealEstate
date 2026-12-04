@@ -29,7 +29,30 @@ export interface PasswordLinkRedemption {
   correlationId: string;
 }
 
+export interface AccountStatusChange {
+  actorId: string;
+  userId: string;
+  status: "ACTIVE" | "DISABLED";
+  correlationId: string;
+}
+
+export interface AccountStatusContext {
+  actorRole: string;
+  targetRole: string;
+  targetStatus: "INVITED" | "ACTIVE" | "DISABLED";
+  targetHasPassword: boolean;
+  hasRoleCapability: boolean;
+  userGrant: "ALLOW" | "DENY" | undefined;
+}
+
+export type AccountStatusDecision = "apply" | "forbidden" | "invalid-status" | "unchanged";
+export type AccountStatusResult = Exclude<AccountStatusDecision, "apply"> | "changed" | "not-found";
+
 export interface UserRepositoryPort {
+  changeAccountStatus(
+    input: AccountStatusChange,
+    decide: (context: AccountStatusContext) => AccountStatusDecision,
+  ): Promise<AccountStatusResult>;
   issueInvitation(input: InvitationIssue): Promise<InvitationIssueResult>;
   issuePasswordReset(input: PasswordResetIssue): Promise<{ email: string; expiresAt: Date } | null>;
   findUserForPasswordLink(

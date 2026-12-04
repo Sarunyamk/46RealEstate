@@ -22,6 +22,7 @@ import {
 } from "./interfaces/account-link-tokens.interface.js";
 import {
   USER_REPOSITORY,
+  type AccountStatusChange,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import { INVITATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS } from "./user.constants.js";
@@ -46,6 +47,23 @@ export class UserService {
     @Inject(ACCOUNT_LINK_TOKENS) private readonly accountLinks: AccountLinkTokens,
     @Inject(ACCOUNT_LINK_DELIVERY) private readonly delivery: AccountLinkDelivery | null,
   ) {}
+
+  changeAccountStatus(input: AccountStatusChange) {
+    if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
+
+    return this.users.changeAccountStatus(input, (account) => {
+      const canManageStatus =
+        account.userGrant === "ALLOW" ||
+        (account.userGrant === undefined && account.hasRoleCapability);
+      const managesStaff = account.targetRole === "manager" || account.targetRole === "agent";
+      const canManageTarget =
+        ((account.actorRole === "admin" || account.actorRole === "superadmin") && managesStaff) ||
+        (account.actorRole === "superadmin" && account.targetRole === "admin");
+      if (!canManageStatus || !canManageTarget) return "forbidden";
+      if (account.targetStatus === "INVITED" || !account.targetHasPassword) return "invalid-status";
+      return account.targetStatus === input.status ? "unchanged" : "apply";
+    });
+  }
 
   async issueInvitation(input: IssueInvitationInput) {
     if (!this.delivery) return "delivery-unavailable";

@@ -3,12 +3,17 @@ import type { Prisma } from "#api/generated/prisma/client";
 import { PrismaService } from "#api/platform/database/prisma.service";
 import type { AccountLinkPurpose } from "./interfaces/account-link-tokens.interface.js";
 import type {
+  AccountStatusChange,
+  AccountStatusContext,
+  AccountStatusDecision,
+  AccountStatusResult,
   InvitationIssue,
   InvitationIssueResult,
   PasswordLinkRedemption,
   PasswordResetIssue,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
+import { ACCOUNT_STATUS_CAPABILITY } from "./user.constants.js";
 
 const userStatusFor = {
   INVITATION: "INVITED",
@@ -27,6 +32,71 @@ function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
 @Injectable()
 export class UserRepository implements UserRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  changeAccountStatus(
+    { actorId, userId, status, correlationId }: AccountStatusChange,
+    decide: (context: AccountStatusContext) => AccountStatusDecision,
+  ): Promise<AccountStatusResult> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        // Use the same user-row lock as login and password-link redemption.
+        await tx.$queryRaw`
+        SELECT id FROM internal_users
+        WHERE id IN (${actorId}::uuid, ${userId}::uuid)
+        ORDER BY id FOR UPDATE
+      `;
+        const actor = await tx.internalUser.findUnique({
+          where: { id: actorId, status: "ACTIVE" },
+          select: {
+            role: {
+              select: {
+                key: true,
+                roleCapabilities: { where: { capabilityKey: ACCOUNT_STATUS_CAPABILITY } },
+              },
+            },
+            grants: {
+              where: { capabilityKey: ACCOUNT_STATUS_CAPABILITY },
+              select: { effect: true },
+            },
+          },
+        });
+        if (!actor) return "forbidden";
+        const target = await tx.internalUser.findUnique({
+          where: { id: userId },
+          select: { status: true, passwordHash: true, role: { select: { key: true } } },
+        });
+        if (!target) return "not-found";
+        const decision = decide({
+          actorRole: actor.role.key,
+          targetRole: target.role.key,
+          targetStatus: target.status,
+          targetHasPassword: Boolean(target.passwordHash),
+          hasRoleCapability: actor.role.roleCapabilities.length > 0,
+          userGrant: actor.grants[0]?.effect,
+        });
+        if (decision !== "apply") return decision;
+
+        const now = new Date();
+        await tx.internalUser.update({ where: { id: userId }, data: { status } });
+        if (status === "DISABLED") await this.revokeSessionsAndResetLinks(tx, userId, now);
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: actor.role.key,
+            action: status === "DISABLED" ? "user.deactivated" : "user.reactivated",
+            targetType: "InternalUser",
+            targetId: userId,
+            result: "SUCCEEDED",
+            safeChanges: { status: { from: target.status, to: status } },
+            correlationId,
+            occurredAt: now,
+          },
+        });
+        return "changed";
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   issueInvitation({
     userId,
@@ -155,16 +225,7 @@ export class UserRepository implements UserRepositoryPort {
           select: { role: { select: { key: true } } },
         });
         const isReset = purpose === "PASSWORD_RESET";
-        if (isReset) {
-          await tx.session.updateMany({
-            where: { userId, revokedAt: null },
-            data: { revokedAt: now },
-          });
-          await tx.identityToken.updateMany({
-            where: { userId, ...openAccountLink(purpose, now) },
-            data: { revokedAt: now },
-          });
-        }
+        if (isReset) await this.revokeSessionsAndResetLinks(tx, userId, now);
         await tx.auditEvent.create({
           data: {
             actorId: user.id,
@@ -182,6 +243,21 @@ export class UserRepository implements UserRepositoryPort {
       },
       { isolationLevel: "ReadCommitted" },
     );
+  }
+
+  private async revokeSessionsAndResetLinks(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    now: Date,
+  ) {
+    await tx.session.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    await tx.identityToken.updateMany({
+      where: { userId, ...openAccountLink("PASSWORD_RESET", now) },
+      data: { revokedAt: now },
+    });
   }
 
   private async createAccountLink(

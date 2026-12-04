@@ -32,7 +32,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 | Import/export CSV | Yes | Yes | Yes | No |
 | View lightweight Inquiry Inbox | Yes | Yes | Yes | No by default |
 | Manage ordinary users and roles | Yes | Yes | No | No |
-| Activate/deactivate/reactivate ordinary users | Yes | Yes | No | No |
+| Deactivate/reactivate accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Create or grant Superadmin | Existing Superadmin only | No | No | No |
 | Manage technical integrations/system secrets | Yes | No | No | No |
 | View Audit Events | Yes | Yes, business scope | Limited own scope | No by default |
@@ -55,6 +55,9 @@ Public actors cannot create, edit or publish Property/Listing records.
 - An invitation link expires after 24 hours. A password reset link expires after 30 minutes. Each link is single-use.
 - An Internal User in `INVITED` status can have one usable invitation at a time. A request while that invitation is valid reports that it has already been issued. A new invitation can be issued after expiry.
 - The account holder chooses the password after opening the link. New Back Office passwords require at least 15 characters, including on reset.
+- Deactivation changes an `ACTIVE` account to `DISABLED` and revokes its sessions and outstanding password reset links in the same transaction as the Audit Event.
+- Reactivation changes a previously active `DISABLED` account to `ACTIVE`. The user signs in again with their existing password.
+- Account status changes require the account-status capability and the actor and target roles listed above. A Superadmin account is protected from this workflow. Invitation cancellation is a separate operation for `INVITED` accounts.
 
 ## Resource Lifecycle
 
