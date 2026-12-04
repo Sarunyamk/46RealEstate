@@ -80,6 +80,10 @@ When choices conflict, prefer security and correctness first, then maintainabili
 
 ## Agent skills
 
+### Frontend UX/UI
+
+Read [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) for user-facing Next work. Use the approved Prototype and follow the [Next work package review workflow](./docs/engineering/documentation-governance.md#when-finishing-a-bounded-task).
+
 ### Issue tracker
 
 Track skill-managed tickets in GitHub Issues for `Sarunyamk/46RealEstate`. See [Issue tracker](./docs/agents/issue-tracker.md).
