@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ทำ flow ปิด–เปิดบัญชีฝั่ง Next พร้อม UX/UI ตาม Prototype Users & Roles
+- Active objective: พักหลัง commit ชุด Users & Roles ตามคำขอของ Product Owner
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ส่งพรีวิว Users & Roles ที่ลองปิด–เปิดบัญชีได้จริงบนเดสก์ท็อปและมือถือ ตาม [Progress](./PROGRESS.md#phase-1-review)
+เมื่อ Product Owner ให้ทำต่อ ให้เริ่มจาก [รายการปรับตาราง](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) และส่ง Mock ตัวกรองรายคอลัมน์ให้ตรวจ ก่อนทำระบบค้นหาหรือไปชุด Invitation/Password Reset
 
 ## Phase 1 Review Order
 
