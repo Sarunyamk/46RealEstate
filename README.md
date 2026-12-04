@@ -20,10 +20,10 @@ For database readiness, connect to local PostgreSQL in `psql` as an administrato
 ```sql
 CREATE ROLE realestate_dev LOGIN;
 \password realestate_dev
-CREATE DATABASE realestate_dev OWNER realestate_dev;
+CREATE DATABASE "46_realestate" OWNER realestate_dev;
 ```
 
-Copy `apps/api/.env.example` to `apps/api/.env` and set `DATABASE_URL` to the development database. URL-encode special characters in credentials. Restart the API and check `http://127.0.0.1:4000/health/ready` for a 200 response. Without a configured or reachable database it returns 503, while `/health/live` still checks the API process. When editing Nest TypeScript, run `pnpm --filter @46/api build` to recompile. The running local process watches the resulting JavaScript.
+Copy `apps/api/.env.example` to `apps/api/.env`, uncomment `DATABASE_URL` and fill in your local PostgreSQL credentials. URL-encode special characters in credentials. Run `pnpm --filter @46/api exec prisma migrate deploy` before using the database. The Nest start script loads the local file and ConfigModule validates the settings. Check `http://127.0.0.1:4000/health/ready` for a 200 response. Without a configured or reachable database it returns 503, while `/health/live` still checks the API process. When editing Nest TypeScript, run `pnpm --filter @46/api build` to recompile. The running local process watches the resulting JavaScript.
 
 The native integration runner creates a fresh temporary PostgreSQL cluster and a separate `realestate_test` database on a free loopback port. Each run resets the fixture by recreating the cluster. On Windows PowerShell:
 
@@ -36,7 +36,7 @@ On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner
 
 ## Back Office sign-in
 
-Open `http://localhost:3000/th/back-office/sign-in` or `http://localhost:3000/en/back-office/sign-in`. Interactive login requires an active Internal User in the migrated development database. The smoke runner below creates its own user and database for the duration of the test.
+Open `http://localhost:3000/th/back-office/sign-in`. Interactive login requires an active Internal User in the migrated development database. The smoke runner below creates its own user and database for the duration of the test.
 
 Copy `apps/web/.env.example` to `apps/web/.env.local` when changing `NEST_API_URL` from its loopback default. For a non-loopback web host, set `WEB_ORIGIN` to the exact HTTPS origin without a trailing slash.
 
