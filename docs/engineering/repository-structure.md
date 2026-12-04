@@ -264,10 +264,8 @@ packages/ui/
 ├─ components.json
 └─ src/
    ├─ components/
-   │  ├─ button.tsx
-   │  ├─ field.tsx
-   │  ├─ input.tsx
-   │  └─ ...shadcn-owned source
+   │  ├─ shadcn/           registry primitives and their local adaptations
+   │  └─ shared/           project-owned UI compositions
    ├─ styles/
    │  ├─ tokens.css
    │  └─ globals.css
@@ -277,7 +275,8 @@ packages/ui/
 
 - Initialize shadcn with CSS variables enabled
 - Use Base UI variant if `TECH-Q01` is confirmed
-- Component source exists once in `packages/ui`
+- Point the shadcn CLI `ui` alias at `components/shadcn`. Keep project-owned reusable tables, cards, navigation controls and motion compositions in `components/shared` when they have a shipped use and a stable, feature-neutral contract.
+- Export shared UI through named package subpaths. Keep API requests, URL state and feature labels at the consuming feature.
 - Run the shadcn CLI from the shared package, for example `pnpm dlx shadcn@latest add input --cwd packages/ui` from the repo root. Use the installed Base Nova registry source. Use `--dry-run` before replacing an installed component. Split grouped exports into one component per file and apply feature-specific sizing through component props.
 - Feature imports package exports; do not duplicate generated shadcn file in App
 - `packages/ui` cannot import `apps/*`, API DTO, Prisma or business feature

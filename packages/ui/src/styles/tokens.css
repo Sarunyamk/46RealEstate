@@ -10,9 +10,33 @@
   --border: #48566a;
   --ring: #eed39b;
   --destructive: #ffa89e;
+  --destructive-foreground: #111b29;
   --success: #9bdaba;
   --info: #a6c9fa;
   --overlay: rgb(3 10 20 / 75%);
+}
+
+.back-office-surface {
+  color-scheme: light;
+  --background: #f3f6f9;
+  --foreground: #101f32;
+  --card: #ffffff;
+  --secondary: #edf2f6;
+  --accent: #dde8f1;
+  --primary: #e5c995;
+  --primary-foreground: #061425;
+  --muted-foreground: #516178;
+  --border: #d7e0e9;
+  --ring: #235e96;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #146646;
+  --warning: #845500;
+  --info: #22517b;
+  --sidebar: #0a1d33;
+  --sidebar-foreground: #eff4f8;
+  --sidebar-accent: #23384e;
+  --sidebar-indicator: #e5c995;
 }
 
 @theme inline {
@@ -31,10 +55,10 @@
   --color-muted: var(--secondary);
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--primary-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--primary-foreground);
-  --color-warning: var(--primary);
+  --color-warning: var(--warning, var(--primary));
   --color-warning-foreground: var(--primary-foreground);
   --color-info: var(--info);
   --color-info-foreground: var(--primary-foreground);
@@ -43,4 +67,8 @@
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
   --color-skeleton: var(--accent);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-indicator: var(--sidebar-indicator);
 }
