@@ -118,7 +118,8 @@ Official error-handling reference: https://nextjs.org/docs/app/getting-started/e
 - Implement each user-facing flow with its UX/UI in the same Next.js work package and review it through a working preview. Follow the [bounded task workflow](./documentation-governance.md#when-finishing-a-bounded-task).
 - `packages/ui` contains presentation primitives, tokens and accessible interaction patterns.
 - Business components remain in the consuming app/feature.
-- Navy + muted gold direction; exact tokens await approved brand inputs.
+- Public Web uses the approved editorial luxury direction with navy and muted gold. Exact brand tokens await approved brand inputs.
+- Back Office uses a clean, task-focused layout with neutral surfaces, readable typography and clear navigation. Establish a clear hierarchy for actions and use semantic color with text for statuses, errors and destructive actions. Keep tables easy to scan and controls reachable on mobile and by keyboard.
 - Motion must support `prefers-reduced-motion`, keyboard navigation and Core Web Vitals.
 - Do not use scroll hijacking, autoplay video, custom cursor obstruction or motion that hides content.
 
