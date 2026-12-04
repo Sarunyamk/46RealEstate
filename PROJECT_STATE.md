@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ตรวจสิทธิ์ Capabilities ฝั่ง Nest หลัง Product Owner รับชุดปิดและเปิดบัญชีแล้ว
+- Active objective: รอคำตอบเรื่อง Back Office MFA หลัง Product Owner รับชุด Capabilities ฝั่ง Nest แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ส่งชุด Capabilities ฝั่ง Nest ให้ Product Owner ตรวจตาม [Progress](./PROGRESS.md#phase-1-review) ก่อนเริ่มชุด MFA
+ยืนยัน [MFA-Q01–Q03](./docs/planning/open-items.md#phase-1--back-office-mfa) ก่อนเริ่มชุด MFA ฝั่ง Nest และก่อนเปิด HTTP endpoint สำหรับจัดการบัญชี
 
 ## Phase 1 Review Order
 

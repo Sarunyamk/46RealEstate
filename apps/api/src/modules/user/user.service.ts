@@ -23,6 +23,7 @@ import {
 import {
   USER_REPOSITORY,
   type AccountStatusChange,
+  type CapabilityContext,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import { INVITATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS } from "./user.constants.js";
@@ -48,21 +49,27 @@ export class UserService {
     @Inject(ACCOUNT_LINK_DELIVERY) private readonly delivery: AccountLinkDelivery | null,
   ) {}
 
+  async hasCapability(userId: string, capabilityKey: string): Promise<boolean> {
+    const context = await this.users.findCapabilityContext(userId, capabilityKey);
+    return context !== null && this.permitsCapability(context);
+  }
+
   changeAccountStatus(input: AccountStatusChange) {
     if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
 
     return this.users.changeAccountStatus(input, (account) => {
-      const canManageStatus =
-        account.userGrant === "ALLOW" ||
-        (account.userGrant === undefined && account.hasRoleCapability);
       const managesStaff = account.targetRole === "manager" || account.targetRole === "agent";
       const canManageTarget =
         ((account.actorRole === "admin" || account.actorRole === "superadmin") && managesStaff) ||
         (account.actorRole === "superadmin" && account.targetRole === "admin");
-      if (!canManageStatus || !canManageTarget) return "forbidden";
+      if (!this.permitsCapability(account) || !canManageTarget) return "forbidden";
       if (account.targetStatus === "INVITED" || !account.targetHasPassword) return "invalid-status";
       return account.targetStatus === input.status ? "unchanged" : "apply";
     });
+  }
+
+  private permitsCapability({ userGrant, hasRoleCapability }: CapabilityContext): boolean {
+    return userGrant === undefined ? hasRoleCapability : userGrant === "ALLOW";
   }
 
   async issueInvitation(input: IssueInvitationInput) {

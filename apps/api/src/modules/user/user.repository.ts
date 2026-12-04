@@ -7,6 +7,7 @@ import type {
   AccountStatusContext,
   AccountStatusDecision,
   AccountStatusResult,
+  CapabilityContext,
   InvitationIssue,
   InvitationIssueResult,
   PasswordLinkRedemption,
@@ -33,6 +34,10 @@ function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
 export class UserRepository implements UserRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
+  findCapabilityContext(userId: string, capabilityKey: string) {
+    return this.readCapabilityContext(this.prisma.client, userId, capabilityKey);
+  }
+
   changeAccountStatus(
     { actorId, userId, status, correlationId }: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,
@@ -45,21 +50,7 @@ export class UserRepository implements UserRepositoryPort {
         WHERE id IN (${actorId}::uuid, ${userId}::uuid)
         ORDER BY id FOR UPDATE
       `;
-        const actor = await tx.internalUser.findUnique({
-          where: { id: actorId, status: "ACTIVE" },
-          select: {
-            role: {
-              select: {
-                key: true,
-                roleCapabilities: { where: { capabilityKey: ACCOUNT_STATUS_CAPABILITY } },
-              },
-            },
-            grants: {
-              where: { capabilityKey: ACCOUNT_STATUS_CAPABILITY },
-              select: { effect: true },
-            },
-          },
-        });
+        const actor = await this.readCapabilityContext(tx, actorId, ACCOUNT_STATUS_CAPABILITY);
         if (!actor) return "forbidden";
         const target = await tx.internalUser.findUnique({
           where: { id: userId },
@@ -67,12 +58,10 @@ export class UserRepository implements UserRepositoryPort {
         });
         if (!target) return "not-found";
         const decision = decide({
-          actorRole: actor.role.key,
+          ...actor,
           targetRole: target.role.key,
           targetStatus: target.status,
           targetHasPassword: Boolean(target.passwordHash),
-          hasRoleCapability: actor.role.roleCapabilities.length > 0,
-          userGrant: actor.grants[0]?.effect,
         });
         if (decision !== "apply") return decision;
 
@@ -82,7 +71,8 @@ export class UserRepository implements UserRepositoryPort {
         await tx.auditEvent.create({
           data: {
             actorId,
-            actorRoleKey: actor.role.key,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: ACCOUNT_STATUS_CAPABILITY,
             action: status === "DISABLED" ? "user.deactivated" : "user.reactivated",
             targetType: "InternalUser",
             targetId: userId,
@@ -96,6 +86,32 @@ export class UserRepository implements UserRepositoryPort {
       },
       { isolationLevel: "ReadCommitted" },
     );
+  }
+
+  private async readCapabilityContext(
+    db: Prisma.TransactionClient,
+    userId: string,
+    capabilityKey: string,
+  ): Promise<CapabilityContext | null> {
+    const user = await db.internalUser.findUnique({
+      where: { id: userId, status: "ACTIVE" },
+      select: {
+        role: {
+          select: {
+            key: true,
+            roleCapabilities: { where: { capabilityKey }, select: { capabilityKey: true } },
+          },
+        },
+        grants: { where: { capabilityKey }, select: { effect: true } },
+      },
+    });
+    if (!user) return null;
+
+    return {
+      actorRole: user.role.key,
+      hasRoleCapability: user.role.roleCapabilities.length > 0,
+      userGrant: user.grants[0]?.effect,
+    };
   }
 
   issueInvitation({

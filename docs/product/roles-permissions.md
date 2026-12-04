@@ -39,7 +39,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 
 ## Permission Rules
 
-- Roles are default capability bundles; authorization checks capabilities, not role names alone.
+- Roles define default capability bundles. For an active Internal User, an explicit User Grant (`ALLOW` or `DENY`) overrides the role default. Without a grant, the role must include the capability for access to be allowed. Resource-specific rules still apply.
 - Manager includes the business-schema capability by default so staff can add Property Types and Dynamic Attribute Definitions without database/schema changes; Admin may revoke that capability for an individual user.
 - Admin cannot edit, disable or promote a Superadmin.
 - Agent is read-only and cannot create, edit, delete or publish a Listing.

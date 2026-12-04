@@ -107,16 +107,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
       {
         action: "user.deactivated",
         actorRoleKey: "admin",
+        capabilityKey: ACCOUNT_STATUS_CAPABILITY,
         result: "SUCCEEDED",
         safeChanges: { status: { from: "ACTIVE", to: "DISABLED" } },
       },
       {
         action: "user.reactivated",
         actorRoleKey: "admin",
+        capabilityKey: ACCOUNT_STATUS_CAPABILITY,
         result: "SUCCEEDED",
         safeChanges: { status: { from: "DISABLED", to: "ACTIVE" } },
       },
     ]);
+  });
+
+  test("resolves role capabilities and per-user overrides for active accounts only", async () => {
+    const admin = await createUser("admin");
+    const manager = await createUser("manager");
+    const agent = await createUser("agent");
+    const invited = await createUser("admin", "INVITED");
+    const disabled = await createUser("admin", "DISABLED");
+    const hasCapability = (userId, key = ACCOUNT_STATUS_CAPABILITY) =>
+      users.hasCapability(userId, key);
+
+    await expect(hasCapability(admin.id)).resolves.toBe(true);
+    await expect(hasCapability(manager.id)).resolves.toBe(false);
+    await expect(hasCapability(admin.id, "unknown.capability")).resolves.toBe(false);
+    await expect(hasCapability(randomUUID())).resolves.toBe(false);
+    await expect(hasCapability(invited.id)).resolves.toBe(false);
+    await expect(hasCapability(disabled.id)).resolves.toBe(false);
+
+    await prisma.userGrant.createMany({
+      data: [
+        { userId: admin.id, capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "DENY" },
+        { userId: manager.id, capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "ALLOW" },
+        { userId: disabled.id, capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "ALLOW" },
+      ],
+    });
+    await expect(hasCapability(admin.id)).resolves.toBe(false);
+    await expect(hasCapability(manager.id)).resolves.toBe(true);
+    await expect(hasCapability(disabled.id)).resolves.toBe(false);
+    await expect(change(manager, agent, "DISABLED")).resolves.toBe("forbidden");
   });
 
   test.each([

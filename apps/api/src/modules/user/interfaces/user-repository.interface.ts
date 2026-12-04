@@ -36,19 +36,23 @@ export interface AccountStatusChange {
   correlationId: string;
 }
 
-export interface AccountStatusContext {
+export interface CapabilityContext {
   actorRole: string;
+  hasRoleCapability: boolean;
+  userGrant: "ALLOW" | "DENY" | undefined;
+}
+
+export interface AccountStatusContext extends CapabilityContext {
   targetRole: string;
   targetStatus: "INVITED" | "ACTIVE" | "DISABLED";
   targetHasPassword: boolean;
-  hasRoleCapability: boolean;
-  userGrant: "ALLOW" | "DENY" | undefined;
 }
 
 export type AccountStatusDecision = "apply" | "forbidden" | "invalid-status" | "unchanged";
 export type AccountStatusResult = Exclude<AccountStatusDecision, "apply"> | "changed" | "not-found";
 
 export interface UserRepositoryPort {
+  findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(
     input: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,
