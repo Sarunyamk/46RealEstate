@@ -1,27 +1,32 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  INTERNAL_EMAIL_MAX_LENGTH,
+  normalizeInternalEmail,
+} from "#api/platform/identity/internal-email";
+import {
   PASSWORD_HASHER,
   type PasswordHasher,
-} from "../../platform/password-hasher/interfaces/password-hasher.interface.js";
+} from "#api/platform/password-hasher/interfaces/password-hasher.interface";
 import {
   NEW_PASSWORD_MIN_CHARACTERS,
   PASSWORD_MAX_BYTES,
-} from "../../platform/password-hasher/password.constants.js";
+} from "#api/platform/password-hasher/password.constants";
 import {
-  INVITATION_DELIVERY,
-  type InvitationDelivery,
-} from "./interfaces/invitation-delivery.interface.js";
+  ACCOUNT_LINK_DELIVERY,
+  type AccountLinkDelivery,
+} from "./interfaces/account-link-delivery.interface.js";
 import {
-  INVITATION_TOKENS,
-  type InvitationTokens,
-} from "./interfaces/invitation-tokens.interface.js";
+  ACCOUNT_LINK_TOKENS,
+  type AccountLinkPurpose,
+  type AccountLinkTokens,
+} from "./interfaces/account-link-tokens.interface.js";
 import {
   USER_REPOSITORY,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
-import { INVITATION_LIFETIME_MS } from "./user.constants.js";
+import { INVITATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS } from "./user.constants.js";
 
-interface AcceptInvitationInput {
+interface PasswordLinkInput {
   token: string;
   password: string;
   correlationId: string;
@@ -38,49 +43,89 @@ export class UserService {
   constructor(
     @Inject(USER_REPOSITORY) private readonly users: UserRepositoryPort,
     @Inject(PASSWORD_HASHER) private readonly passwords: PasswordHasher,
-    @Inject(INVITATION_TOKENS) private readonly invitations: InvitationTokens,
-    @Inject(INVITATION_DELIVERY) private readonly delivery: InvitationDelivery | null,
+    @Inject(ACCOUNT_LINK_TOKENS) private readonly accountLinks: AccountLinkTokens,
+    @Inject(ACCOUNT_LINK_DELIVERY) private readonly delivery: AccountLinkDelivery | null,
   ) {}
 
   async issueInvitation(input: IssueInvitationInput) {
     if (!this.delivery) return "delivery-unavailable";
 
-    const { token, digest } = this.invitations.issue();
+    const { token, digest } = this.accountLinks.issue();
     const result = await this.users.issueInvitation({
       ...input,
       tokenDigest: digest,
       validForMs: INVITATION_LIFETIME_MS,
     });
     if (result.status === "issued") {
-      this.delivery.capture({ email: result.email, token, expiresAt: result.expiresAt });
+      this.delivery.capture({
+        purpose: "INVITATION",
+        email: result.email,
+        token,
+        expiresAt: result.expiresAt,
+      });
     }
     return result.status;
   }
 
-  async acceptInvitation({
-    token,
-    password,
-    correlationId,
-  }: AcceptInvitationInput): Promise<"accepted" | "invalid-invitation" | "invalid-password"> {
+  async requestPasswordReset({ email, correlationId }: { email: string; correlationId: string }) {
+    if (!this.delivery) return "delivery-unavailable";
+
+    const normalizedEmail = normalizeInternalEmail(email);
+    if (!normalizedEmail || normalizedEmail.length > INTERNAL_EMAIL_MAX_LENGTH) return "accepted";
+
+    const { token, digest } = this.accountLinks.issue();
+    const issued = await this.users.issuePasswordReset({
+      email: normalizedEmail,
+      correlationId,
+      tokenDigest: digest,
+      validForMs: PASSWORD_RESET_LIFETIME_MS,
+    });
+    if (issued) {
+      this.delivery.capture({
+        purpose: "PASSWORD_RESET",
+        email: issued.email,
+        token,
+        expiresAt: issued.expiresAt,
+      });
+    }
+    return "accepted";
+  }
+
+  async acceptInvitation(input: PasswordLinkInput) {
+    const result = await this.redeemPasswordLink("INVITATION", input);
+    if (result === "invalid-link") return "invalid-invitation";
+    return result === "completed" ? "accepted" : result;
+  }
+
+  async resetPassword(input: PasswordLinkInput) {
+    const result = await this.redeemPasswordLink("PASSWORD_RESET", input);
+    return result === "completed" ? "reset" : result;
+  }
+
+  private async redeemPasswordLink(
+    purpose: AccountLinkPurpose,
+    { token, password, correlationId }: PasswordLinkInput,
+  ): Promise<"completed" | "invalid-link" | "invalid-password"> {
     if (
       Buffer.byteLength(password) > PASSWORD_MAX_BYTES ||
       Array.from(password).length < NEW_PASSWORD_MIN_CHARACTERS
     ) {
       return "invalid-password";
     }
-    const tokenDigest = this.invitations.digest(token);
-    if (!tokenDigest) return "invalid-invitation";
+    const tokenDigest = this.accountLinks.digest(token);
+    if (!tokenDigest) return "invalid-link";
 
-    const user = await this.users.findInvitedUser(tokenDigest, new Date());
-    if (!user) return "invalid-invitation";
+    const user = await this.users.findUserForPasswordLink(tokenDigest, purpose, new Date());
+    if (!user) return "invalid-link";
 
     const passwordHash = await this.passwords.hash(password);
-    const accepted = await this.users.acceptInvitation({
+    const completed = await this.users.redeemPasswordLink({
+      purpose,
       userId: user.userId,
       tokenDigest,
       passwordHash,
       correlationId,
     });
-    return accepted ? "accepted" : "invalid-invitation";
+    return completed ? "completed" : "invalid-link";
   }
 }

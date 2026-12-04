@@ -1,19 +1,19 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  INTERNAL_EMAIL_MAX_LENGTH,
+  normalizeInternalEmail,
+} from "#api/platform/identity/internal-email";
+import {
   PASSWORD_HASHER,
   type PasswordHasher,
-} from "../../platform/password-hasher/interfaces/password-hasher.interface.js";
-import { PASSWORD_MAX_BYTES } from "../../platform/password-hasher/password.constants.js";
+} from "#api/platform/password-hasher/interfaces/password-hasher.interface";
+import { PASSWORD_MAX_BYTES } from "#api/platform/password-hasher/password.constants";
 import { SESSION_LIFETIME_MS } from "./auth.constants.js";
 import {
   AUTH_REPOSITORY,
   type AuthRepositoryPort,
 } from "./interfaces/auth-repository.interface.js";
 import { SESSION_TOKENS, type SessionTokens } from "./interfaces/session-tokens.interface.js";
-
-export function normalizeLoginEmail(email: string) {
-  return email.trim().toLowerCase();
-}
 
 interface LoginInput {
   email: string;
@@ -34,10 +34,10 @@ export class AuthService {
   ) {}
 
   async login({ email, password, previousToken }: LoginInput): Promise<LoginResult> {
-    const normalizedEmail = normalizeLoginEmail(email);
+    const normalizedEmail = normalizeInternalEmail(email);
     if (
       !normalizedEmail ||
-      normalizedEmail.length > 254 ||
+      normalizedEmail.length > INTERNAL_EMAIL_MAX_LENGTH ||
       !password ||
       Buffer.byteLength(password) > PASSWORD_MAX_BYTES
     ) {

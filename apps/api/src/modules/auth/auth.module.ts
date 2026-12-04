@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { PasswordHasherModule } from "../../platform/password-hasher/password-hasher.module.js";
+import { PasswordHasherModule } from "#api/platform/password-hasher/password-hasher.module";
 import { OpaqueSessionTokens } from "./adapters/opaque-session-tokens.js";
 import { AuthLoginLimit } from "./auth-login-limit.js";
 import { AuthController } from "./auth.controller.js";

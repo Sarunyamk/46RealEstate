@@ -13,6 +13,8 @@ pnpm dev
 
 Open `http://localhost:3000/th` or `http://localhost:3000/en`. The connection indicator checks Nest liveness. The check button uses a same-origin Next BFF endpoint. In local development, Swagger UI is at `http://127.0.0.1:4000/docs`.
 
+In VS Code, open the repository root and use the workspace TypeScript version from [workspace settings](./.vscode/settings.json). If Nest imports still show old diagnostics after reinstalling dependencies, run **TypeScript: Restart TS Server** from the Command Palette.
+
 For database readiness, connect to local PostgreSQL in `psql` as an administrator and create a dedicated login and empty development database:
 
 ```sql

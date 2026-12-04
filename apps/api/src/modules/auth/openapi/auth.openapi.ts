@@ -4,8 +4,8 @@ import {
   openApiInput,
   openApiOutput,
   problemDetailsContent,
-} from "../../../platform/openapi/openapi-schema.js";
-import { BACK_OFFICE_SESSION_SCHEME } from "../../../platform/openapi/openapi.constants.js";
+} from "#api/platform/openapi/openapi-schema";
+import { BACK_OFFICE_SESSION_SCHEME } from "#api/platform/openapi/openapi.constants";
 import {
   loginRequestSchema,
   loginResponseSchema,

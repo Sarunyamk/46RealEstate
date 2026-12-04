@@ -1,17 +1,17 @@
 import { createHash, randomBytes } from "node:crypto";
-import type { InvitationTokens } from "../interfaces/invitation-tokens.interface.js";
-import { INVITATION_TOKEN_BYTES } from "../user.constants.js";
+import type { AccountLinkTokens } from "../interfaces/account-link-tokens.interface.js";
+import { ACCOUNT_LINK_TOKEN_BYTES } from "../user.constants.js";
 
-const tokenLength = Math.ceil((INVITATION_TOKEN_BYTES * 8) / 6);
+const tokenLength = Math.ceil((ACCOUNT_LINK_TOKEN_BYTES * 8) / 6);
 const tokenPattern = new RegExp(`^[A-Za-z0-9_-]{${tokenLength}}$`);
 
 function digestToken(token: string) {
   return createHash("sha256").update(token, "ascii").digest();
 }
 
-export class OpaqueInvitationTokens implements InvitationTokens {
+export class OpaqueAccountLinkTokens implements AccountLinkTokens {
   issue() {
-    const token = randomBytes(INVITATION_TOKEN_BYTES).toString("base64url");
+    const token = randomBytes(ACCOUNT_LINK_TOKEN_BYTES).toString("base64url");
     return { token, digest: digestToken(token) };
   }
 

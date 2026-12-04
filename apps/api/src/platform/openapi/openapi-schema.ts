@@ -1,5 +1,5 @@
 import type { ZodType } from "zod";
-import { problemDetailsSchema } from "../errors/problem-details.schema.js";
+import { problemDetailsSchema } from "#api/platform/errors/problem-details.schema";
 import { OPENAPI_SCHEMA_OPTIONS } from "./openapi.constants.js";
 
 export function openApiInput(schema: ZodType) {

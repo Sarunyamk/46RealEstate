@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
-import { INVITATION_DELIVERY } from "../dist/modules/user/interfaces/invitation-delivery.interface.js";
+import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
 
@@ -22,7 +22,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     app = await createApi();
     prisma = app.get(PrismaService).client;
     users = app.get(UserService);
-    inbox = app.get(INVITATION_DELIVERY);
+    inbox = app.get(ACCOUNT_LINK_DELIVERY);
     role = await prisma.role.create({ data: { key: randomUUID() } });
     issuer = await createUser("ACTIVE", "fixture-hash");
   });
@@ -70,7 +70,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     });
     expect(result).toBe("issued");
 
-    const message = inbox.take(user.email);
+    const message = inbox.take(user.email, "INVITATION");
     const link = new URL(message.url);
     expect(link.origin).toBe("http://localhost:3000");
     expect(link.pathname).toBe("/th/back-office/accept-invitation");
@@ -104,8 +104,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     expect(results.sort()).toEqual(["already-issued", "issued"]);
     await expect(prisma.identityToken.count({ where: { userId: user.id } })).resolves.toBe(1);
     await expect(prisma.auditEvent.count({ where: { targetId: user.id } })).resolves.toBe(1);
-    expect(inbox.take(user.email)?.url).toBeDefined();
-    expect(inbox.take(user.email)).toBeUndefined();
+    expect(inbox.take(user.email, "INVITATION")?.url).toBeDefined();
+    expect(inbox.take(user.email, "INVITATION")).toBeUndefined();
   });
 
   test("issues a fresh invitation after the previous link has expired", async () => {
@@ -116,7 +116,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     await expect(
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId }),
     ).resolves.toBe("issued");
-    expect(inbox.take(user.email)?.url).not.toContain(expiredToken);
+    expect(inbox.take(user.email, "INVITATION")?.url).not.toContain(expiredToken);
     await expect(
       users.acceptInvitation({ token: expiredToken, password, correlationId: randomUUID() }),
     ).resolves.toBe("invalid-invitation");
@@ -139,7 +139,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId: "invalid-uuid" }),
     ).rejects.toThrow();
     await expect(prisma.identityToken.count({ where: { userId: user.id } })).resolves.toBe(0);
-    expect(inbox.take(user.email)).toBeUndefined();
+    expect(inbox.take(user.email, "INVITATION")).toBeUndefined();
   });
 
   test("does not enable local delivery or create a token in staging", async () => {
@@ -148,7 +148,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     let staging;
     try {
       staging = await createApi();
-      expect(staging.get(INVITATION_DELIVERY)).toBeNull();
+      expect(staging.get(ACCOUNT_LINK_DELIVERY)).toBeNull();
       await expect(
         staging.get(UserService).issueInvitation({
           userId: user.id,

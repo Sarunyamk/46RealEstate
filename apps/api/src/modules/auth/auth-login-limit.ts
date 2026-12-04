@@ -1,7 +1,7 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { LOGIN_ATTEMPT_LIMITS } from "./auth.constants.js";
-import { normalizeLoginEmail } from "./auth.service.js";
+import { normalizeInternalEmail } from "#api/platform/identity/internal-email";
 
 @Injectable()
 export class AuthLoginLimit {
@@ -18,7 +18,7 @@ export class AuthLoginLimit {
       this.accountAttempts.clear();
     }
 
-    const accountKey = createHash("sha256").update(normalizeLoginEmail(email)).digest("hex");
+    const accountKey = createHash("sha256").update(normalizeInternalEmail(email)).digest("hex");
     const accountAttempts = this.accountAttempts.get(accountKey) ?? 0;
     if (
       accountAttempts >= LOGIN_ATTEMPT_LIMITS.perAccount ||

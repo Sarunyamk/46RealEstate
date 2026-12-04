@@ -1,16 +1,23 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma } from "../../generated/prisma/client.js";
-import { PrismaService } from "../../platform/database/prisma.service.js";
+import type { Prisma } from "#api/generated/prisma/client";
+import { PrismaService } from "#api/platform/database/prisma.service";
+import type { AccountLinkPurpose } from "./interfaces/account-link-tokens.interface.js";
 import type {
-  InvitationAcceptance,
   InvitationIssue,
   InvitationIssueResult,
+  PasswordLinkRedemption,
+  PasswordResetIssue,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 
-function openInvitation(now: Date) {
+const userStatusFor = {
+  INVITATION: "INVITED",
+  PASSWORD_RESET: "ACTIVE",
+} as const;
+
+function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
   return {
-    purpose: "INVITATION",
+    purpose,
     consumedAt: null,
     revokedAt: null,
     expiresAt: { gt: now },
@@ -30,7 +37,7 @@ export class UserRepository implements UserRepositoryPort {
   }: InvitationIssue): Promise<InvitationIssueResult> {
     return this.prisma.client.$transaction(
       async (tx) => {
-        const user = await this.lockInvitedUser(tx, userId);
+        const user = await this.lockUserForLink(tx, userId, "INVITATION");
         if (!user) return { status: "not-invited" };
 
         const actor = await tx.internalUser.findUnique({
@@ -40,17 +47,14 @@ export class UserRepository implements UserRepositoryPort {
         if (!actor) return { status: "invalid-actor" };
 
         const now = new Date();
-        const existing = await tx.identityToken.findFirst({
-          where: { userId, ...openInvitation(now) },
-          select: { id: true },
+        const expiresAt = await this.createAccountLink(tx, {
+          userId,
+          tokenDigest,
+          validForMs,
+          now,
+          purpose: "INVITATION",
         });
-        if (existing) return { status: "already-issued" };
-
-        const expiresAt = new Date(now.getTime() + validForMs);
-        await tx.identityToken.create({
-          data: { userId, tokenDigest, purpose: "INVITATION", createdAt: now, expiresAt },
-          select: { id: true },
-        });
+        if (!expiresAt) return { status: "already-issued" };
         await tx.auditEvent.create({
           data: {
             actorId,
@@ -69,22 +73,69 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
-  findInvitedUser(tokenDigest: Uint8Array<ArrayBuffer>, now: Date) {
+  async issuePasswordReset({ email, tokenDigest, validForMs, correlationId }: PasswordResetIssue) {
+    const candidate = await this.prisma.client.internalUser.findUnique({
+      where: { email, status: "ACTIVE" },
+      select: { id: true },
+    });
+    if (!candidate) return null;
+
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const user = await this.lockUserForLink(tx, candidate.id, "PASSWORD_RESET");
+        if (!user || user.email !== email) return null;
+
+        const now = new Date();
+        const expiresAt = await this.createAccountLink(tx, {
+          userId: user.id,
+          tokenDigest,
+          validForMs,
+          now,
+          purpose: "PASSWORD_RESET",
+        });
+        if (!expiresAt) return null;
+        await tx.auditEvent.create({
+          data: {
+            action: "user.password.reset.requested",
+            targetType: "InternalUser",
+            targetId: user.id,
+            result: "SUCCEEDED",
+            correlationId,
+            occurredAt: now,
+          },
+        });
+        return { email: user.email, expiresAt };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  findUserForPasswordLink(
+    tokenDigest: Uint8Array<ArrayBuffer>,
+    purpose: AccountLinkPurpose,
+    now: Date,
+  ) {
     return this.prisma.client.identityToken.findUnique({
       where: {
         tokenDigest,
-        ...openInvitation(now),
-        user: { status: "INVITED" },
+        ...openAccountLink(purpose, now),
+        user: { status: userStatusFor[purpose] },
       },
       select: { userId: true },
     });
   }
 
-  acceptInvitation({ userId, tokenDigest, passwordHash, correlationId }: InvitationAcceptance) {
+  redeemPasswordLink({
+    purpose,
+    userId,
+    tokenDigest,
+    passwordHash,
+    correlationId,
+  }: PasswordLinkRedemption) {
     return this.prisma.client.$transaction(
       async (tx) => {
         // Lock the user first, then recheck the token after hashing outside the transaction.
-        const user = await this.lockInvitedUser(tx, userId);
+        const user = await this.lockUserForLink(tx, userId, purpose);
         if (!user) return false;
 
         const now = new Date();
@@ -92,7 +143,7 @@ export class UserRepository implements UserRepositoryPort {
           where: {
             tokenDigest,
             userId: user.id,
-            ...openInvitation(now),
+            ...openAccountLink(purpose, now),
           },
           data: { consumedAt: now },
         });
@@ -103,15 +154,26 @@ export class UserRepository implements UserRepositoryPort {
           data: { status: "ACTIVE", passwordHash },
           select: { role: { select: { key: true } } },
         });
+        const isReset = purpose === "PASSWORD_RESET";
+        if (isReset) {
+          await tx.session.updateMany({
+            where: { userId, revokedAt: null },
+            data: { revokedAt: now },
+          });
+          await tx.identityToken.updateMany({
+            where: { userId, ...openAccountLink(purpose, now) },
+            data: { revokedAt: now },
+          });
+        }
         await tx.auditEvent.create({
           data: {
             actorId: user.id,
             actorRoleKey: updated.role.key,
-            action: "user.invitation.accepted",
+            action: isReset ? "user.password.reset" : "user.invitation.accepted",
             targetType: "InternalUser",
             targetId: user.id,
             result: "SUCCEEDED",
-            safeChanges: { status: { from: "INVITED", to: "ACTIVE" } },
+            ...(isReset ? {} : { safeChanges: { status: { from: "INVITED", to: "ACTIVE" } } }),
             correlationId,
             occurredAt: now,
           },
@@ -122,10 +184,44 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
-  private async lockInvitedUser(tx: Prisma.TransactionClient, userId: string) {
+  private async createAccountLink(
+    tx: Prisma.TransactionClient,
+    {
+      userId,
+      tokenDigest,
+      validForMs,
+      now,
+      purpose,
+    }: {
+      userId: string;
+      tokenDigest: Uint8Array<ArrayBuffer>;
+      validForMs: number;
+      now: Date;
+      purpose: AccountLinkPurpose;
+    },
+  ) {
+    const existing = await tx.identityToken.findFirst({
+      where: { userId, ...openAccountLink(purpose, now) },
+      select: { id: true },
+    });
+    if (existing) return null;
+
+    const expiresAt = new Date(now.getTime() + validForMs);
+    await tx.identityToken.create({
+      data: { userId, tokenDigest, purpose, createdAt: now, expiresAt },
+      select: { id: true },
+    });
+    return expiresAt;
+  }
+
+  private async lockUserForLink(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    purpose: AccountLinkPurpose,
+  ) {
     const [user] = await tx.$queryRaw<{ id: string; email: string }[]>`
       SELECT id, email FROM internal_users
-      WHERE id = ${userId}::uuid AND status = 'INVITED'
+      WHERE id = ${userId}::uuid AND status = ${userStatusFor[purpose]}::internal_user_status
       FOR UPDATE
     `;
     return user;

@@ -1,18 +1,28 @@
+import type { AccountLinkPurpose } from "./account-link-tokens.interface.js";
+
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
-export interface InvitationIssue {
-  userId: string;
-  actorId: string;
+interface AccountLinkIssue {
   tokenDigest: Uint8Array<ArrayBuffer>;
   validForMs: number;
   correlationId: string;
+}
+
+export interface InvitationIssue extends AccountLinkIssue {
+  userId: string;
+  actorId: string;
+}
+
+export interface PasswordResetIssue extends AccountLinkIssue {
+  email: string;
 }
 
 export type InvitationIssueResult =
   | { status: "issued"; email: string; expiresAt: Date }
   | { status: "not-invited" | "already-issued" | "invalid-actor" };
 
-export interface InvitationAcceptance {
+export interface PasswordLinkRedemption {
+  purpose: AccountLinkPurpose;
   userId: string;
   tokenDigest: Uint8Array<ArrayBuffer>;
   passwordHash: string;
@@ -21,9 +31,11 @@ export interface InvitationAcceptance {
 
 export interface UserRepositoryPort {
   issueInvitation(input: InvitationIssue): Promise<InvitationIssueResult>;
-  findInvitedUser(
+  issuePasswordReset(input: PasswordResetIssue): Promise<{ email: string; expiresAt: Date } | null>;
+  findUserForPasswordLink(
     tokenDigest: Uint8Array<ArrayBuffer>,
+    purpose: AccountLinkPurpose,
     now: Date,
   ): Promise<{ userId: string } | null>;
-  acceptInvitation(input: InvitationAcceptance): Promise<boolean>;
+  redeemPasswordLink(input: PasswordLinkRedemption): Promise<boolean>;
 }

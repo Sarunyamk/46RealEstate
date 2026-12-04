@@ -1,6 +1,6 @@
 import type { INestApplication } from "@nestjs/common";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { BACK_OFFICE_SESSION_SCHEME } from "../platform/openapi/openapi.constants.js";
+import { BACK_OFFICE_SESSION_SCHEME } from "#api/platform/openapi/openapi.constants";
 
 export function createOpenApiDocument(app: INestApplication) {
   const configuration = new DocumentBuilder()

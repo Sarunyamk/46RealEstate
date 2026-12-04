@@ -7,8 +7,8 @@ import {
   StandardSchemaValidationPipe,
 } from "@nestjs/common";
 import { NestFactory, Reflector } from "@nestjs/core";
-import { AppModule } from "../app.module.js";
-import { ProblemDetailsFilter } from "../platform/errors/problem-details.filter.js";
+import { AppModule } from "#api/app.module";
+import { ProblemDetailsFilter } from "#api/platform/errors/problem-details.filter";
 export async function createApi() {
   const app = await NestFactory.create(AppModule, {
     logger: new ConsoleLogger({ json: true }),

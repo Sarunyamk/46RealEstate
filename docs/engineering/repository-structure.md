@@ -103,6 +103,8 @@ modules/auth/
 
 วางค่าที่ module เป็นเจ้าของใน `<module>.constants.ts` และแยก schema, decorator, guard และ OpenAPI metadata ไปยังไฟล์ตามหน้าที่ใน module นั้น เมื่อหลาย module ใช้สัญญาหรือการแปลงแบบเดียวกัน ให้วางไว้ใต้ `platform/<capability>/` เช่น `platform/openapi/` สำหรับตัวแปลง Zod และ OpenAPI constants ที่ Auth กับ Health ใช้ร่วมกัน
 
+ใน `apps/api` ใช้ `#api/` เมื่อต้อง import ข้าม module หรือ platform capability เช่น `#api/platform/database/prisma.service` ใช้ relative import ที่ลงท้ายด้วย `.js` ภายใน module เดียวกัน Alias ประกาศใน `apps/api/package.json` ให้ TypeScript อ่านจาก `src/` และ Node.js โหลดจาก `dist/` หลัง build
+
 ### Correct Dependency Direction
 
 ```text

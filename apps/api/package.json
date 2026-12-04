@@ -2,6 +2,12 @@
   "name": "@46/api",
   "private": true,
   "type": "module",
+  "imports": {
+    "#api/*": {
+      "types": "./src/*.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "prisma:generate": "prisma generate",
     "build": "pnpm prisma:generate && tsc -p tsconfig.build.json",

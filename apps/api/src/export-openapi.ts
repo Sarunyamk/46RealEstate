@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises";
-import { createApi } from "./bootstrap/create-api.js";
-import { createOpenApiDocument } from "./bootstrap/configure-openapi.js";
+import { createApi } from "#api/bootstrap/create-api";
+import { createOpenApiDocument } from "#api/bootstrap/configure-openapi";
 // This script runs in its own process and never needs a live database.
 process.env.APP_ENV = "test";
 delete process.env.DATABASE_URL;
