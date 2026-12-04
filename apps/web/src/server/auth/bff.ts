@@ -1,9 +1,8 @@
 import "server-only";
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
-import { MAX_SIGN_IN_BODY_BYTES } from "./auth.constants";
 
-export function authResponse(status: number) {
+export function privateResponse(status: number) {
   return new NextResponse(null, { status, headers: { "cache-control": "no-store" } });
 }
 
@@ -16,10 +15,29 @@ export function isSameOrigin(request: NextRequest) {
   return origin === `http://${host}`;
 }
 
-export async function readSignInBody(request: NextRequest): Promise<unknown> {
+export async function readJsonMutation(request: NextRequest, maximumBytes: number) {
+  if (
+    request.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() !==
+    "application/json"
+  ) {
+    return { ok: false, status: 415 } as const;
+  }
+  let body: unknown;
+  try {
+    body = await readJsonBody(request, maximumBytes);
+  } catch (error) {
+    return { ok: false, status: error instanceof RangeError ? 413 : 400 } as const;
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return { ok: false, status: 400 } as const;
+  }
+  return { ok: true, body } as const;
+}
+
+async function readJsonBody(request: NextRequest, maximumBytes: number): Promise<unknown> {
   const reader = request.body?.getReader();
   if (!reader) throw new SyntaxError("Missing body");
-  const buffer = new Uint8Array(MAX_SIGN_IN_BODY_BYTES);
+  const buffer = new Uint8Array(maximumBytes);
   let length = 0;
   try {
     for (;;) {

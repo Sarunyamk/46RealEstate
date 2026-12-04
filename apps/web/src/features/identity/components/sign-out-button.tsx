@@ -11,7 +11,7 @@ export function SignOutButton({ labels }: { labels: BackOfficeMessages["backOffi
   const endpoint = "/api/auth/logout";
   return (
     <form
-      className="mt-6 grid gap-4"
+      className="flex flex-wrap items-center gap-2"
       method="post"
       action={endpoint}
       aria-busy={pending}
@@ -21,7 +21,7 @@ export function SignOutButton({ labels }: { labels: BackOfficeMessages["backOffi
       }}
     >
       {error && <FieldError>{labels[error]}</FieldError>}
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" variant="outline" disabled={pending}>
         {pending ? labels.pending : labels.signOut}
       </Button>
     </form>

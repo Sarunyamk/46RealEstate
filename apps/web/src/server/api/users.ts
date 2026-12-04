@@ -1,11 +1,25 @@
 import "server-only";
-import { listUsers, type ListUsersData, type ListUsersResponse } from "@46/api-client";
+import {
+  changeAccountStatus,
+  listUsers,
+  type ChangeAccountStatusData,
+  type ListUsersData,
+  type ListUsersResponse,
+} from "@46/api-client";
 import { readBackOfficeSessionToken } from "@/server/auth/session";
 import { getNestApiOptions } from "./config";
 
 type AccountListResult =
   | { status: "ok"; data: ListUsersResponse }
   | { status: "signed-out" | "forbidden" | "invalid-query" | "unavailable" };
+
+export function patchAccountStatus(
+  userId: string,
+  body: ChangeAccountStatusData["body"],
+  token: string,
+) {
+  return changeAccountStatus({ ...getNestApiOptions(), auth: token, path: { userId }, body });
+}
 
 export async function readBackOfficeUsers(
   query: ListUsersData["query"],

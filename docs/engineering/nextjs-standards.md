@@ -120,6 +120,7 @@ Official error-handling reference: https://nextjs.org/docs/app/getting-started/e
 - Business components remain in the consuming app/feature.
 - Public Web uses the approved editorial luxury direction with navy and muted gold. Exact brand tokens await approved brand inputs.
 - Back Office uses a clean, task-focused layout with neutral surfaces, readable typography and clear navigation. Establish a clear hierarchy for actions and use semantic color with text for statuses, errors and destructive actions. Keep tables easy to scan and controls reachable on mobile and by keyboard.
+- Use the [Project Guide](../../guide/index.html) as the visual reference for the Back Office shell and surfaces. Use the Users & Roles prototype and current authorization rules for the account management flow.
 - Motion must support `prefers-reduced-motion`, keyboard navigation and Core Web Vitals.
 - Do not use scroll hijacking, autoplay video, custom cursor obstruction or motion that hides content.
 

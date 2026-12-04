@@ -1,6 +1,11 @@
+"use client";
+
+import { TablePagination } from "@46/ui/table-pagination";
 import Link from "next/link";
-import { backOfficeLocale } from "@/i18n/locales";
+import { useRouter } from "next/navigation";
+import { useTransition } from "react";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
+import { accountPageSizes } from "../account-list.constants";
 import type { AccountStatus } from "../account-list-query";
 import { accountListPath } from "../back-office-routes";
 
@@ -8,37 +13,42 @@ export function AccountListPagination({
   labels,
   status,
   page,
+  pageSize,
   hasNextPage,
 }: {
   labels: BackOfficeMessages["accounts"];
   status: AccountStatus | undefined;
   page: number;
+  pageSize: number;
   hasNextPage: boolean;
 }) {
-  const links = [
-    ...(page > 1 ? [{ label: labels.previous, page: page - 1 }] : []),
-    ...(hasNextPage ? [{ label: labels.next, page: page + 1 }] : []),
-  ];
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+
   return (
-    <nav
-      aria-label={labels.pagination}
-      className="flex flex-wrap items-center justify-between gap-2"
-    >
-      <p className="text-sm text-muted-foreground">
-        {labels.page.replace("{page}", new Intl.NumberFormat(backOfficeLocale).format(page))}
-      </p>
-      <div className="flex flex-wrap gap-4">
-        {links.map((link) => (
-          <Link
-            key={link.page}
-            prefetch={false}
-            href={accountListPath(status, link.page)}
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            {link.label}
-          </Link>
-        ))}
-      </div>
-    </nav>
+    <TablePagination
+      labels={{
+        navigation: labels.pagination,
+        rowsPerPage: labels.rowsPerPage,
+        previous: labels.previous,
+        next: labels.next,
+      }}
+      pageSize={pageSize}
+      pageSizes={accountPageSizes}
+      pending={pending}
+      previous={
+        page > 1 ? (
+          <Link prefetch={false} href={accountListPath({ status, page: page - 1, pageSize })} />
+        ) : undefined
+      }
+      next={
+        hasNextPage ? (
+          <Link prefetch={false} href={accountListPath({ status, page: page + 1, pageSize })} />
+        ) : undefined
+      }
+      onPageSizeChange={(selectedSize) => {
+        startTransition(() => router.push(accountListPath({ status, pageSize: selectedSize })));
+      }}
+    />
   );
 }

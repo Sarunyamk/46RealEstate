@@ -6,9 +6,11 @@ import { accountListPath } from "../back-office-routes";
 export function AccountListControls({
   labels,
   status,
+  pageSize,
 }: {
   labels: BackOfficeMessages["accounts"];
   status: AccountStatus | undefined;
+  pageSize: number;
 }) {
   const filters = [
     { key: undefined, label: labels.all },
@@ -16,12 +18,15 @@ export function AccountListControls({
   ];
 
   return (
-    <nav aria-label={labels.filter} className="flex flex-wrap gap-2">
+    <nav
+      aria-label={labels.filter}
+      className="flex flex-wrap gap-2 rounded-xl border border-border bg-card p-3"
+    >
       {filters.map(({ key, label }) => (
         <Link
           key={key ?? "all"}
           prefetch={false}
-          href={accountListPath(key)}
+          href={accountListPath({ status: key, pageSize })}
           aria-current={status === key ? "page" : undefined}
           className="inline-flex min-h-11 items-center rounded-md border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
         >

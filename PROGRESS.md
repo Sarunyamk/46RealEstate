@@ -72,8 +72,10 @@
 - [x] Product Owner รับการแยกภาษา — Back Office ภาษาไทยที่ `/th/back-office` และ Public ไทย–อังกฤษ [HTTP smoke](./scripts/smoke.mjs) ตรวจข้อความภาษาไทย, การสลับภาษา Public และ redirect จาก URL อังกฤษเดิมที่เก็บพารามิเตอร์ตัวกรอง/หน้าไว้ ผ่าน PostgreSQL 59/59, Next Webpack build, typecheck, lint, format และ OpenAPI/client freshness
 - [x] Product Owner รับ [สัญญา Nest สำหรับปุ่มปิด–เปิดบัญชี](./apps/api/src/modules/user/schemas/user-list.schema.ts) — GET รายชื่อส่ง `availableStatus` เฉพาะแถวที่ทำรายการได้ ใช้กฎเดียวกับ PATCH และ PATCH ตรวจสิทธิ์ปัจจุบันเสมอ ตรวจ PostgreSQL 60/60 รวม [เคสถอนสิทธิ์หลัง GET](./apps/api/test/user-account-status.test.mjs) ผ่าน lint, format, workspace typecheck, Nest build, OpenAPI/client freshness และ Back Office smoke
 - [x] ตั้งฐานข้อมูลพัฒนา `46_realestate` ใน PostgreSQL เครื่องนี้แล้ว — ใช้ migration Identity and Audit, ตรวจครบ 8 ตารางและไม่พบ schema drift เพิ่ม `apps/api/.env` ที่ Git ignore ไว้ และอัปเดต [env example](./apps/api/.env.example) กับ [README](./README.md) เปิด Nest โหมด development จากไฟล์จริงแล้ว `/health/ready` และ `/docs` ตอบ HTTP 200
-- [ ] ชุด Users & Roles ฝั่ง Next รวมปุ่มและ flow ปิด–เปิดบัญชีกับการปรับ Back Office shell, แถบเมนู, ส่วนหัว และตารางตาม [Prototype Users & Roles](./prototype/views-admin.js#L129) ส่งตรวจผ่านพรีวิวเดียวตาม [Next.js Standards](./docs/engineering/nextjs-standards.md#design-system)
-  - Resume: อ่าน [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) และใช้คำแนะนำที่ตรวจแล้วสำหรับตารางบนมือถือ, keyboard focus และ focus return หลังปิด dialog ยืนยัน พร้อมทดสอบจาก Next ถึง Nest ด้วยบัญชี Demo ที่มีสิทธิ์จริง
+- [x] บันทึกชุด Users & Roles ที่ Product Owner ให้ commit จากพรีวิว `/th/back-office/users` — ปิด–เปิดบัญชีผ่าน BFF, ตัวแบ่งหน้าตามตัวอย่าง shadcn, ค่าเริ่มต้น 25 แถว และ Skeleton หลังตรวจ session
+  - ตรวจ workspace ผ่าน lint, format, typecheck, Next Webpack build, PostgreSQL 60/60, OpenAPI freshness และ [HTTP smoke](./scripts/smoke.mjs) ครอบคลุม origin, session, denial, การปิด–เปิดจริง และการเพิกถอน session
+  - ใช้ [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) ตรวจโฟกัสและการจัดวาง ทดสอบ Chrome ที่ 1440px และ 360px รวม Skeleton แบบ streaming, ใช้คีย์บอร์ดเลือกจำนวนแถว, ก่อนหน้า–ถัดไป, คงตัวกรองและกลับหน้าแรกเมื่อเปลี่ยนขนาดหน้า รวมถึงคอลัมน์ปุ่มตรึงและกล่องยืนยัน ผล local lab รอบนี้ LCP 316ms, CLS 0 และ interaction สูงสุด 88ms
+  - แยก registry primitives ที่ `packages/ui/src/components/shadcn` และ project-owned `TablePagination` ที่ `packages/ui/src/components/shared` ตรวจ target ของ package exports ครบ และบันทึกใน [SHARED.md](./SHARED.md)
 
 ## Phase Status
 
@@ -85,7 +87,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Thai Back Office accepted, Users & Roles actions and UI next |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Users & Roles baseline verified |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

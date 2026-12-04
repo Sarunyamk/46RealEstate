@@ -7,6 +7,13 @@ import { TableHeader } from "@46/ui/table-header";
 import { TableRow } from "@46/ui/table-row";
 import { backOfficeLocale } from "@/i18n/locales";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
+import { AccountStatusDialog } from "./account-status-dialog";
+
+const statusStyles = {
+  ACTIVE: "bg-success/10 text-success",
+  INVITED: "bg-warning/10 text-warning",
+  DISABLED: "bg-muted text-muted-foreground",
+} satisfies Record<ListUsersResponse["items"][number]["status"], string>;
 
 export function AccountListTable({
   items,
@@ -16,6 +23,7 @@ export function AccountListTable({
   labels: BackOfficeMessages["accounts"];
 }) {
   const roles: Readonly<Record<string, string>> = labels.roles;
+  const hasActions = items.some(({ availableStatus }) => availableStatus !== undefined);
   const dates = new Intl.DateTimeFormat(backOfficeLocale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -30,35 +38,63 @@ export function AccountListTable({
   ];
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
-      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-180">
+      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-190">
         <TableHeader className="bg-muted">
-          <TableRow>
+          <TableRow className="border-border">
             {headings.map((heading) => (
               <TableHead key={heading} className="px-4" scope="col">
                 {heading}
               </TableHead>
             ))}
+            {hasActions && (
+              <TableHead
+                className="sticky end-0 z-10 border-s border-border bg-muted px-4 lg:static lg:border-s-0"
+                scope="col"
+              >
+                {labels.actions.heading}
+              </TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
-          {items.map(({ id, displayName, email, role, status, createdAt, updatedAt }) => (
-            <TableRow key={id}>
-              <TableCell className="px-4 py-3 whitespace-normal">
-                <span className="block font-medium wrap-anywhere">{displayName}</span>
-                <span className="block text-muted-foreground wrap-anywhere">{email}</span>
-              </TableCell>
-              <TableCell className="px-4">
-                {Object.hasOwn(roles, role) ? roles[role] : labels.otherRole}
-              </TableCell>
-              <TableCell className="px-4">{labels.status[status]}</TableCell>
-              <TableCell className="px-4">
-                <time dateTime={createdAt}>{dates.format(new Date(createdAt))}</time>
-              </TableCell>
-              <TableCell className="px-4">
-                <time dateTime={updatedAt}>{dates.format(new Date(updatedAt))}</time>
-              </TableCell>
-            </TableRow>
-          ))}
+          {items.map(
+            ({ id, displayName, email, role, status, createdAt, updatedAt, availableStatus }) => (
+              <TableRow key={id} className="border-border">
+                <TableCell className="px-4 py-3 whitespace-normal">
+                  <span className="block font-medium wrap-anywhere">{displayName}</span>
+                  <span className="block text-muted-foreground wrap-anywhere">{email}</span>
+                </TableCell>
+                <TableCell className="px-4">
+                  {Object.hasOwn(roles, role) ? roles[role] : labels.otherRole}
+                </TableCell>
+                <TableCell className="px-4">
+                  <span
+                    className={`inline-flex rounded-full px-2.5 py-1 font-medium ${statusStyles[status]}`}
+                  >
+                    {labels.status[status]}
+                  </span>
+                </TableCell>
+                <TableCell className="px-4">
+                  <time dateTime={createdAt}>{dates.format(new Date(createdAt))}</time>
+                </TableCell>
+                <TableCell className="px-4">
+                  <time dateTime={updatedAt}>{dates.format(new Date(updatedAt))}</time>
+                </TableCell>
+                {hasActions && (
+                  <TableCell className="sticky end-0 border-s border-border bg-card px-4 lg:static lg:border-s-0">
+                    {availableStatus && (
+                      <AccountStatusDialog
+                        userId={id}
+                        displayName={displayName}
+                        status={availableStatus}
+                        labels={labels.actions}
+                      />
+                    )}
+                  </TableCell>
+                )}
+              </TableRow>
+            ),
+          )}
         </TableBody>
       </Table>
     </div>

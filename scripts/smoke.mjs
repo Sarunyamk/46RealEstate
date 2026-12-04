@@ -43,13 +43,15 @@ async function testBackOffice() {
   const { PrismaClient } = await import("../apps/api/dist/generated/prisma/client.js");
   const { Argon2idPasswordHasher } =
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
-  const { USER_LIST_CAPABILITY: capabilityKey } =
+  const { USER_LIST_CAPABILITY: capabilityKey, ACCOUNT_STATUS_CAPABILITY } =
     await import("../apps/api/dist/modules/user/user.constants.js");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   const password = randomBytes(24).toString("base64url");
   const email = `${randomUUID()}@example.test`;
   const adminEmail = `${randomUUID()}@example.test`;
   const invitedEmail = `${randomUUID()}@example.test`;
+  const statusTargetEmail = `${randomUUID()}@example.test`;
+  let statusTargetId;
   try {
     const passwordHash = await new Argon2idPasswordHasher().hash(password);
     await prisma.internalUser.create({
@@ -65,6 +67,11 @@ async function testBackOffice() {
       where: { key: capabilityKey },
       update: {},
       create: { key: capabilityKey },
+    });
+    await prisma.capability.upsert({
+      where: { key: ACCOUNT_STATUS_CAPABILITY },
+      update: {},
+      create: { key: ACCOUNT_STATUS_CAPABILITY },
     });
     const adminRole = await prisma.role.upsert({
       where: { key: "admin" },
@@ -83,14 +90,30 @@ async function testBackOffice() {
         passwordHash,
         roleId: adminRole.id,
         status: "ACTIVE",
-        grants: { create: { capabilityKey, effect: "ALLOW" } },
+        grants: {
+          create: [capabilityKey, ACCOUNT_STATUS_CAPABILITY].map((key) => ({
+            capabilityKey: key,
+            effect: "ALLOW",
+          })),
+        },
       },
     });
     await prisma.internalUser.create({
       data: { email: invitedEmail, displayName: "Invited account fixture", roleId: agentRole.id },
     });
+    const statusTarget = await prisma.internalUser.create({
+      data: {
+        email: statusTargetEmail,
+        displayName: "Status change fixture",
+        passwordHash,
+        roleId: agentRole.id,
+        status: "ACTIVE",
+        createdAt: new Date("2100-01-01T00:00:00.000Z"),
+      },
+    });
+    statusTargetId = statusTarget.id;
     await prisma.internalUser.createMany({
-      data: Array.from({ length: 21 }, () => ({
+      data: Array.from({ length: 26 }, () => ({
         email: `${randomUUID()}@example.test`,
         displayName: "Active account fixture",
         passwordHash,
@@ -198,16 +221,68 @@ async function testBackOffice() {
   assert.equal(legacyList.headers.get("location"), "/th/back-office/users?status=ACTIVE&page=2");
   const firstActivePage = await (await readAccounts("/th/back-office/users?status=ACTIVE")).text();
   assert.match(firstActivePage, /กรองตามสถานะ/);
+  assert.match(firstActivePage, /รายการต่อหน้า/);
+  assert.match(firstActivePage, /<option\b(?=[^>]*value="25")(?=[^>]*selected)[^>]*>25/);
+  assert.match(firstActivePage, /aria-label="ปิดใช้งาน Status change fixture"/);
+  assert.match(firstActivePage, /<button\b(?=[^>]*aria-label="ก่อนหน้า")(?=[^>]*disabled)[^>]*>/);
   assert.match(firstActivePage, /href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2"/);
   assert.ok(!firstActivePage.includes(invitedEmail));
   const secondActivePage = await (
     await readAccounts("/th/back-office/users?status=ACTIVE&page=2")
   ).text();
-  assert.match(secondActivePage, /หน้า 2/);
-  assert.match(secondActivePage, /ก่อนหน้า/);
+  assert.match(secondActivePage, /href="\/th\/back-office\/users\?status=ACTIVE"/);
+  assert.match(secondActivePage, /<button\b(?=[^>]*aria-label="ถัดไป")(?=[^>]*disabled)[^>]*>/);
+  const compactPage = await (
+    await readAccounts("/th/back-office/users?status=ACTIVE&pageSize=10")
+  ).text();
+  assert.match(compactPage, /<option\b(?=[^>]*value="10")(?=[^>]*selected)[^>]*>10/);
+  assert.equal((compactPage.match(/data-slot="alert-dialog-trigger"/g) ?? []).length, 10);
+  assert.match(
+    compactPage,
+    /href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2&amp;pageSize=10"/,
+  );
+  assert.match(compactPage, /href="\/th\/back-office\/users\?status=INVITED&amp;pageSize=10"/);
+  const invalidPageSize = await (await readAccounts("/th/back-office/users?pageSize=30")).text();
+  assert.match(invalidPageSize, /ลิงก์ตัวกรองหรือเลขหน้าไม่ถูกต้อง/);
   const emptyPage = await (await readAccounts("/th/back-office/users?page=1000")).text();
   assert.match(emptyPage, /ไม่พบบัญชีตามตัวกรองนี้/);
   console.log("Back Office account list smoke passed");
+
+  const targetLogin = await requestLogin(web, { email: statusTargetEmail, password });
+  assert.equal(targetLogin.status, 204);
+  const targetCookie = targetLogin.headers.get("set-cookie").split(";", 1)[0];
+  const patchAccount = (session, origin, body) =>
+    fetch(web + `/api/users/${statusTargetId}/status`, {
+      method: "PATCH",
+      headers: {
+        origin,
+        "content-type": "application/json",
+        ...(session && { cookie: session }),
+      },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await patchAccount(undefined, web, { status: "DISABLED" })).status, 401);
+  assert.equal(
+    (await patchAccount(adminCookie, "https://cross-origin.invalid", { status: "DISABLED" }))
+      .status,
+    403,
+  );
+  assert.equal((await patchAccount(cookie, web, { status: "DISABLED" })).status, 403);
+  assert.equal((await patchAccount(adminCookie, web, { status: "INVITED" })).status, 400);
+  const deactivated = await patchAccount(adminCookie, web, { status: "DISABLED" });
+  assert.equal(deactivated.status, 204);
+  assert.match(deactivated.headers.get("cache-control"), /no-store/);
+  assert.equal(
+    (await fetch(portal, { headers: { cookie: targetCookie }, redirect: "manual" })).headers.get(
+      "location",
+    ),
+    "/th/back-office/sign-in",
+  );
+  const disabledPage = await (await readAccounts("/th/back-office/users?status=DISABLED")).text();
+  assert.match(disabledPage, /aria-label="เปิดใช้งาน Status change fixture"/);
+  assert.equal((await patchAccount(adminCookie, web, { status: "ACTIVE" })).status, 204);
+  assert.equal((await requestLogin(web, { email: statusTargetEmail, password })).status, 204);
+  console.log("Back Office account status smoke passed");
   const rotated = await requestLogin(web, { email, password }, cookie);
   assert.equal(rotated.status, 204);
   const newCookie = rotated.headers.get("set-cookie").split(";", 1)[0];
@@ -226,6 +301,11 @@ async function testBackOffice() {
   assert.match(logout.headers.get("set-cookie"), /Max-Age=0/i);
   const revoked = await fetch(portal, { headers: { cookie: newCookie }, redirect: "manual" });
   assert.equal(revoked.headers.get("location"), "/th/back-office/sign-in");
+  const revokedList = await fetch(accountList, {
+    headers: { cookie: newCookie },
+    redirect: "manual",
+  });
+  assert.equal(revokedList.headers.get("location"), "/th/back-office/sign-in");
   console.log("Back Office sign-in and logout smoke passed");
 }
 

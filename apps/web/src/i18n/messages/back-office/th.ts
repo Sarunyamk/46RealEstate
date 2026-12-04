@@ -1,6 +1,9 @@
 export const backOfficeMessages = {
   backOffice: {
     name: "ระบบหลังบ้าน",
+    overview: "ภาพรวม",
+    navigation: "เมนูระบบหลังบ้าน",
+    publicSite: "เปิดเว็บไซต์",
     signIn: "เข้าสู่ระบบ",
     signOut: "ออกจากระบบ",
     email: "อีเมลที่ใช้ทำงาน",
@@ -23,6 +26,8 @@ export const backOfficeMessages = {
     statusLabel: "สถานะ",
     createdAt: "สร้างเมื่อ",
     updatedAt: "แก้ไขล่าสุด",
+    description: "ดูรายชื่อและจัดการสถานะบัญชีของทีม",
+    loading: "กำลังโหลดรายชื่อบัญชี",
     status: { INVITED: "รอรับคำเชิญ", ACTIVE: "ใช้งานอยู่", DISABLED: "ปิดใช้งาน" },
     roles: { superadmin: "ผู้ดูแลระบบระดับสูง", admin: "ผู้ดูแลระบบ", manager: "ผู้จัดการ", agent: "ตัวแทน" },
     otherRole: "บทบาทอื่น",
@@ -31,9 +36,29 @@ export const backOfficeMessages = {
     invalidQuery: "ลิงก์ตัวกรองหรือเลขหน้าไม่ถูกต้อง",
     clearFilters: "กลับไปดูรายชื่อทั้งหมด",
     pagination: "หน้ารายชื่อบัญชี",
-    page: "หน้า {page}",
+    rowsPerPage: "รายการต่อหน้า",
     previous: "ก่อนหน้า",
     next: "ถัดไป",
+    actions: {
+      heading: "จัดการบัญชี",
+      cancel: "ยกเลิก",
+      pending: "กำลังบันทึก…",
+      forbidden: "คุณไม่มีสิทธิ์เปลี่ยนสถานะบัญชีนี้",
+      conflict: "บัญชีนี้เปลี่ยนสถานะไม่ได้ กรุณาโหลดรายชื่อใหม่",
+      unavailable: "บันทึกสถานะไม่ได้ กรุณาลองอีกครั้ง",
+      ACTIVE: {
+        button: "เปิดใช้งาน",
+        title: "ยืนยันการเปิดบัญชี",
+        description: "บัญชีนี้จะกลับมาเข้าสู่ระบบได้ด้วยรหัสผ่านเดิม",
+        success: "เปิดใช้งานบัญชีแล้ว",
+      },
+      DISABLED: {
+        button: "ปิดใช้งาน",
+        title: "ยืนยันการปิดบัญชี",
+        description: "บัญชีนี้จะออกจากระบบทุกอุปกรณ์และเข้าสู่ระบบไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง",
+        success: "ปิดใช้งานบัญชีแล้ว",
+      },
+    },
   },
 };
 

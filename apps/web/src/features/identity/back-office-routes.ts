@@ -1,14 +1,20 @@
 import { backOfficeLocale } from "@/i18n/locales";
+import { defaultAccountPageSize } from "./account-list.constants";
 import type { AccountStatus } from "./account-list-query";
 
 export const backOfficePath = `/${backOfficeLocale}/back-office`;
 
 export const signInPath = `${backOfficePath}/sign-in`;
 
-export function accountListPath(status?: AccountStatus, page = 1) {
+export function accountListPath({
+  status,
+  page = 1,
+  pageSize = defaultAccountPageSize,
+}: { status?: AccountStatus | undefined; page?: number; pageSize?: number } = {}) {
   const query = new URLSearchParams();
   if (status) query.set("status", status);
   if (page > 1) query.set("page", String(page));
+  if (pageSize !== defaultAccountPageSize) query.set("pageSize", String(pageSize));
   const path = `${backOfficePath}/users`;
   return query.size ? `${path}?${query}` : path;
 }
