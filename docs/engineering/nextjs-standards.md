@@ -34,7 +34,7 @@ app/
 ## Localization
 
 - `apps/web/src/i18n/locales.ts` owns supported locales, native language names and the default route locale.
-- Store static UI copy in `apps/web/src/i18n/messages/<locale>.ts` grouped by the UI area or feature that owns it. The current groups are `header` and `home`. Split a group into its own file per language once it becomes large enough to maintain independently.
+- Store static UI copy in `apps/web/src/i18n/messages/<locale>.ts` grouped by the UI area or feature that owns it. Split a group into its own file per language once it becomes large enough to maintain independently.
 - Add keys to the Thai catalog and match them in English in the same change. Type checking detects missing or mismatched keys. Use server-side `getMessages(locale)` and pass the relevant copy as props to Client Components.
 - Localized content edited in Back Office, such as Listing descriptions and articles, comes from the API. Format runtime values such as prices and dates using the active locale.
 
@@ -113,6 +113,7 @@ Official error-handling reference: https://nextjs.org/docs/app/getting-started/e
 
 ## Design System
 
+- Use the [approved Prototype](../../prototype/README.md) as the visual reference for production pages. Match layout, navigation and visual hierarchy, and use current product requirements to determine visible features and actions.
 - `packages/ui` contains presentation primitives, tokens and accessible interaction patterns.
 - Business components remain in the consuming app/feature.
 - Navy + muted gold direction; exact tokens await approved brand inputs.

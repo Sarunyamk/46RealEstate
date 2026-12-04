@@ -10,6 +10,12 @@
     "./field-error": "./src/components/field-error.tsx",
     "./input": "./src/components/input.tsx",
     "./label": "./src/components/label.tsx",
+    "./table": "./src/components/table.tsx",
+    "./table-header": "./src/components/table-header.tsx",
+    "./table-body": "./src/components/table-body.tsx",
+    "./table-row": "./src/components/table-row.tsx",
+    "./table-head": "./src/components/table-head.tsx",
+    "./table-cell": "./src/components/table-cell.tsx",
     "./styles.css": "./src/styles/globals.css"
   },
   "scripts": {

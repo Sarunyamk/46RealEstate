@@ -43,18 +43,60 @@ async function testBackOffice() {
   const { PrismaClient } = await import("../apps/api/dist/generated/prisma/client.js");
   const { Argon2idPasswordHasher } =
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
+  const { USER_LIST_CAPABILITY: capabilityKey } =
+    await import("../apps/api/dist/modules/user/user.constants.js");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   const password = randomBytes(24).toString("base64url");
   const email = `${randomUUID()}@example.test`;
+  const adminEmail = `${randomUUID()}@example.test`;
+  const invitedEmail = `${randomUUID()}@example.test`;
   try {
+    const passwordHash = await new Argon2idPasswordHasher().hash(password);
     await prisma.internalUser.create({
       data: {
         email,
         displayName: "Smoke fixture",
         status: "ACTIVE",
-        passwordHash: await new Argon2idPasswordHasher().hash(password),
+        passwordHash,
         role: { create: { key: randomUUID() } },
       },
+    });
+    await prisma.capability.upsert({
+      where: { key: capabilityKey },
+      update: {},
+      create: { key: capabilityKey },
+    });
+    const adminRole = await prisma.role.upsert({
+      where: { key: "admin" },
+      update: {},
+      create: { key: "admin" },
+    });
+    const agentRole = await prisma.role.upsert({
+      where: { key: "agent" },
+      update: {},
+      create: { key: "agent" },
+    });
+    await prisma.internalUser.create({
+      data: {
+        email: adminEmail,
+        displayName: "Account list administrator",
+        passwordHash,
+        roleId: adminRole.id,
+        status: "ACTIVE",
+        grants: { create: { capabilityKey, effect: "ALLOW" } },
+      },
+    });
+    await prisma.internalUser.create({
+      data: { email: invitedEmail, displayName: "Invited account fixture", roleId: agentRole.id },
+    });
+    await prisma.internalUser.createMany({
+      data: Array.from({ length: 21 }, () => ({
+        email: `${randomUUID()}@example.test`,
+        displayName: "Active account fixture",
+        passwordHash,
+        roleId: agentRole.id,
+        status: "ACTIVE",
+      })),
     });
   } finally {
     await prisma.$disconnect();
@@ -118,6 +160,42 @@ async function testBackOffice() {
   assert.ok(!html.includes(cookie.slice(cookie.indexOf("=") + 1)));
   assert.ok(!html.includes(password));
   assert.ok(!html.includes(email));
+  const accountList = web + "/th/back-office/users";
+  assert.equal(
+    (await fetch(accountList, { redirect: "manual" })).headers.get("location"),
+    "/th/back-office/sign-in",
+  );
+  const forbidden = await (await fetch(accountList, { headers: { cookie } })).text();
+  assert.match(forbidden, /คุณไม่มีสิทธิ์ดูรายชื่อบัญชี/);
+  assert.ok(!forbidden.includes(invitedEmail));
+
+  const administrator = await requestLogin(web, { email: adminEmail, password });
+  assert.equal(administrator.status, 204);
+  const adminCookie = administrator.headers.get("set-cookie").split(";", 1)[0];
+  const readAccounts = (path) => fetch(web + path, { headers: { cookie: adminCookie } });
+  const invited = await readAccounts("/th/back-office/users?status=INVITED");
+  assert.equal(invited.status, 200);
+  assert.match(invited.headers.get("cache-control"), /no-store/);
+  const invitedHtml = await invited.text();
+  assert.match(invitedHtml, /data-slot="table"/);
+  assert.match(invitedHtml, /รอรับคำเชิญ/);
+  assert.match(invitedHtml, /noindex, nofollow/);
+  assert.ok(invitedHtml.includes(invitedEmail));
+  assert.ok(!invitedHtml.includes(adminEmail));
+  assert.ok(!invitedHtml.includes(adminCookie.slice(adminCookie.indexOf("=") + 1)));
+
+  const firstActivePage = await (await readAccounts("/en/back-office/users?status=ACTIVE")).text();
+  assert.match(firstActivePage, /Filter by status/);
+  assert.match(firstActivePage, /href="\/en\/back-office\/users\?status=ACTIVE&amp;page=2"/);
+  assert.ok(!firstActivePage.includes(invitedEmail));
+  const secondActivePage = await (
+    await readAccounts("/en/back-office/users?status=ACTIVE&page=2")
+  ).text();
+  assert.match(secondActivePage, /Page 2/);
+  assert.match(secondActivePage, /Previous/);
+  const emptyPage = await (await readAccounts("/en/back-office/users?page=1000")).text();
+  assert.match(emptyPage, /No accounts match this filter/);
+  console.log("Back Office account list smoke passed");
   const rotated = await requestLogin(web, { email, password }, cookie);
   assert.equal(rotated.status, 204);
   const newCookie = rotated.headers.get("set-cookie").split(";", 1)[0];

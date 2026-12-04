@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: หน้ารายชื่อบัญชี Back Office ฝั่ง Next
+- Active objective: ปรับหน้ารายชื่อและ Back Office shell ตาม Prototype ที่ Product Owner รับแล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ส่งหน้ารายชื่อบัญชีฝั่ง Next หลังทดสอบกับ Nest และ PostgreSQL ตาม [Progress](./PROGRESS.md#phase-1-review)
+ส่ง Back Office shell และหน้ารายชื่อที่ปรับตาม Prototype ให้ตรวจบนเดสก์ท็อปและมือถือ ตาม [Progress](./PROGRESS.md#phase-1-review)
 
 ## Phase 1 Review Order
 

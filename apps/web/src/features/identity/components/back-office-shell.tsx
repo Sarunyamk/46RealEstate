@@ -35,11 +35,7 @@ export async function BackOfficeShell({
             ))}
         </nav>
       </header>
-      <main className="grid flex-1 place-items-center py-10 sm:py-16">
-        <section className="w-full max-w-md rounded-xl border border-border bg-card px-6 py-8 sm:p-10">
-          {children}
-        </section>
-      </main>
+      <main className="flex min-w-0 flex-1 flex-col py-10 sm:py-16">{children}</main>
     </div>
   );
 }

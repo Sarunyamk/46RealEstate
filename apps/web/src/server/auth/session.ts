@@ -16,8 +16,12 @@ export function clearSessionCookie(response: NextResponse) {
   response.cookies.set(SESSION_COOKIE, "", { ...SESSION_COOKIE_OPTIONS, maxAge: 0 });
 }
 
+export async function readBackOfficeSessionToken() {
+  return (await cookies()).get(SESSION_COOKIE)?.value;
+}
+
 export async function readBackOfficeSession() {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = await readBackOfficeSessionToken();
   if (!token) return "signed-out";
   try {
     const result = await fetchSession(token);

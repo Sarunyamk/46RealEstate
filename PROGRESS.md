@@ -67,7 +67,9 @@
 - [x] Product Owner [ยกเลิก MFA](./docs/planning/open-items.md#phase-1--back-office-sign-in-scope) เมื่อ 2026-12-04 คอลัมน์ `mfa_verified_at` ใน Session ยังไม่ได้ใช้โดย runtime
 - [x] Product Owner รับ [HTTP endpoint ปิด–เปิดบัญชีฝั่ง Nest](./apps/api/src/modules/user/user.controller.ts) เมื่อ 2026-12-04 — `PATCH /api/v1/admin/users/{userId}/status` ใช้ session จาก Nest และตรวจสิทธิ์ก่อนเขียนสถานะ รัน PostgreSQL 55/55 รวม [HTTP integration ใหม่ 3 เคส](./apps/api/test/user-account-status.test.mjs) ตรวจ validation, session/role denial, การส่งซ้ำ, revoke และ Audit Event ผ่าน lint, format, workspace typecheck, Nest build, OpenAPI/client freshness และ Back Office sign-in/logout smoke
 - [x] Product Owner รับ [API รายชื่อบัญชีฝั่ง Nest](./apps/api/src/modules/user/user.controller.ts) ตาม [USER-LIST-Q01–Q02](./docs/planning/open-items.md#phase-1--back-office-user-list) — `GET /api/v1/admin/users` ตรวจขอบเขต Role และ `user.list.read` แยกจากสิทธิ์ปิด–เปิด ตรวจ PostgreSQL 59/59 รวม [HTTP integration ใหม่ 4 เคส](./apps/api/test/user-account-status.test.mjs) ผ่าน lint, format, workspace typecheck, Nest build, OpenAPI/client freshness และ Back Office sign-in/logout smoke
-- [ ] หน้ารายชื่อบัญชีฝั่ง Next ใช้ generated client และ session ฝั่ง Server ทดสอบตัวกรองและ pagination กับ Nest ก่อนส่งตรวจ
+- [x] Product Owner รับ [หน้ารายชื่อบัญชีฝั่ง Next](./apps/web/src/features/identity/components/account-list-screen.tsx) หลังตรวจพรีวิวบนเครื่อง — ตารางจาก shadcn CLI 4.23.1 แยกแต่ละ component ใน `packages/ui` ใช้ generated client ฝั่ง Server ทดสอบ Nest/PostgreSQL 59/59 และ [HTTP smoke](./scripts/smoke.mjs) ครอบคลุม TH/EN, redirect เมื่อขาด session, ข้อความเมื่อไม่มีสิทธิ์, ตัวกรอง, pagination, empty state และ no-store/noindex ผ่าน lint, format, workspace typecheck, Next Webpack build และ contract freshness
+  - ตรวจ Chrome ที่ 360px แล้ว หน้าหลักไม่มี horizontal overflow เลื่อนตารางได้ภายในกรอบ และใช้ Tab/Enter เลือกตัวกรองขณะเปิด reduced motion ได้
+- [ ] ปรับ Back Office shell และหน้ารายชื่อให้ตรงกับ [Prototype Users & Roles](./prototype/views-admin.js#L129) โดยเทียบแถบเมนู ส่วนหัว และตาราง ตาม [Next.js Standards](./docs/engineering/nextjs-standards.md#design-system) ส่งตรวจ UI แยกก่อนทำปุ่มปิด–เปิดบัญชี
 
 ## Phase Status
 
@@ -79,7 +81,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — account list HTTP accepted, Next account list next |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Next account list accepted, prototype UI alignment next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |
