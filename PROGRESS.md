@@ -70,7 +70,8 @@
 - [x] Product Owner รับ [หน้ารายชื่อบัญชีฝั่ง Next](./apps/web/src/features/identity/components/account-list-screen.tsx) หลังตรวจพรีวิวบนเครื่อง — ตารางจาก shadcn CLI 4.23.1 แยกแต่ละ component ใน `packages/ui` ใช้ generated client ฝั่ง Server ทดสอบ Nest/PostgreSQL 59/59 และ [HTTP smoke](./scripts/smoke.mjs) ครอบคลุม TH/EN, redirect เมื่อขาด session, ข้อความเมื่อไม่มีสิทธิ์, ตัวกรอง, pagination, empty state และ no-store/noindex ผ่าน lint, format, workspace typecheck, Next Webpack build และ contract freshness
   - ตรวจ Chrome ที่ 360px แล้ว หน้าหลักไม่มี horizontal overflow เลื่อนตารางได้ภายในกรอบ และใช้ Tab/Enter เลือกตัวกรองขณะเปิด reduced motion ได้
 - [x] Product Owner รับการแยกภาษา — Back Office ภาษาไทยที่ `/th/back-office` และ Public ไทย–อังกฤษ [HTTP smoke](./scripts/smoke.mjs) ตรวจข้อความภาษาไทย, การสลับภาษา Public และ redirect จาก URL อังกฤษเดิมที่เก็บพารามิเตอร์ตัวกรอง/หน้าไว้ ผ่าน PostgreSQL 59/59, Next Webpack build, typecheck, lint, format และ OpenAPI/client freshness
-- [ ] ปรับ Back Office shell และหน้ารายชื่อให้ตรงกับ [Prototype Users & Roles](./prototype/views-admin.js#L129) โดยเทียบแถบเมนู ส่วนหัว และตาราง ตาม [Next.js Standards](./docs/engineering/nextjs-standards.md#design-system) ส่งตรวจ UI แยกก่อนทำปุ่มปิด–เปิดบัญชี
+- [ ] ชุด Users & Roles ฝั่ง Next รวมปุ่มและ flow ปิด–เปิดบัญชีกับการปรับ Back Office shell, แถบเมนู, ส่วนหัว และตารางตาม [Prototype Users & Roles](./prototype/views-admin.js#L129) ส่งตรวจผ่านพรีวิวเดียวตาม [Next.js Standards](./docs/engineering/nextjs-standards.md#design-system)
+  - Resume: อ่าน [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) และใช้คำแนะนำที่ตรวจแล้วสำหรับตารางบนมือถือ, keyboard focus และ focus return หลังปิด dialog ยืนยัน พร้อมทดสอบจาก Next ถึง Nest ด้วยบัญชี Demo ที่มีสิทธิ์จริง
 
 ## Phase Status
 
@@ -82,7 +83,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Next account list accepted, prototype UI alignment next |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Thai Back Office accepted, Users & Roles actions and UI next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

@@ -115,6 +115,7 @@ Official error-handling reference: https://nextjs.org/docs/app/getting-started/e
 ## Design System
 
 - Use the [approved Prototype](../../prototype/README.md) as the visual reference for production pages. Match layout, navigation and visual hierarchy, and use current product requirements to determine visible features and actions.
+- Implement each user-facing flow with its UX/UI in the same Next.js work package and review it through a working preview. Follow the [bounded task workflow](./documentation-governance.md#when-finishing-a-bounded-task).
 - `packages/ui` contains presentation primitives, tokens and accessible interaction patterns.
 - Business components remain in the consuming app/feature.
 - Navy + muted gold direction; exact tokens await approved brand inputs.
