@@ -100,8 +100,8 @@ Decision IDs:
 
 ## Phase 1 — Back Office User List
 
-- [ ] `USER-LIST-Q01` ขอบเขตที่ Admin มองเห็น — A แสดงเฉพาะ Manager และ Agent · B แสดง Manager, Agent และ Admin คนอื่น โดยเห็น Admin คนอื่นแบบอ่านอย่างเดียว การปิด–เปิดบัญชีใช้สิทธิ์เดิม
-- [ ] `USER-LIST-Q02` ตำแหน่งบัญชีรอรับคำเชิญ — A รวมในรายชื่อบัญชีพร้อมสถานะและตัวกรอง · B แสดงในหน้าคำเชิญแยกจากรายชื่อบัญชีที่เคยใช้งาน
+- [x] `USER-LIST-Q01: A` Admin เห็นเฉพาะ Manager และ Agent
+- [x] `USER-LIST-Q02: A` รวมบัญชีรอรับคำเชิญในรายชื่อพร้อมสถานะและตัวกรอง
 
 ## Future Scope — Not MVP
 

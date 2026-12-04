@@ -171,6 +171,71 @@ export type LogoutResponses = {
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
 
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'INVITED' | 'ACTIVE' | 'DISABLED';
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/admin/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * Invalid query
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    200: {
+        items: Array<{
+            id: string;
+            displayName: string;
+            email: string;
+            status: 'INVITED' | 'ACTIVE' | 'DISABLED';
+            role: string;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+        page: number;
+        pageSize: number;
+        hasNextPage: boolean;
+    };
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
 export type ChangeAccountStatusData = {
     body: {
         status: 'ACTIVE' | 'DISABLED';

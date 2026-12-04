@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
-import { ACCOUNT_STATUS_CAPABILITY } from "../dist/modules/user/user.constants.js";
+import {
+  ACCOUNT_STATUS_CAPABILITY,
+  USER_LIST_CAPABILITY,
+} from "../dist/modules/user/user.constants.js";
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
 import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/password-hasher.interface.js";
@@ -32,14 +35,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     inbox = app.get(ACCOUNT_LINK_DELIVERY);
     passwordHash = await app.get(PASSWORD_HASHER).hash(password);
 
-    await prisma.capability.create({ data: { key: ACCOUNT_STATUS_CAPABILITY } });
+    const administrativeCapabilities = [ACCOUNT_STATUS_CAPABILITY, USER_LIST_CAPABILITY];
+    await prisma.capability.createMany({
+      data: administrativeCapabilities.map((key) => ({ key })),
+    });
     for (const key of ["superadmin", "admin", "manager", "agent"]) {
       const hasCapability = key === "superadmin" || key === "admin";
       const role = await prisma.role.create({
         data: {
           key,
           ...(hasCapability && {
-            roleCapabilities: { create: { capabilityKey: ACCOUNT_STATUS_CAPABILITY } },
+            roleCapabilities: {
+              create: administrativeCapabilities.map((capabilityKey) => ({ capabilityKey })),
+            },
           }),
         },
       });
@@ -89,6 +97,103 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
       body: JSON.stringify(body),
     });
   }
+
+  function getUsers(token, query = "") {
+    return fetch(`${apiUrl}/api/v1/admin/users${query}`, {
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  }
+
+  test("GET lists only staff for Admin and includes privileged accounts for Superadmin", async () => {
+    const admin = await createUser("admin");
+    const superadmin = await createUser("superadmin");
+    const manager = await createUser("manager");
+    const invitedAgent = await createUser("agent", "INVITED");
+    const adminLogin = await auth.login({ email: admin.email, password });
+    const superadminLogin = await auth.login({ email: superadmin.email, password });
+
+    const response = await getUsers(adminLogin.token);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const page = await response.json();
+    expect(page).toMatchObject({ page: 1, pageSize: 20, hasNextPage: false });
+    expect(page.items.map(({ id }) => id).sort()).toEqual([manager.id, invitedAgent.id].sort());
+    expect(page.items.find(({ id }) => id === manager.id)).toEqual({
+      id: manager.id,
+      email: manager.email,
+      displayName: manager.displayName,
+      status: "ACTIVE",
+      role: "manager",
+      createdAt: manager.createdAt.toISOString(),
+      updatedAt: manager.updatedAt.toISOString(),
+    });
+    expect(page.items).toContainEqual(
+      expect.objectContaining({ id: invitedAgent.id, status: "INVITED" }),
+    );
+
+    const all = await getUsers(superadminLogin.token, "?pageSize=100");
+    expect(all.status).toBe(200);
+    expect((await all.json()).items.map(({ id }) => id)).toEqual(
+      expect.arrayContaining([admin.id, superadmin.id, manager.id, invitedAgent.id]),
+    );
+  });
+
+  test("GET filters invitations and paginates ties in a stable order for Admin", async () => {
+    const admin = await createUser("admin");
+    const first = await createUser("manager", "INVITED");
+    const second = await createUser("agent", "INVITED");
+    const newest = await createUser("agent", "ACTIVE");
+    const hidden = await createUser("admin", "INVITED");
+    await prisma.internalUser.updateMany({
+      where: { id: { in: [first.id, second.id, newest.id, hidden.id] } },
+      data: { createdAt: new Date("2099-01-01T00:00:00.000Z") },
+    });
+    const { token } = await auth.login({ email: admin.email, password });
+    const query = "?status=INVITED&pageSize=1&page=";
+    const firstPage = await (await getUsers(token, query + "1")).json();
+    const secondPage = await (await getUsers(token, query + "2")).json();
+    expect(firstPage).toMatchObject({ page: 1, pageSize: 1, hasNextPage: true });
+    expect(secondPage).toMatchObject({ page: 2, pageSize: 1 });
+    expect([...firstPage.items, ...secondPage.items].map(({ id }) => id)).toEqual(
+      [first.id, second.id].sort().reverse(),
+    );
+  });
+
+  test("GET requires an active session, read capability and an authorized role", async () => {
+    const admin = await createUser("admin");
+    const manager = await createUser("manager");
+    const adminLogin = await auth.login({ email: admin.email, password });
+    const managerLogin = await auth.login({ email: manager.email, password });
+    expect((await getUsers()).status).toBe(401);
+    await prisma.userGrant.createMany({
+      data: [
+        { userId: manager.id, capabilityKey: USER_LIST_CAPABILITY, effect: "ALLOW" },
+        { userId: admin.id, capabilityKey: USER_LIST_CAPABILITY, effect: "DENY" },
+      ],
+    });
+    expect((await getUsers(managerLogin.token)).status).toBe(403);
+    expect((await getUsers(adminLogin.token)).status).toBe(403);
+    await auth.logout(adminLogin.token);
+    expect((await getUsers(adminLogin.token)).status).toBe(401);
+  });
+
+  test("GET rejects unsupported filters, non-integers, duplicate values and unbounded pages", async () => {
+    const admin = await createUser("admin");
+    const { token } = await auth.login({ email: admin.email, password });
+    for (const query of [
+      "status=ARCHIVED",
+      "status=ACTIVE&status=DISABLED",
+      "page=1.5",
+      "page=0",
+      "page=1001",
+      "pageSize=101",
+      "role=admin",
+    ]) {
+      const result = await getUsers(token, `?${query}`);
+      expect(result.status, query).toBe(400);
+      expect(await result.json()).toMatchObject({ code: "INVALID_REQUEST", status: 400 });
+    }
+  });
 
   test("PATCH uses the authenticated actor and handles repeat requests through HTTP", async () => {
     const actor = await createUser("admin");

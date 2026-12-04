@@ -24,9 +24,20 @@ import {
   USER_REPOSITORY,
   type AccountStatusChange,
   type CapabilityContext,
+  type UserListQuery,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
-import { INVITATION_LIFETIME_MS, PASSWORD_RESET_LIFETIME_MS } from "./user.constants.js";
+import {
+  INVITATION_LIFETIME_MS,
+  PASSWORD_RESET_LIFETIME_MS,
+  STAFF_ACCOUNT_ROLES,
+  USER_LIST_CAPABILITY,
+  USER_LIST_MAX_PAGE,
+} from "./user.constants.js";
+
+function isStaffAccount(role: string): boolean {
+  return STAFF_ACCOUNT_ROLES.some((staffRole) => staffRole === role);
+}
 
 interface PasswordLinkInput {
   token: string;
@@ -54,6 +65,21 @@ export class UserService {
     return context !== null && this.permitsCapability(context);
   }
 
+  async listUsers(actorId: string, query: UserListQuery) {
+    const actor = await this.users.findCapabilityContext(actorId, USER_LIST_CAPABILITY);
+    if (!actor || !this.permitsCapability(actor)) return null;
+    if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
+
+    const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
+    const records = await this.users.listUsers(query, roleScope);
+    return {
+      items: records.slice(0, query.pageSize),
+      page: query.page,
+      pageSize: query.pageSize,
+      hasNextPage: query.page < USER_LIST_MAX_PAGE && records.length > query.pageSize,
+    };
+  }
+
   changeAccountStatus(input: AccountStatusChange) {
     if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
 
@@ -67,9 +93,7 @@ export class UserService {
       }
       if (!target) return "not-found";
       const canManageTarget =
-        target.role === "manager" ||
-        target.role === "agent" ||
-        (actorRole === "superadmin" && target.role === "admin");
+        isStaffAccount(target.role) || (actorRole === "superadmin" && target.role === "admin");
       if (!canManageTarget) return "forbidden";
       if (target.status === "INVITED" || !target.hasPassword) return "invalid-status";
       return target.status === input.status ? "unchanged" : "apply";

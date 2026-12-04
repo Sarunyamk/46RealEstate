@@ -1,5 +1,5 @@
 import type { AccountLinkPurpose } from "./account-link-tokens.interface.js";
-import type { MANAGED_ACCOUNT_STATUSES } from "../user.constants.js";
+import type { INTERNAL_USER_STATUSES, MANAGED_ACCOUNT_STATUSES } from "../user.constants.js";
 
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
@@ -44,6 +44,22 @@ export interface CapabilityContext {
   userGrant: "ALLOW" | "DENY" | undefined;
 }
 
+export interface UserListQuery {
+  status?: (typeof INTERNAL_USER_STATUSES)[number] | undefined;
+  page: number;
+  pageSize: number;
+}
+
+export interface UserListRecord {
+  id: string;
+  displayName: string;
+  email: string;
+  status: (typeof INTERNAL_USER_STATUSES)[number];
+  role: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export interface AccountStatusContext extends CapabilityContext {
   target: {
     role: string;
@@ -64,6 +80,7 @@ export type AccountStatusResult =
   | "invalid-session";
 
 export interface UserRepositoryPort {
+  listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListRecord[]>;
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(
     input: AccountStatusChange,

@@ -27,6 +27,7 @@ GET  /public/content/{type}/{slug}
 POST /public/inquiries
 
 POST /admin/auth/*
+GET  /admin/users
 PATCH /admin/users/{userId}/status
 GET  /admin/properties
 POST /admin/properties

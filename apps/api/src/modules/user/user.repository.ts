@@ -12,6 +12,8 @@ import type {
   InvitationIssueResult,
   PasswordLinkRedemption,
   PasswordResetIssue,
+  UserListQuery,
+  UserListRecord,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import { ACCOUNT_STATUS_CAPABILITY } from "./user.constants.js";
@@ -33,6 +35,31 @@ function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
 @Injectable()
 export class UserRepository implements UserRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  async listUsers(
+    { status, page, pageSize }: UserListQuery,
+    roleScope?: readonly string[],
+  ): Promise<UserListRecord[]> {
+    const users = await this.prisma.client.internalUser.findMany({
+      where: {
+        ...(status && { status }),
+        ...(roleScope && { role: { key: { in: [...roleScope] } } }),
+      },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (page - 1) * pageSize,
+      take: pageSize + 1,
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        status: true,
+        role: { select: { key: true } },
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+    return users.map(({ role, ...user }) => ({ ...user, role: role.key }));
+  }
 
   findCapabilityContext(userId: string, capabilityKey: string) {
     return this.readCapabilityContext(this.prisma.client, userId, capabilityKey);
