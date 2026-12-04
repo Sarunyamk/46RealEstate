@@ -57,7 +57,9 @@
 - [x] Product Owner รับ Back Office sign-in ฝั่ง Next เมื่อ 2026-12-03 — ใช้ Input และ Label จาก shadcn CLI 4.23.1 (`add input field`) และแยก Field, FieldLabel กับ FieldError เป็นไฟล์ละ component [SignInForm](./apps/web/src/features/identity/forms/sign-in-form.tsx) ใช้ [signInFields](./apps/web/src/features/identity/forms/sign-in-fields.ts) เพื่อเรนเดอร์ markup เดียวด้วย `map` ร่วมกับ React Hook Form, Zod และ `useTransition`
   - ตรวจจาก workspace จริงผ่าน frozen install, lint, format, typecheck, Nest build, Next Webpack build, OpenAPI freshness, PostgreSQL 17/17 และ [HTTP smoke](./scripts/smoke.mjs) ซึ่งยืนยัน `data-slot`, label association, sign-in และ logout หลังเปลี่ยน component แล้ว CLI dry-run ชี้ไฟล์ไปที่ `packages/ui` ชุดก่อนเปลี่ยน source ผ่าน Chrome ที่ 360px และ reduced motion รวม validation ภาษาไทยกับการเข้า/ออกระบบด้วยแป้นพิมพ์
   - รอบรวม markup ผ่าน lint, format, typecheck, Next Webpack build, PostgreSQL 17/17 และ HTTP smoke ที่ตรวจ label และ autocomplete ของทั้งสองช่อง
-- [ ] ชุดถัดไปคือ Invitation และ User lifecycle ฝั่ง Nest ตาม [Phase 1 Review Order](./PROJECT_STATE.md#phase-1-review-order) เริ่มจากขอบเขตบัญชีใน [Roles and Permissions](./docs/product/roles-permissions.md)
+- [x] Product Owner ยืนยัน [`IDENTITY-Q01–Q03`](./docs/planning/open-items.md#phase-1--account-lifecycle) เมื่อ 2026-12-04
+- [x] Product Owner รับชุดรับคำเชิญและตั้งรหัสผ่านครั้งแรกฝั่ง Nest เมื่อ 2026-12-04 — [UserService](./apps/api/src/modules/user/user.service.ts), [UserRepository](./apps/api/src/modules/user/user.repository.ts) และ [PasswordHasherModule](./apps/api/src/platform/password-hasher/password-hasher.module.ts) ทดสอบ PostgreSQL 26/26 รวม [9 เคสใหม่](./apps/api/test/user-invitation.test.mjs) ครอบคลุมหมดอายุ การใช้ซ้ำพร้อมกัน และ rollback ถ้า Audit Event เขียนไม่สำเร็จ ผ่าน lint, format, typecheck, Nest build, Next Webpack build, OpenAPI freshness และ Back Office smoke
+- [ ] ชุดถัดไปคือออกคำเชิญและส่งลิงก์ผ่าน adapter ทดสอบในเครื่อง ใช้กติกาใน [Internal User Lifecycle](./docs/product/roles-permissions.md#internal-user-lifecycle) ส่งชุด Nest ตรวจรับก่อนทำ Next
 
 ## Phase Status
 
@@ -69,7 +71,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Nest Auth and Next Back Office sign-in accepted |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — invitation acceptance verified, issuance next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

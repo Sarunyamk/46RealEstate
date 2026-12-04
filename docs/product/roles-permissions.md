@@ -49,6 +49,12 @@ Public actors cannot create, edit or publish Property/Listing records.
 - Sensitive data access is least-privilege and audited.
 - There is no Agent commission, sales performance or revenue permission in MVP.
 
+## Internal User Lifecycle
+
+- Send invitation and password reset links to the Internal User by email. Use a local delivery adapter in development. The production delivery provider is selected separately.
+- An invitation link expires after 24 hours. A password reset link expires after 30 minutes. Each link is single-use.
+- The account holder chooses the password after opening the link. New Back Office passwords require at least 15 characters, including on reset.
+
 ## Resource Lifecycle
 
 - Published Property/Listing cannot be hard-deleted; use Archive.

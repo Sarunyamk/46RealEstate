@@ -42,7 +42,7 @@ async function testBackOffice() {
   const { PrismaPg } = requireApi("@prisma/adapter-pg");
   const { PrismaClient } = await import("../apps/api/dist/generated/prisma/client.js");
   const { Argon2idPasswordHasher } =
-    await import("../apps/api/dist/modules/auth/adapters/argon2id-password-hasher.js");
+    await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   const password = randomBytes(24).toString("base64url");
   const email = `${randomUUID()}@example.test`;

@@ -1,10 +1,14 @@
 import { Inject, Injectable } from "@nestjs/common";
+import {
+  PASSWORD_HASHER,
+  type PasswordHasher,
+} from "../../platform/password-hasher/interfaces/password-hasher.interface.js";
+import { PASSWORD_MAX_BYTES } from "../../platform/password-hasher/password.constants.js";
 import { SESSION_LIFETIME_MS } from "./auth.constants.js";
 import {
   AUTH_REPOSITORY,
   type AuthRepositoryPort,
 } from "./interfaces/auth-repository.interface.js";
-import { PASSWORD_HASHER, type PasswordHasher } from "./interfaces/password-hasher.interface.js";
 import { SESSION_TOKENS, type SessionTokens } from "./interfaces/session-tokens.interface.js";
 
 export function normalizeLoginEmail(email: string) {
@@ -35,7 +39,7 @@ export class AuthService {
       !normalizedEmail ||
       normalizedEmail.length > 254 ||
       !password ||
-      Buffer.byteLength(password) > 1024
+      Buffer.byteLength(password) > PASSWORD_MAX_BYTES
     ) {
       return { authenticated: false };
     }

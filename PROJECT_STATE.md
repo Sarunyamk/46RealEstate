@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: เตรียมชุด Invitation และ User lifecycle ฝั่ง Nest หลัง Product Owner รับ Back Office sign-in แล้ว
+- Active objective: ชุดออกคำเชิญและส่งลิงก์ฝั่ง Nest หลัง Product Owner รับขั้นตั้งรหัสผ่านครั้งแรกแล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,15 +33,16 @@
 
 ## Next Decision Gate
 
-จุด Resume ของชุด Invitation และ User lifecycle อยู่ใน [Progress](./PROGRESS.md#phase-1-review) ส่ง Nest ให้ Product Owner ตรวจรับก่อนเริ่ม Next ของชุดนั้น
+ส่งชุดออกคำเชิญและส่งลิงก์ฝั่ง Nest ให้ Product Owner ตรวจตาม [Progress](./PROGRESS.md#phase-1-review) ขอบเขตบัญชีอยู่ใน [Roles and Permissions](./docs/product/roles-permissions.md#internal-user-lifecycle)
 
 ## Phase 1 Review Order
 
 1. **PasswordHasher และ login session ฝั่ง Nest** ตรวจ hash/rehash, การปฏิเสธบัญชีที่ใช้ไม่ได้ และการเก็บเฉพาะ digest ของ session token
 2. **HTTP และ Back Office sign-in** ส่งตรวจ Nest ก่อนโดยครอบคลุม login/logout, session guard, rate limit และ OpenAPI เมื่อรับโค้ด Nest แล้วจึงทำหน้า Next, BFF, HttpOnly cookie, CSRF และทดสอบครบ flow ขอบเขตที่ต้องใช้ MFA คงปิดไว้จนทดสอบ MFA ผ่าน
-3. **Invitation และ user lifecycle** ตรวจ invite, reset password, ปิด/เปิดบัญชี และเพิกถอน session
-4. **Capabilities, MFA และ Audit Event** ตรวจสิทธิ์ Admin/Superadmin/Agent และหลักฐานของ privileged changes
-5. **ตรวจรับ Phase 1** รันเส้นทางจริงจาก Back Office ถึง Nest/PostgreSQL และส่งคุณตรวจ Gate ก่อน Phase 2
+3. **Invitation และ user lifecycle ฝั่ง Nest** ตรวจขั้นรับคำเชิญ ตามด้วยขั้นออกลิงก์และตัวรับอีเมลทดสอบ แล้วส่งชุดรีเซ็ตรหัสผ่าน ปิด/เปิดบัญชี และเพิกถอน session แยกกัน
+4. **Capabilities, MFA และ Audit Event** ตรวจสิทธิ์ Admin/Superadmin/Agent และการป้องกัน endpoint จัดการบัญชีก่อนเปิดให้ใช้งาน
+5. **Account lifecycle ฝั่ง Next** เริ่มหลังรับชุด Nest ทำหน้ารับคำเชิญ รีเซ็ตรหัสผ่าน และจัดการบัญชีตาม HTTP contract
+6. **ตรวจรับ Phase 1** รันเส้นทางจริงจาก Back Office ถึง Nest/PostgreSQL และส่งคุณตรวจ Gate ก่อน Phase 2
 
 แต่ละชุดทดสอบและส่งตรวจรับแยกตาม [Documentation Governance](./docs/engineering/documentation-governance.md#when-finishing-a-bounded-task)
 

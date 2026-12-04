@@ -1,0 +1,2 @@
+export const PASSWORD_MAX_BYTES = 1024;
+export const NEW_PASSWORD_MIN_CHARACTERS = 15;

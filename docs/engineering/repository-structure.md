@@ -59,12 +59,14 @@ apps/api/
    │  ├─ config/
    │  ├─ database/
    │  ├─ errors/
+   │  ├─ openapi/
+   │  ├─ password-hasher/
    │  ├─ observability/
    │  ├─ health/
    │  └─ transactions/
    └─ modules/
       ├─ auth/
-      ├─ user/              planned with account management
+      ├─ user/
       ├─ property-catalog/
       ├─ property-schema/
       ├─ listings-publication/
@@ -88,11 +90,12 @@ modules/auth/
 ├─ auth.repository.ts
 ├─ interfaces/
 │  ├─ auth-repository.interface.ts
-│  ├─ password-hasher.interface.ts
 │  └─ session-tokens.interface.ts
-├─ schemas/                        # with HTTP sign-in
+├─ schemas/
+├─ decorators/
+├─ guards/
+├─ openapi/
 └─ adapters/
-   ├─ argon2id-password-hasher.ts
    └─ opaque-session-tokens.ts
 ```
 

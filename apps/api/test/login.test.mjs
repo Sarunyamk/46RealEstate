@@ -2,11 +2,11 @@ import { argon2, createHash, randomBytes, randomUUID } from "node:crypto";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
-import { Argon2idPasswordHasher } from "../dist/modules/auth/adapters/argon2id-password-hasher.js";
 import { OpaqueSessionTokens } from "../dist/modules/auth/adapters/opaque-session-tokens.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { AUTH_REPOSITORY } from "../dist/modules/auth/interfaces/auth-repository.interface.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
+import { Argon2idPasswordHasher } from "../dist/platform/password-hasher/adapters/argon2id-password-hasher.js";
 
 const password = "รหัสผ่านสำหรับทดสอบ";
 const hasher = new Argon2idPasswordHasher();

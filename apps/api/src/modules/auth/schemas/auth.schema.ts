@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { PASSWORD_MAX_BYTES } from "../../../platform/password-hasher/password.constants.js";
 import { SESSION_TOKEN_PATTERN } from "../auth.constants.js";
 
 export const loginRequestSchema = z.strictObject({
   email: z.email().max(254),
-  password: z.string().min(1).max(1024),
+  password: z.string().min(1).max(PASSWORD_MAX_BYTES),
 });
 
 export const sessionResponseSchema = z.strictObject({

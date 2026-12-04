@@ -1,6 +1,6 @@
 # Open Items and Pending Business Inputs
 
-สถานะล่าสุด: 2026-12-02
+สถานะล่าสุด: 2026-12-04
 
 รายการนี้มีไว้กัน Agent เดาหรือสร้างข้อมูลเอง ไม่ใช่รายการที่อนุญาตให้ตัดสินใจแทนเจ้าของโครงการ
 
@@ -82,6 +82,14 @@ Decision IDs:
 - [x] `TECH-Q05` — Typesense อยู่ในแผน Search Phase และไม่ติดตั้งใน Repository Foundation — Confirmed 2026-12-02
 - [x] `TECH-Q06` — OpenAPI เป็น contract ที่ต้องมี; Swagger UI เปิดเฉพาะ Development/Staging และไม่เปิด Public Production — Confirmed 2026-12-02
 - [x] `TECH-Q07` — ลำดับ Foundation: monorepo → Nest foundation → generated OpenAPI client → UI/Next foundation → first Identity vertical slice — Confirmed 2026-12-02
+
+## Phase 1 — Account Lifecycle
+
+- [x] `IDENTITY-Q01: A` — ส่งลิงก์ทางอีเมล ทดสอบด้วย adapter ในเครื่อง เลือกผู้ส่งอีเมลจริงใน Deployment Decisions
+- [x] `IDENTITY-Q02: A` — Invitation 24 ชั่วโมง และ Password Reset 30 นาที
+- [x] `IDENTITY-Q03: A` — ผู้ใช้ตั้งรหัสผ่านใหม่เอง ขั้นต่ำ 15 ตัวอักษรในทุกบัญชี Back Office
+
+ยืนยันเมื่อ 2026-12-04 รายละเอียดอยู่ใน [Internal User lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 
 ## Future Scope — Not MVP
 

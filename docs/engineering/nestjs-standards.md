@@ -124,7 +124,7 @@ On commit, create Audit and Outbox events. Do not update Typesense or Next cache
 ## Authentication and Security
 
 - The PasswordHasher interface owns `hash()` and `verify()`. Verification requests a rehash when a valid stored password uses an older policy. Argon2id is the default adapter.
-- Keep the session token adapter in Auth. When account setup or password reset first needs password hashing outside Auth, extract the existing interface, adapter and provider registration to `PasswordHasherModule`. Export the injection token and import the module explicitly in both consumers.
+- Auth and User import [PasswordHasherModule](../../apps/api/src/platform/password-hasher/password-hasher.module.ts) explicitly and inject `PASSWORD_HASHER`. Auth owns session tokens and User owns invitation tokens.
 - Opaque revocable session and protected cookie attributes.
 - MFA and invitation/reset tokens are single-use, expiry-limited and safely stored.
 - Capability authorization on every admin endpoint.
