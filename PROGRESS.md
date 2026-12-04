@@ -65,7 +65,8 @@
 - [x] Product Owner รับชุดปิดและเปิดบัญชีฝั่ง Nest เมื่อ 2026-12-04 ตาม [ACCOUNT-Q01–Q03](./docs/planning/open-items.md#phase-1--account-lifecycle) — [UserService](./apps/api/src/modules/user/user.service.ts), [UserRepository](./apps/api/src/modules/user/user.repository.ts) และ [ชุดทดสอบ](./apps/api/test/user-account-status.test.mjs) ตรวจจาก workspace จริงผ่าน PostgreSQL 51/51 รวม 11 เคสใหม่, lint, format, Nest/API-client typecheck, Nest build, OpenAPI freshness และ Back Office sign-in/logout smoke จาก Next build ที่ตรวจรับแล้ว
 - [x] Product Owner รับ [Capabilities ฝั่ง Nest](./apps/api/src/modules/user/user.service.ts) เมื่อ 2026-12-04 — ใช้กฎเดียวกันทั้ง `hasCapability` และการเปลี่ยนสถานะบัญชี [integration tests](./apps/api/test/user-account-status.test.mjs) ผ่าน PostgreSQL 52/52 ครอบคลุม Role Capability, User Grant, บัญชี inactive และการบันทึก capability ใน Audit Event ผ่าน lint, format, typecheck, Nest build, OpenAPI freshness และ Back Office sign-in/logout smoke
 - [x] Product Owner [ยกเลิก MFA](./docs/planning/open-items.md#phase-1--back-office-sign-in-scope) เมื่อ 2026-12-04 คอลัมน์ `mfa_verified_at` ใน Session ยังไม่ได้ใช้โดย runtime
-- [ ] ชุดถัดไปคือ HTTP endpoint จัดการบัญชีฝั่ง Nest ตรวจ session, capability, ขอบเขต Role และ Audit Event ก่อนส่งตรวจและเริ่ม Next
+- [x] Product Owner รับ [HTTP endpoint ปิด–เปิดบัญชีฝั่ง Nest](./apps/api/src/modules/user/user.controller.ts) เมื่อ 2026-12-04 — `PATCH /api/v1/admin/users/{userId}/status` ใช้ session จาก Nest และตรวจสิทธิ์ก่อนเขียนสถานะ รัน PostgreSQL 55/55 รวม [HTTP integration ใหม่ 3 เคส](./apps/api/test/user-account-status.test.mjs) ตรวจ validation, session/role denial, การส่งซ้ำ, revoke และ Audit Event ผ่าน lint, format, workspace typecheck, Nest build, OpenAPI/client freshness และ Back Office sign-in/logout smoke
+- [?] รอคำตอบ [USER-LIST-Q01–Q02](./docs/planning/open-items.md#phase-1--back-office-user-list) ก่อนกำหนดข้อมูลของหน้าจัดการบัญชี Resume ที่ read endpoint ของ `UserModule` แล้ว generate client และส่งชุด Nest ให้ตรวจ ก่อนเริ่ม Next
 
 ## Phase Status
 
@@ -77,7 +78,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — capabilities accepted, account management HTTP next |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — account status HTTP accepted, user list scope pending |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

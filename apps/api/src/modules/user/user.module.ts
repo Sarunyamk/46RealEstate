@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { AuthModule } from "#api/modules/auth/auth.module";
 import { AppConfigService } from "#api/platform/config/app-config.service";
 import { PasswordHasherModule } from "#api/platform/password-hasher/password-hasher.module";
 import { LocalAccountLinkInbox } from "./adapters/local-account-link-inbox.js";
@@ -7,10 +8,12 @@ import { ACCOUNT_LINK_DELIVERY } from "./interfaces/account-link-delivery.interf
 import { ACCOUNT_LINK_TOKENS } from "./interfaces/account-link-tokens.interface.js";
 import { USER_REPOSITORY } from "./interfaces/user-repository.interface.js";
 import { UserRepository } from "./user.repository.js";
+import { UserController } from "./user.controller.js";
 import { UserService } from "./user.service.js";
 
 @Module({
-  imports: [PasswordHasherModule],
+  imports: [AuthModule, PasswordHasherModule],
+  controllers: [UserController],
   providers: [
     UserService,
     { provide: USER_REPOSITORY, useClass: UserRepository },

@@ -17,12 +17,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
   let auth;
   let inbox;
   let passwordHash;
+  let apiUrl;
   const roleIds = {};
 
   beforeAll(async () => {
     vi.stubEnv("APP_ENV", "test");
     vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
     app = await createApi();
+    await app.listen(0, "127.0.0.1");
+    apiUrl = await app.getUrl();
     prisma = app.get(PrismaService).client;
     users = app.get(UserService);
     auth = app.get(AuthService);
@@ -75,6 +78,89 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     const { url } = inbox.take(user.email, "PASSWORD_RESET");
     return new URLSearchParams(new URL(url).hash.slice(1)).get("token");
   }
+
+  async function patchStatus(userId, token, body, contentType = "application/json") {
+    return fetch(`${apiUrl}/api/v1/admin/users/${userId}/status`, {
+      method: "PATCH",
+      headers: {
+        "content-type": contentType,
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("PATCH uses the authenticated actor and handles repeat requests through HTTP", async () => {
+    const actor = await createUser("admin");
+    const target = await createUser("agent");
+    const { token } = await auth.login({ email: actor.email, password });
+    const targetLogin = await auth.login({ email: target.email, password });
+
+    const disabled = await patchStatus(target.id, token, { status: "DISABLED" });
+    expect(disabled.status).toBe(204);
+    expect(await disabled.text()).toBe("");
+    expect(disabled.headers.get("cache-control")).toBe("no-store");
+    expect((await patchStatus(target.id, token, { status: "DISABLED" })).status).toBe(204);
+    expect((await patchStatus(target.id, token, { status: "ACTIVE" })).status).toBe(204);
+    await expect(auth.getSession(targetLogin.token)).resolves.toBeNull();
+    await expect(auth.login({ email: target.email, password })).resolves.toMatchObject({
+      authenticated: true,
+    });
+    const events = await prisma.auditEvent.findMany({
+      where: { targetId: target.id, actorId: actor.id },
+    });
+    expect(events).toHaveLength(2);
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        action: "user.deactivated",
+        correlationId: disabled.headers.get("x-correlation-id"),
+      }),
+    );
+  });
+
+  test("PATCH rejects missing, revoked and expired sessions and denies unprivileged roles", async () => {
+    const target = await createUser("agent");
+    const manager = await createUser("manager");
+    const admin = await createUser("admin");
+    const managerSession = await auth.login({ email: manager.email, password });
+    const adminSession = await auth.login({ email: admin.email, password });
+    const body = { status: "DISABLED" };
+
+    expect((await patchStatus(target.id, undefined, body)).status).toBe(401);
+    expect((await patchStatus(target.id, managerSession.token, body)).status).toBe(403);
+    expect((await patchStatus(randomUUID(), managerSession.token, body)).status).toBe(403);
+    await auth.logout(adminSession.token);
+    expect((await patchStatus(target.id, adminSession.token, body)).status).toBe(401);
+
+    const expired = await auth.login({ email: admin.email, password });
+    await prisma.session.updateMany({
+      where: { userId: admin.id, revokedAt: null },
+      data: { createdAt: new Date(Date.now() - 60_000), expiresAt: new Date(Date.now() - 1000) },
+    });
+    expect((await patchStatus(target.id, expired.token, body)).status).toBe(401);
+  });
+
+  test("PATCH validates the request and reports protected, missing and invited accounts", async () => {
+    const admin = await createUser("admin");
+    const superadmin = await createUser("superadmin");
+    const target = await createUser("agent");
+    const invited = await createUser("agent", "INVITED");
+    const { token } = await auth.login({ email: admin.email, password });
+    const body = { status: "DISABLED" };
+
+    expect((await patchStatus("invalid-id", token, body)).status).toBe(400);
+    expect((await patchStatus(target.id, token, { status: "INVITED" })).status).toBe(400);
+    expect((await patchStatus(target.id, token, { ...body, actorId: superadmin.id })).status).toBe(
+      400,
+    );
+    expect((await patchStatus(target.id, token, body, "text/plain")).status).toBe(415);
+    expect((await patchStatus(superadmin.id, token, body)).status).toBe(403);
+    expect((await patchStatus(randomUUID(), token, body)).status).toBe(404);
+    const conflict = await patchStatus(invited.id, token, body);
+    expect(conflict.status).toBe(409);
+    expect(conflict.headers.get("content-type")).toContain("application/problem+json");
+    expect(await conflict.json()).toMatchObject({ code: "CONFLICT", status: 409 });
+  });
 
   test("deactivates and reactivates a Manager with a fresh login and Audit Events", async () => {
     const actor = await createUser("admin");

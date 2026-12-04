@@ -96,9 +96,12 @@ Decision IDs:
 
 ## Phase 1 — Back Office Sign-in Scope
 
-ขอบเขตเดิมตาม [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts) ครอบคลุม Superadmin, Admin และผู้ที่มีสิทธิ์ Publish
-
 - [x] Product Owner ยกเลิก MFA และปิด `MFA-Q01–Q03` เมื่อ 2026-12-04 ข้อกำหนดปัจจุบันอยู่ใน [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts)
+
+## Phase 1 — Back Office User List
+
+- [ ] `USER-LIST-Q01` ขอบเขตที่ Admin มองเห็น — A แสดงเฉพาะ Manager และ Agent · B แสดง Manager, Agent และ Admin คนอื่น โดยเห็น Admin คนอื่นแบบอ่านอย่างเดียว การปิด–เปิดบัญชีใช้สิทธิ์เดิม
+- [ ] `USER-LIST-Q02` ตำแหน่งบัญชีรอรับคำเชิญ — A รวมในรายชื่อบัญชีพร้อมสถานะและตัวกรอง · B แสดงในหน้าคำเชิญแยกจากรายชื่อบัญชีที่เคยใช้งาน
 
 ## Future Scope — Not MVP
 

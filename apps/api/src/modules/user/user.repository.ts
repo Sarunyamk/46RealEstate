@@ -39,7 +39,7 @@ export class UserRepository implements UserRepositoryPort {
   }
 
   changeAccountStatus(
-    { actorId, userId, status, correlationId }: AccountStatusChange,
+    { actorId, actorSessionId, userId, status, correlationId }: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,
   ): Promise<AccountStatusResult> {
     return this.prisma.client.$transaction(
@@ -51,21 +51,30 @@ export class UserRepository implements UserRepositoryPort {
         ORDER BY id FOR UPDATE
       `;
         const actor = await this.readCapabilityContext(tx, actorId, ACCOUNT_STATUS_CAPABILITY);
-        if (!actor) return "forbidden";
+        if (!actor) return actorSessionId ? "invalid-session" : "forbidden";
+        const now = new Date();
+        if (actorSessionId) {
+          const session = await tx.session.findUnique({
+            where: { id: actorSessionId, userId: actorId, revokedAt: null, expiresAt: { gt: now } },
+            select: { id: true },
+          });
+          if (!session) return "invalid-session";
+        }
         const target = await tx.internalUser.findUnique({
           where: { id: userId },
           select: { status: true, passwordHash: true, role: { select: { key: true } } },
         });
-        if (!target) return "not-found";
         const decision = decide({
           ...actor,
-          targetRole: target.role.key,
-          targetStatus: target.status,
-          targetHasPassword: Boolean(target.passwordHash),
+          target: target && {
+            role: target.role.key,
+            status: target.status,
+            hasPassword: Boolean(target.passwordHash),
+          },
         });
         if (decision !== "apply") return decision;
+        if (!target) return "not-found";
 
-        const now = new Date();
         await tx.internalUser.update({ where: { id: userId }, data: { status } });
         if (status === "DISABLED") await this.revokeSessionsAndResetLinks(tx, userId, now);
         await tx.auditEvent.create({

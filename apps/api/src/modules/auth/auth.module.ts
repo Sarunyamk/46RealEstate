@@ -21,5 +21,6 @@ import { SESSION_TOKENS } from "./interfaces/session-tokens.interface.js";
     { provide: AUTH_REPOSITORY, useClass: AuthRepository },
     { provide: SESSION_TOKENS, useClass: OpaqueSessionTokens },
   ],
+  exports: [AuthService, SessionGuard, JsonBodyGuard],
 })
 export class AuthModule {}

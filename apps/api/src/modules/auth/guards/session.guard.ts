@@ -12,7 +12,7 @@ export function readSessionBearer(authorization?: string) {
 }
 
 export type SessionRequest = IncomingMessage & {
-  session: { token: string; expiresAt: Date };
+  session: { id: string; userId: string; token: string; expiresAt: Date };
 };
 
 export type CurrentSessionData = SessionRequest["session"];
@@ -31,7 +31,7 @@ export class SessionGuard implements CanActivate {
     if (!token) throw new UnauthorizedException();
     const session = await this.auth.getSession(token);
     if (!session) throw new UnauthorizedException();
-    request.session = { token, expiresAt: session.expiresAt };
+    request.session = { ...session, token };
     return true;
   }
 }

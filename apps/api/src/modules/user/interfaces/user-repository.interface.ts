@@ -1,4 +1,5 @@
 import type { AccountLinkPurpose } from "./account-link-tokens.interface.js";
+import type { MANAGED_ACCOUNT_STATUSES } from "../user.constants.js";
 
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
@@ -31,8 +32,9 @@ export interface PasswordLinkRedemption {
 
 export interface AccountStatusChange {
   actorId: string;
+  actorSessionId?: string;
   userId: string;
-  status: "ACTIVE" | "DISABLED";
+  status: (typeof MANAGED_ACCOUNT_STATUSES)[number];
   correlationId: string;
 }
 
@@ -43,13 +45,23 @@ export interface CapabilityContext {
 }
 
 export interface AccountStatusContext extends CapabilityContext {
-  targetRole: string;
-  targetStatus: "INVITED" | "ACTIVE" | "DISABLED";
-  targetHasPassword: boolean;
+  target: {
+    role: string;
+    status: "INVITED" | "ACTIVE" | "DISABLED";
+    hasPassword: boolean;
+  } | null;
 }
 
-export type AccountStatusDecision = "apply" | "forbidden" | "invalid-status" | "unchanged";
-export type AccountStatusResult = Exclude<AccountStatusDecision, "apply"> | "changed" | "not-found";
+export type AccountStatusDecision =
+  | "apply"
+  | "forbidden"
+  | "invalid-status"
+  | "unchanged"
+  | "not-found";
+export type AccountStatusResult =
+  | Exclude<AccountStatusDecision, "apply">
+  | "changed"
+  | "invalid-session";
 
 export interface UserRepositoryPort {
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;

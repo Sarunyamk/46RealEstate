@@ -64,7 +64,7 @@ export class AuthRepository implements AuthRepositoryPort {
   findSession(tokenDigest: Uint8Array<ArrayBuffer>, now: Date) {
     return this.prisma.client.session.findUnique({
       where: { tokenDigest, revokedAt: null, expiresAt: { gt: now }, user: { status: "ACTIVE" } },
-      select: { expiresAt: true },
+      select: { id: true, userId: true, expiresAt: true },
     });
   }
 

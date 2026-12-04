@@ -170,3 +170,88 @@ export type LogoutResponses = {
 };
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
+
+export type ChangeAccountStatusData = {
+    body: {
+        status: 'ACTIVE' | 'DISABLED';
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/status';
+};
+
+export type ChangeAccountStatusErrors = {
+    /**
+     * Invalid request
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Account not found
+     */
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Account cannot transition to that status
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Expected JSON
+     */
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ChangeAccountStatusError = ChangeAccountStatusErrors[keyof ChangeAccountStatusErrors];
+
+export type ChangeAccountStatusResponses = {
+    /**
+     * The account has the requested status
+     */
+    204: void;
+};
+
+export type ChangeAccountStatusResponse = ChangeAccountStatusResponses[keyof ChangeAccountStatusResponses];

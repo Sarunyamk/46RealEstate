@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: เตรียม HTTP endpoint จัดการบัญชีฝั่ง Nest หลัง Product Owner รับชุด Capabilities แล้ว
+- Active objective: ยืนยันขอบเขตรายชื่อบัญชีสำหรับหน้าจัดการบัญชี Back Office
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ส่ง HTTP endpoint จัดการบัญชีฝั่ง Nest ให้ Product Owner ตรวจหลังทดสอบ session, capability, ขอบเขต Role และ Audit Event แล้ว
+ยืนยัน [USER-LIST-Q01–Q02](./docs/planning/open-items.md#phase-1--back-office-user-list) ก่อนทำ read endpoint รายชื่อบัญชีและหน้าจอ Next ที่ใช้ข้อมูลนี้
 
 ## Phase 1 Review Order
 

@@ -58,13 +58,21 @@ export class UserService {
     if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
 
     return this.users.changeAccountStatus(input, (account) => {
-      const managesStaff = account.targetRole === "manager" || account.targetRole === "agent";
+      const { actorRole, target } = account;
+      if (
+        !this.permitsCapability(account) ||
+        (actorRole !== "admin" && actorRole !== "superadmin")
+      ) {
+        return "forbidden";
+      }
+      if (!target) return "not-found";
       const canManageTarget =
-        ((account.actorRole === "admin" || account.actorRole === "superadmin") && managesStaff) ||
-        (account.actorRole === "superadmin" && account.targetRole === "admin");
-      if (!this.permitsCapability(account) || !canManageTarget) return "forbidden";
-      if (account.targetStatus === "INVITED" || !account.targetHasPassword) return "invalid-status";
-      return account.targetStatus === input.status ? "unchanged" : "apply";
+        target.role === "manager" ||
+        target.role === "agent" ||
+        (actorRole === "superadmin" && target.role === "admin");
+      if (!canManageTarget) return "forbidden";
+      if (target.status === "INVITED" || !target.hasPassword) return "invalid-status";
+      return target.status === input.status ? "unchanged" : "apply";
     });
   }
 
