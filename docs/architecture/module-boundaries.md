@@ -16,7 +16,7 @@
 
 | Module | Owns | Public application surface | Must not own |
 | --- | --- | --- | --- |
-| Identity and Access | Internal User, Role, Capability, User Grant, Invite, Session, MFA credential | identity context, capability decision, user lifecycle commands | Property permission policy, company content |
+| Identity and Access | Internal User, Role, Capability, User Grant, Invite, Session | identity context, capability decision, user lifecycle commands | Property permission policy, company content |
 | Property Catalog | Project, Building, Property, Unit และ Core Property Fields | create/update/archive/query catalog, resolve hierarchy | Listing price/status, configurable definition lifecycle |
 | Property Schema | Property Type/Group, Attribute Definition, Attribute Value validation contract | validate/describe applicable schema, definition lifecycle | authorization, publication workflow, arbitrary executable rules |
 | Listings and Publication | Listing, Listing Translation, transaction terms, publication/transaction status, Listing Assignee | draft/preview/publish/unpublish/close/archive/query listing | Property master data, media processing, search storage |

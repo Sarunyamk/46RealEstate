@@ -94,13 +94,11 @@ Decision IDs:
 
 ยืนยันเมื่อ 2026-12-04 รายละเอียดอยู่ใน [Internal User lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 
-## Phase 1 — Back Office MFA
+## Phase 1 — Back Office Sign-in Scope
 
 ขอบเขตเดิมตาม [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts) ครอบคลุม Superadmin, Admin และผู้ที่มีสิทธิ์ Publish
 
-- [ ] `MFA-Q01` วิธีที่ใช้ — A แอป Authenticator (TOTP) หลังรหัสผ่าน · B Passkey (WebAuthn) หลังรหัสผ่าน
-- [ ] `MFA-Q02` จังหวะยืนยัน — A ทุกครั้งที่เริ่ม session ใหม่สำหรับบัญชีในขอบเขต · B ก่อนทำรายการที่ต้องใช้ MFA ครั้งแรกของแต่ละ session
-- [ ] `MFA-Q03` วิธีสำรองเมื่อเสียอุปกรณ์ — A ใช้รหัสกู้คืนแบบใช้ครั้งเดียว แล้วลงทะเบียนอุปกรณ์ใหม่ · B รหัสกู้คืนแบบเดียวกันและเพิ่มขั้นตอนให้ Superadmin ช่วยกู้บัญชีทีมหลังยืนยันตัวตน
+- [x] Product Owner ยกเลิก MFA และปิด `MFA-Q01–Q03` เมื่อ 2026-12-04 ข้อกำหนดปัจจุบันอยู่ใน [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts)
 
 ## Future Scope — Not MVP
 

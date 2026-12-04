@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: รอคำตอบเรื่อง Back Office MFA หลัง Product Owner รับชุด Capabilities ฝั่ง Nest แล้ว
+- Active objective: เตรียม HTTP endpoint จัดการบัญชีฝั่ง Nest หลัง Product Owner รับชุด Capabilities แล้ว
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,14 +33,14 @@
 
 ## Next Decision Gate
 
-ยืนยัน [MFA-Q01–Q03](./docs/planning/open-items.md#phase-1--back-office-mfa) ก่อนเริ่มชุด MFA ฝั่ง Nest และก่อนเปิด HTTP endpoint สำหรับจัดการบัญชี
+ส่ง HTTP endpoint จัดการบัญชีฝั่ง Nest ให้ Product Owner ตรวจหลังทดสอบ session, capability, ขอบเขต Role และ Audit Event แล้ว
 
 ## Phase 1 Review Order
 
 1. **PasswordHasher และ login session ฝั่ง Nest** ตรวจ hash/rehash, การปฏิเสธบัญชีที่ใช้ไม่ได้ และการเก็บเฉพาะ digest ของ session token
-2. **HTTP และ Back Office sign-in** ส่งตรวจ Nest ก่อนโดยครอบคลุม login/logout, session guard, rate limit และ OpenAPI เมื่อรับโค้ด Nest แล้วจึงทำหน้า Next, BFF, HttpOnly cookie, CSRF และทดสอบครบ flow ขอบเขตที่ต้องใช้ MFA คงปิดไว้จนทดสอบ MFA ผ่าน
+2. **HTTP และ Back Office sign-in** ส่งตรวจ Nest ก่อนโดยครอบคลุม login/logout, session guard, rate limit และ OpenAPI เมื่อรับโค้ด Nest แล้วจึงทำหน้า Next, BFF, HttpOnly cookie, CSRF และทดสอบครบ flow
 3. **Invitation และ user lifecycle ฝั่ง Nest** ตรวจขั้นรับคำเชิญ ตามด้วยขั้นออกลิงก์และตัวรับอีเมลทดสอบ แล้วส่งชุดรีเซ็ตรหัสผ่าน ปิด/เปิดบัญชี และเพิกถอน session แยกกัน
-4. **Capabilities, MFA และ Audit Event** ตรวจสิทธิ์ Admin/Superadmin/Agent และการป้องกัน endpoint จัดการบัญชีก่อนเปิดให้ใช้งาน
+4. **Capabilities และ HTTP สำหรับจัดการบัญชี** ตรวจ session, capability, ขอบเขต Role และ Audit Event ก่อนเปิดให้ใช้งาน
 5. **Account lifecycle ฝั่ง Next** เริ่มหลังรับชุด Nest ทำหน้ารับคำเชิญ รีเซ็ตรหัสผ่าน และจัดการบัญชีตาม HTTP contract
 6. **ตรวจรับ Phase 1** รันเส้นทางจริงจาก Back Office ถึง Nest/PostgreSQL และส่งคุณตรวจ Gate ก่อน Phase 2
 

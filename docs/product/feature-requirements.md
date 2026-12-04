@@ -127,7 +127,7 @@ Acceptance:
 ### FR-A01 Authentication and Accounts
 
 - ไม่มี Public Signup; Admin เชิญ Internal User ผ่าน single-use link
-- Opaque server-side session, secure cookie, MFA สำหรับ Superadmin/Admin และอย่างน้อยผู้มี Publish permission
+- Back Office sign-in ใช้รหัสผ่าน, opaque server-side session และ secure cookie โดย Nest ตรวจสิทธิ์ของแต่ละรายการ
 - Admin จัดการ ordinary user/role/status แต่แตะ Superadmin ไม่ได้
 
 ### FR-A02 Property, Unit and Listing CRUD

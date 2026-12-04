@@ -142,7 +142,6 @@ Adapters normalize library/provider errors into owned errors. Provider-specific 
 - Internal accounts are invitation-only.
 - PasswordHasher default adapter uses Argon2id with version-aware verification/rehash.
 - Opaque server-side sessions use Secure, HttpOnly, SameSite cookies; no auth token in web storage.
-- MFA required for privileged publish/admin capabilities.
 - Next guards UX/BFF; NestJS always performs final authorization.
 - Capability-based checks derive from role grants.
 

@@ -64,7 +64,7 @@ Critical public paths:
 
 Critical Back Office paths:
 
-1. Invite/login/MFA/role denial
+1. Invitation, sign-in and role denial
 2. Manager creates Property/Unit/Listing → preview → publish
 3. Price/status update reflected publicly after revalidation
 4. Dynamic attribute definition/template and validation
@@ -103,7 +103,7 @@ Critical Back Office paths:
 ### Security Tests
 
 - authorization matrix and IDOR attempts
-- CSRF/origin, session rotation/revoke and MFA recovery
+- CSRF/origin and session rotation/revocation
 - rate limiting/spam/payload limits
 - XSS in localized rich content/dynamic values
 - CSV formula injection and malicious file/link handling

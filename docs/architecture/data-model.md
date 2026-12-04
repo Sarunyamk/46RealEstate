@@ -123,7 +123,7 @@ Property/Unit association, cover flag, sort order, localized alt text, role such
 
 ### InternalUser
 
-Identity, active status, invitation/MFA/session metadata and profile. Password data is only versioned encoded hash; never plaintext.
+Identity, active status, invitation/session metadata and profile. Password data is only versioned encoded hash; never plaintext.
 
 ### Role / Capability / UserGrant
 

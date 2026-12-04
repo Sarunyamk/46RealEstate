@@ -246,7 +246,7 @@ Prototype ต้องมี **Content Ownership Overlay** ที่เปิด
 ## 10. Security, Privacy and Audit
 
 - Opaque revocable server-side session; cookie เป็น HttpOnly, Secure และ SameSite ตามความเหมาะสม
-- MFA สำหรับ Privileged Roles, Rate Limit, CSRF/Origin protection และ Login throttling
+- Rate Limit, CSRF/Origin protection, Login throttling และการตรวจสิทธิ์ฝั่ง Server สำหรับ Back Office
 - Password hash ผ่าน version-aware PasswordHasher โดยใช้ Argon2id เป็นค่าเริ่มต้น
 - RBAC ตรวจที่ NestJS API; การซ่อน UI ไม่ถือเป็น Authorization
 - Audit Trail แยกจาก Operational Log และเก็บ Actor, Action, Target, Time และ before/after ที่เหมาะสม

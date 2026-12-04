@@ -64,7 +64,8 @@
   - รอบตรวจตามภาพ VS Code เพิ่ม workspace SDK และ alias `#api/` ตรวจด้วย TypeScript Server ที่มากับ VS Code พบ 0 diagnostics ใน `auth.controller.ts` และ `user.service.ts` Node โหลด Nest exports และ alias จากไฟล์ build ได้จริง รัน PostgreSQL และ Back Office smoke ซ้ำผ่าน
 - [x] Product Owner รับชุดปิดและเปิดบัญชีฝั่ง Nest เมื่อ 2026-12-04 ตาม [ACCOUNT-Q01–Q03](./docs/planning/open-items.md#phase-1--account-lifecycle) — [UserService](./apps/api/src/modules/user/user.service.ts), [UserRepository](./apps/api/src/modules/user/user.repository.ts) และ [ชุดทดสอบ](./apps/api/test/user-account-status.test.mjs) ตรวจจาก workspace จริงผ่าน PostgreSQL 51/51 รวม 11 เคสใหม่, lint, format, Nest/API-client typecheck, Nest build, OpenAPI freshness และ Back Office sign-in/logout smoke จาก Next build ที่ตรวจรับแล้ว
 - [x] Product Owner รับ [Capabilities ฝั่ง Nest](./apps/api/src/modules/user/user.service.ts) เมื่อ 2026-12-04 — ใช้กฎเดียวกันทั้ง `hasCapability` และการเปลี่ยนสถานะบัญชี [integration tests](./apps/api/test/user-account-status.test.mjs) ผ่าน PostgreSQL 52/52 ครอบคลุม Role Capability, User Grant, บัญชี inactive และการบันทึก capability ใน Audit Event ผ่าน lint, format, typecheck, Nest build, OpenAPI freshness และ Back Office sign-in/logout smoke
-- [?] รอคำตอบ [MFA-Q01–Q03](./docs/planning/open-items.md#phase-1--back-office-mfa) สำหรับวิธี MFA จังหวะยืนยัน และการกู้คืน Resume ที่ `apps/api/src/modules/auth` และโมเดล Identity หลังยืนยันคำตอบ แล้วแบ่งชุด Nest ตาม Enrollment, Verification และ Recovery
+- [x] Product Owner [ยกเลิก MFA](./docs/planning/open-items.md#phase-1--back-office-sign-in-scope) เมื่อ 2026-12-04 คอลัมน์ `mfa_verified_at` ใน Session ยังไม่ได้ใช้โดย runtime
+- [ ] ชุดถัดไปคือ HTTP endpoint จัดการบัญชีฝั่ง Nest ตรวจ session, capability, ขอบเขต Role และ Audit Event ก่อนส่งตรวจและเริ่ม Next
 
 ## Phase Status
 
@@ -76,7 +77,7 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — capabilities accepted, MFA decisions pending |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — capabilities accepted, account management HTTP next |
 | Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |

@@ -126,7 +126,6 @@ Phase 0 ตรวจ raw palette/arbitrary color นอกไฟล์ `packages
 | JWT | Not in MVP; requires a new approved mobile/third-party/service use case | **Rejected for MVP** (`TECH-Q03`) |
 | Password hashing | `PasswordHasher` owned Port + Argon2id adapter | Existing ADR/Proposed implementation |
 | Authorization | Capability Guard in Nest; Next guard only for UX/BFF | Confirmed architecture |
-| MFA | Privileged capabilities | Confirmed requirement |
 | CSRF | Same-origin/origin validation and BFF protection | Confirmed architecture |
 
 ห้ามสร้างทั้ง JWT และ opaque session เผื่อไว้พร้อมกัน หาก owner ไม่เปลี่ยน ADR ให้สร้างเฉพาะ opaque session

@@ -129,7 +129,7 @@ JSON ใช้เมื่อ shape ยืดหยุ่นโดยตั้�
 
 ## 14. Security and Privacy
 
-- Password hash, session/token secret และ MFA recovery data ใช้ purpose-specific protected columns และไม่ถูก select โดย default query
+- Password hash และ session/token secret ใช้ purpose-specific protected columns และไม่ถูก select โดย default query
 - Private Address, owner contact, Inquiry และ internal notes แยกจาก public read model/projection
 - Sensitive export/query มี capability check และ Audit Event
 - Encryption/provider features เป็น infrastructure decision; secret key ไม่อยู่ database row/repository

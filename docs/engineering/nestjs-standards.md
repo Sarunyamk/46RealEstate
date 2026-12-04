@@ -126,7 +126,7 @@ On commit, create Audit and Outbox events. Do not update Typesense or Next cache
 - The PasswordHasher interface owns `hash()` and `verify()`. Verification requests a rehash when a valid stored password uses an older policy. Argon2id is the default adapter.
 - Auth and User import [PasswordHasherModule](../../apps/api/src/platform/password-hasher/password-hasher.module.ts) explicitly and inject `PASSWORD_HASHER`. Auth owns session tokens and User owns invitation tokens.
 - Opaque revocable session and protected cookie attributes.
-- MFA and invitation/reset tokens are single-use, expiry-limited and safely stored.
+- Invitation and password reset tokens are single-use, expiry-limited and safely stored.
 - Capability authorization on every admin endpoint.
 - Apply rate limits by risk class. The current HTTP login limiter is process-local. Instances do not share its counters.
 - Secrets come from managed environment/secret store, never repository or CMS.

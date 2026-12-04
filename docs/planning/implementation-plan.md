@@ -124,7 +124,6 @@ In Scope:
 - Internal User, Role, Capability, invitation, activation/deactivation
 - Opaque server-side session, secure cookie, CSRF/origin protection และ session revocation
 - PasswordHasher port + Argon2id adapter พร้อม version-aware rehash
-- MFA สำหรับ privileged capability ตาม Requirement
 - NestJS authorization policy เป็น final authority; Next.js guard เพื่อ UX/BFF
 - Audit Event append/query foundation สำหรับ privileged change
 - Login/invite/reset/session/role security tests
