@@ -65,6 +65,16 @@ export class UserRepository implements UserRepositoryPort {
     return this.readCapabilityContext(this.prisma.client, userId, capabilityKey);
   }
 
+  async findUsersWithPassword(userIds: string[]): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+
+    const users = await this.prisma.client.internalUser.findMany({
+      where: { id: { in: userIds }, passwordHash: { not: "" } },
+      select: { id: true },
+    });
+    return new Set(users.map(({ id }) => id));
+  }
+
   changeAccountStatus(
     { actorId, actorSessionId, userId, status, correlationId }: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,

@@ -227,6 +227,7 @@ export type ListUsersResponses = {
             role: string;
             createdAt: string;
             updatedAt: string;
+            availableStatus?: 'ACTIVE' | 'DISABLED';
         }>;
         page: number;
         pageSize: number;

@@ -126,6 +126,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
       role: "manager",
       createdAt: manager.createdAt.toISOString(),
       updatedAt: manager.updatedAt.toISOString(),
+      availableStatus: "DISABLED",
     });
     expect(page.items).toContainEqual(
       expect.objectContaining({ id: invitedAgent.id, status: "INVITED" }),
@@ -157,6 +158,45 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     expect([...firstPage.items, ...secondPage.items].map(({ id }) => id)).toEqual(
       [first.id, second.id].sort().reverse(),
     );
+  });
+
+  test("GET identifies eligible transitions and PATCH checks the current capability", async () => {
+    const admin = await createUser("admin");
+    const superadmin = await createUser("superadmin");
+    const active = await createUser("manager");
+    const invited = await createUser("agent", "INVITED");
+    const disabled = await createUser("agent", "DISABLED");
+    const neverActivated = await createUser("agent", "DISABLED", false);
+    const adminLogin = await auth.login({ email: admin.email, password });
+    const superadminLogin = await auth.login({ email: superadmin.email, password });
+
+    async function statusChoices(token) {
+      const response = await getUsers(token, "?pageSize=100");
+      expect(response.status).toBe(200);
+      const { items } = await response.json();
+      return Object.fromEntries(items.map(({ id, availableStatus }) => [id, availableStatus]));
+    }
+
+    const staff = await statusChoices(adminLogin.token);
+    expect(staff).toMatchObject({
+      [active.id]: "DISABLED",
+      [invited.id]: undefined,
+      [disabled.id]: "ACTIVE",
+      [neverActivated.id]: undefined,
+    });
+    expect(staff[admin.id]).toBeUndefined();
+    const all = await statusChoices(superadminLogin.token);
+    expect(all).toMatchObject({ [admin.id]: "DISABLED", [superadmin.id]: undefined });
+
+    await prisma.userGrant.create({
+      data: { userId: admin.id, capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "DENY" },
+    });
+    expect(
+      (await patchStatus(active.id, adminLogin.token, { status: staff[active.id] })).status,
+    ).toBe(403);
+    expect(
+      Object.values(await statusChoices(adminLogin.token)).every((status) => status === undefined),
+    ).toBe(true);
   });
 
   test("GET requires an active session, read capability and an authorized role", async () => {

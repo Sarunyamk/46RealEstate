@@ -48,6 +48,8 @@ GET  /admin/audit-events
 
 Exact resource naming is finalized with the OpenAPI design; action endpoints are acceptable only for real state transitions, not generic CRUD aliases.
 
+The Back Office user list includes `availableStatus` on rows where the authenticated actor can deactivate or reactivate the account. Use that value as the requested status. The mutation rechecks the current session, permission and account state when submitted.
+
 ## Hybrid BFF
 
 - Browser Client Components call same-origin Next BFF routes.

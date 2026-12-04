@@ -3,6 +3,9 @@ import type { INTERNAL_USER_STATUSES, MANAGED_ACCOUNT_STATUSES } from "../user.c
 
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
+export type ManagedAccountStatus = (typeof MANAGED_ACCOUNT_STATUSES)[number];
+type InternalUserStatus = (typeof INTERNAL_USER_STATUSES)[number];
+
 interface AccountLinkIssue {
   tokenDigest: Uint8Array<ArrayBuffer>;
   validForMs: number;
@@ -34,7 +37,7 @@ export interface AccountStatusChange {
   actorId: string;
   actorSessionId?: string;
   userId: string;
-  status: (typeof MANAGED_ACCOUNT_STATUSES)[number];
+  status: ManagedAccountStatus;
   correlationId: string;
 }
 
@@ -45,7 +48,7 @@ export interface CapabilityContext {
 }
 
 export interface UserListQuery {
-  status?: (typeof INTERNAL_USER_STATUSES)[number] | undefined;
+  status?: InternalUserStatus | undefined;
   page: number;
   pageSize: number;
 }
@@ -54,18 +57,20 @@ export interface UserListRecord {
   id: string;
   displayName: string;
   email: string;
-  status: (typeof INTERNAL_USER_STATUSES)[number];
+  status: InternalUserStatus;
   role: string;
   createdAt: Date;
   updatedAt: Date;
 }
 
+export interface AccountStatusTarget {
+  role: string;
+  status: InternalUserStatus;
+  hasPassword: boolean;
+}
+
 export interface AccountStatusContext extends CapabilityContext {
-  target: {
-    role: string;
-    status: "INVITED" | "ACTIVE" | "DISABLED";
-    hasPassword: boolean;
-  } | null;
+  target: AccountStatusTarget | null;
 }
 
 export type AccountStatusDecision =
@@ -81,6 +86,7 @@ export type AccountStatusResult =
 
 export interface UserRepositoryPort {
   listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListRecord[]>;
+  findUsersWithPassword(userIds: string[]): Promise<Set<string>>;
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(
     input: AccountStatusChange,

@@ -23,11 +23,14 @@ import {
 import {
   USER_REPOSITORY,
   type AccountStatusChange,
+  type AccountStatusTarget,
   type CapabilityContext,
+  type ManagedAccountStatus,
   type UserListQuery,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import {
+  ACCOUNT_STATUS_CAPABILITY,
   INVITATION_LIFETIME_MS,
   PASSWORD_RESET_LIFETIME_MS,
   STAFF_ACCOUNT_ROLES,
@@ -37,6 +40,18 @@ import {
 
 function isStaffAccount(role: string): boolean {
   return STAFF_ACCOUNT_ROLES.some((staffRole) => staffRole === role);
+}
+
+function canManageTarget(actorRole: string, targetRole: string): boolean {
+  return isStaffAccount(targetRole) || (actorRole === "superadmin" && targetRole === "admin");
+}
+
+function nextAccountStatus({
+  status,
+  hasPassword,
+}: Pick<AccountStatusTarget, "status" | "hasPassword">): ManagedAccountStatus | undefined {
+  if (status === "INVITED" || !hasPassword) return;
+  return status === "ACTIVE" ? "DISABLED" : "ACTIVE";
 }
 
 interface PasswordLinkInput {
@@ -71,9 +86,30 @@ export class UserService {
     if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
 
     const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
-    const records = await this.users.listUsers(query, roleScope);
+    const [records, statusActor] = await Promise.all([
+      this.users.listUsers(query, roleScope),
+      this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
+    ]);
+    const page = records.slice(0, query.pageSize);
+    const canManageStatuses =
+      statusActor?.actorRole === actor.actorRole && this.permitsCapability(statusActor);
+    const disabledUserIds = canManageStatuses
+      ? page.filter(({ status }) => status === "DISABLED").map(({ id }) => id)
+      : [];
+    const usersWithPassword = await this.users.findUsersWithPassword(disabledUserIds);
     return {
-      items: records.slice(0, query.pageSize),
+      items: page.map((account) => ({
+        ...account,
+        availableStatus:
+          canManageStatuses &&
+          account.id !== actorId &&
+          canManageTarget(actor.actorRole, account.role)
+            ? nextAccountStatus({
+                status: account.status,
+                hasPassword: account.status === "ACTIVE" || usersWithPassword.has(account.id),
+              })
+            : undefined,
+      })),
       page: query.page,
       pageSize: query.pageSize,
       hasNextPage: query.page < USER_LIST_MAX_PAGE && records.length > query.pageSize,
@@ -92,10 +128,8 @@ export class UserService {
         return "forbidden";
       }
       if (!target) return "not-found";
-      const canManageTarget =
-        isStaffAccount(target.role) || (actorRole === "superadmin" && target.role === "admin");
-      if (!canManageTarget) return "forbidden";
-      if (target.status === "INVITED" || !target.hasPassword) return "invalid-status";
+      if (!canManageTarget(actorRole, target.role)) return "forbidden";
+      if (!nextAccountStatus(target)) return "invalid-status";
       return target.status === input.status ? "unchanged" : "apply";
     });
   }

@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { INTERNAL_USER_STATUSES, USER_LIST_MAX_PAGE } from "../user.constants.js";
+import {
+  INTERNAL_USER_STATUSES,
+  MANAGED_ACCOUNT_STATUSES,
+  USER_LIST_MAX_PAGE,
+} from "../user.constants.js";
 
 export const userListStatusSchema = z.enum(INTERNAL_USER_STATUSES);
 export const userListPageSchema = z.number().int().min(1).max(USER_LIST_MAX_PAGE).default(1);
@@ -29,6 +33,7 @@ export const userListResponseSchema = z.object({
       role: z.string(),
       createdAt: z.iso.datetime(),
       updatedAt: z.iso.datetime(),
+      availableStatus: z.enum(MANAGED_ACCOUNT_STATUSES).optional(),
     }),
   ),
   page: userListPageSchema,
