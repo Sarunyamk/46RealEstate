@@ -45,6 +45,7 @@
 
 - Availability, RPO และ RTO ยังเป็น provisional ตาม [Production Readiness](../operations/production-readiness.md)
 - ต้องยืนยันหลัง Private Beta และข้อมูลใช้งานจริง 30–60 วัน
+- [ ] เก็บรายละเอียดการทำ Operational Logger ไว้คุยภายหลังตามที่ Product Owner แจ้ง 2026-12-05 โดยยึดขอบเขตใน [ADR 0016](../adr/0016-separate-audit-trail-from-operational-logs.md)
 
 ## Engineering Workflow Confirmation
 

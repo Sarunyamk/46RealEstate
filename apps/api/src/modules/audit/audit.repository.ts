@@ -40,19 +40,23 @@ export class AuditRepository implements AuditRepositoryPort {
     actorRole,
     correlationId,
   }: Parameters<AuditRepositoryPort["readAccountEvents"]>[0]) {
-    const from = Prisma.sql`
-      FROM audit_events AS event
+    const where = Prisma.sql`
       WHERE event.target_type = 'InternalUser' ${accountScope(scope, actorId)}`;
     return this.prisma.client.$transaction(
       async (tx) => {
         const records = await tx.$queryRaw<AuditEventRecord[]>`
-        SELECT event.id, event.actor_id AS "actorId", event.actor_role_key AS "actorRoleKey",
-               event.target_id AS "targetId", event.action, event.result::text,
+        SELECT event.id, event.actor_id AS "actorId", actor.display_name AS "actorDisplayName",
+               event.actor_role_key AS "actorRoleKey", event.target_id AS "targetId",
+               target.display_name AS "targetDisplayName", event.action, event.result::text,
                event.occurred_at AS "occurredAt", event.created_at AS "createdAt"
-        ${from}
+        FROM audit_events AS event
+        LEFT JOIN internal_users AS actor ON actor.id = event.actor_id
+        LEFT JOIN internal_users AS target ON target.id = event.target_id
+        ${where}
         ORDER BY event.occurred_at DESC, event.id DESC
         LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`;
-        const [count] = await tx.$queryRaw<[{ total: bigint }]>`SELECT count(*) AS total ${from}`;
+        const [count] = await tx.$queryRaw<[{ total: bigint }]>`
+          SELECT count(*) AS total FROM audit_events AS event ${where}`;
         await tx.auditEvent.create({
           data: {
             actorId,

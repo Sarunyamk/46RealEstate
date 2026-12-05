@@ -108,6 +108,10 @@
 
 - [x] Product Owner รับชุด Audit Event query ฝั่ง Nest ตาม [`AUDIT-Q01: A`](./docs/planning/open-items.md#phase-1--audit-event-visibility) — `GET /api/v1/admin/audit-events` กรองสิทธิ์ก่อนนับและแบ่งหน้า ส่งเฉพาะ metadata และบันทึกการเปิดดู ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 74/74 (Audit HTTP 4 เคส) และ Back Office smoke ชุดทดสอบตั้งค่า `audit.events.read` ในฐานชั่วคราว ส่วนฐานที่จะใช้งานต้องจัดสิทธิ์ตาม Role/Capability
 
+- [x] เพิ่มชื่อผู้ดำเนินการและชื่อบัญชีเป้าหมายใน Audit Event read response — Nest ส่งชื่อที่แสดงปัจจุบันของบัญชีในรายการตามสิทธิ์และรองรับเหตุการณ์ที่ไม่มีผู้ดำเนินการ ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 74/74 และ Back Office HTTP smoke แก้ fixture บทบาทที่ใช้ร่วมกันเพื่อให้ทดสอบพร้อมกันได้
+
+- [-] หน้า Audit Events ใน Next — Resume ที่ `audit-event-table.tsx` ใช้ชื่อที่แสดงแทนรหัสของทั้งผู้ดำเนินการและบัญชีที่เกี่ยวข้อง ตรวจด้วย HTTP และ Chrome แล้วเปิด Demo ใหม่
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

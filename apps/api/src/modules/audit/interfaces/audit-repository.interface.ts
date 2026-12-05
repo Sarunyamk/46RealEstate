@@ -15,8 +15,10 @@ export interface AuditPage {
 export interface AuditEventRecord {
   id: string;
   actorId: string | null;
+  actorDisplayName: string | null;
   actorRoleKey: string | null;
   targetId: string | null;
+  targetDisplayName: string | null;
   action: string;
   result: (typeof AUDIT_RESULTS)[number];
   occurredAt: Date;

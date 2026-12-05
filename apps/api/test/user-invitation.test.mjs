@@ -11,6 +11,7 @@ import {
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
 import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/password-hasher.interface.js";
+import { ensureInternalRole } from "./fixtures/internal-role.mjs";
 
 const password = "รหัสผ่านสำหรับทดสอบเท่านั้น";
 
@@ -36,16 +37,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     users = app.get(UserService);
     inbox = app.get(ACCOUNT_LINK_DELIVERY);
     role = await prisma.role.create({ data: { key: randomUUID() } });
-    adminRole = await prisma.role.upsert({
-      where: { key: "admin" },
-      create: { key: "admin" },
-      update: {},
-    });
-    agentRole = await prisma.role.upsert({
-      where: { key: "agent" },
-      create: { key: "agent" },
-      update: {},
-    });
+    adminRole = await ensureInternalRole(prisma, "admin");
+    agentRole = await ensureInternalRole(prisma, "agent");
     const capabilities = [
       INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,

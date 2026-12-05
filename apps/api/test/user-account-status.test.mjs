@@ -11,6 +11,7 @@ import {
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
 import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/password-hasher.interface.js";
+import { ensureInternalRole } from "./fixtures/internal-role.mjs";
 
 const password = "existing account status fixture password";
 
@@ -47,7 +48,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     });
     for (const key of ["superadmin", "admin", "manager", "agent"]) {
       const hasCapability = key === "superadmin" || key === "admin";
-      const role = await prisma.role.upsert({ where: { key }, create: { key }, update: {} });
+      const role = await ensureInternalRole(prisma, key);
       if (hasCapability) {
         await prisma.roleCapability.createMany({
           data: administrativeCapabilities.map((capabilityKey) => ({

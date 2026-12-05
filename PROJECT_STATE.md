@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: หน้า Audit Events ใน Back Office ฝั่ง Next ตาม `AUDIT-Q01: A`
+- Active objective: แสดงชื่อในตาราง Audit Events ฝั่ง Next ตามที่ Product Owner ยืนยัน
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ต่อหน้า Audit Events ฝั่ง Next ด้วย generated OpenAPI client แล้วส่งพรีวิวให้ตรวจ ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+ปรับตาราง Audit Events ให้แสดงชื่อผู้ดำเนินการและบัญชีที่เกี่ยวข้อง แล้วส่ง Demo ให้ตรวจ ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 1 Review Order
 

@@ -19,8 +19,10 @@ export const auditEventListResponseSchema = z.object({
     z.object({
       id: z.uuid(),
       actorId: z.uuid().nullable(),
+      actorDisplayName: z.string().nullable(),
       actorRoleKey: z.string().nullable(),
       targetId: z.uuid().nullable(),
+      targetDisplayName: z.string().nullable(),
       action: z.string(),
       result: z.enum(AUDIT_RESULTS),
       occurredAt: z.iso.datetime(),
