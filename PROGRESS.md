@@ -121,7 +121,9 @@
 
 - [x] Product Owner รับฐานข้อมูล Property Type — เพิ่ม `PropertyType` พร้อมคีย์ไม่ซ้ำ กลุ่มคงที่ 7 กลุ่ม ชื่อไทย/อังกฤษ ผู้สร้าง `createdAt`, `updatedAt` และ `archivedAt` ผ่าน Prisma deploy จากฐานเปล่าและฐานชั่วคราวที่มีบัญชีกับ Audit Event, schema drift check, Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 82/82 และ Back Office smoke
 - [x] Apply migration ในฐานพัฒนา `46_realestate` ที่พอร์ต 5432 — ใช้ `prisma migrate deploy` ครบ 3 migrations ตรวจ schema drift แล้วไม่พบความต่าง อ่านตาราง `public.property_types` ได้ครบ 9 คอลัมน์และมี 0 แถว ณ จุดตรวจนี้
-- [ ] API จัดการ Property Type ฝั่ง Nest — เริ่มสร้างและดูรายการใน Property Schema module ใช้ชื่อสองภาษา ตรวจ capability และ Audit Event ก่อนเปิดหน้าจัดการ Next
+- [x] Product Owner รับ API สร้างและดูรายการ Property Type ฝั่ง Nest — `PropertySchemaModule` มี Controller, Service, Repository/Interface และ schemas/OpenAPI แยกไฟล์ ตรวจ `property.schema.manage` กับบทบาท Admin, Superadmin, Manager สร้างคีย์ไม่ซ้ำและ Audit Event ใน transaction เดียวกัน รายการแบ่งหน้ามีลำดับคงที่และแสดงเฉพาะประเภทที่ยังใช้งาน
+  - Evidence: Nest build, lint, format, workspace typecheck, OpenAPI freshness, PostgreSQL 86/86 (Property Types HTTP 4 เคสใหม่), migration รอบแรก/รอบซ้ำและ drift check พร้อม Back Office smoke ผ่าน ตรวจ concurrent duplicate, การปฏิเสธ Agent และ DENY, session ที่ถูกยกเลิก, client attribution, archived key และ rollback
+  - Product Owner รับงานแล้ว เตรียมเปิดหน้า Next โดยใช้ฐานพัฒนาเดียวกับ Prisma Studio
 - [x] คืน Demo เพิ่มบัญชีที่พอร์ต `56529` — process เดิมส่งหน้าเว็บพร้อมไฟล์ static ของ build ก่อนหน้า เปิด preview ด้วย build ปัจจุบันแล้ว หน้าเพิ่มบัญชีตอบ HTTP 200 และโหลดไฟล์ครบ 9/9 ทดสอบ Chrome บนมือถือ/เดสก์ท็อป ทั้งกรอกข้อมูล ตรวจอีเมลซ้ำ สร้างบัญชี และเห็นปุ่มออกคำเชิญ หลัง build Next รอบใหม่ให้รีสตาร์ต Demo ที่ใช้ build directory เดียวกันก่อนแชร์ลิงก์
 
 ## Phase Status

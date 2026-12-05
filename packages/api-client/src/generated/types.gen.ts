@@ -886,3 +886,123 @@ export type ListAuditEventsResponses = {
 };
 
 export type ListAuditEventsResponse = ListAuditEventsResponses[keyof ListAuditEventsResponses];
+
+export type ListPropertyTypesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/admin/property-types';
+};
+
+export type ListPropertyTypesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListPropertyTypesError = ListPropertyTypesErrors[keyof ListPropertyTypesErrors];
+
+export type ListPropertyTypesResponses = {
+    200: {
+        items: Array<{
+            key: string;
+            group: 'RESIDENTIAL' | 'BUILDING_INVESTMENT' | 'COMMERCIAL' | 'INDUSTRIAL' | 'HOSPITALITY' | 'LAND' | 'OTHER';
+            nameTh: string;
+            nameEn: string;
+            id: string;
+            createdById: string;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+        page: number;
+        pageSize: number;
+        totalItems: number;
+        totalPages: number;
+    };
+};
+
+export type ListPropertyTypesResponse = ListPropertyTypesResponses[keyof ListPropertyTypesResponses];
+
+export type CreatePropertyTypeData = {
+    body: {
+        key: string;
+        group: 'RESIDENTIAL' | 'BUILDING_INVESTMENT' | 'COMMERCIAL' | 'INDUSTRIAL' | 'HOSPITALITY' | 'LAND' | 'OTHER';
+        nameTh: string;
+        nameEn: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/property-types';
+};
+
+export type CreatePropertyTypeErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * The key is already reserved
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CreatePropertyTypeError = CreatePropertyTypeErrors[keyof CreatePropertyTypeErrors];
+
+export type CreatePropertyTypeResponses = {
+    201: {
+        id: string;
+    };
+};
+
+export type CreatePropertyTypeResponse = CreatePropertyTypeResponses[keyof CreatePropertyTypeResponses];

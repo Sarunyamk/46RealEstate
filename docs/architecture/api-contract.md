@@ -48,6 +48,8 @@ GET  /admin/audit-events
 
 Exact resource naming is finalized with the OpenAPI design; action endpoints are acceptable only for real state transitions, not generic CRUD aliases.
 
+`GET /api/v1/admin/property-types` lists active Property Types with bounded `page` and `pageSize`. `POST` to the same resource accepts a canonical key, group and Thai/English names. Both require `property.schema.manage` and an eligible Admin, Superadmin or Manager role. Nest owns creator attribution. Creation and its Audit Event commit together. Reserved keys return `409`, including archived keys.
+
 `GET /api/v1/admin/audit-events` lists Internal User Audit Events within the scope in [Roles and Permissions](../product/roles-permissions.md#audit-event-visibility). It accepts `page` and `pageSize`, sorts by occurrence time and ID descending, and reports totals after authorization. It returns identifiers, the current actor and target display names, action, result and timestamps. Missing names are null. Email addresses are excluded from the response. The API records successful reads separately from the returned account timeline.
 
 The Back Office user list includes `availableStatus` on rows where the authenticated actor can deactivate or reactivate the account. Use that value as the requested status. The mutation rechecks the current session, permission and account state when submitted.
