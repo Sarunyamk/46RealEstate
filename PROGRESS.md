@@ -102,6 +102,8 @@
 
 - [x] ต่อปุ่มยกเลิกคำเชิญฝั่ง Next — ใช้ `cancellableInvitationId` จาก Nest กล่องยืนยันระบุอีเมลและผลของการยกเลิก แถวคงสถานะรอรับคำเชิญและปุ่มออกคำเชิญกลับมาตามสิทธิ์ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 67/67 และ HTTP smoke ตรวจ Chrome ที่ 360px/desktop รวม Escape, การคืนโฟกัส, ลิงก์เดิมใช้ไม่ได้ และออกคำเชิญใหม่จากแถวเดิม
 
+- [x] เพิ่มบัญชี Back Office ตาม [`ACCOUNT-CREATE-Q01: A`](./docs/planning/open-items.md#phase-1--account-lifecycle) — Nest สร้างบัญชี `INVITED` โดยยังไม่ออกลิงก์ ส่ง `creatableRoles` ในรายชื่อ ใช้สิทธิ์ `user.account.create` และบันทึก Audit Event ทดสอบอีเมลซ้ำแบบคำขอพร้อมกัน สิทธิ์ตามบทบาท และ rollback เมื่อเขียน Audit Event ไม่สำเร็จ ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 70/70 และ Back Office HTTP smoke
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

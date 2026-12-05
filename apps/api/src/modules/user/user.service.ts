@@ -25,17 +25,21 @@ import {
   type AccountStatusChange,
   type AccountStatusTarget,
   type CapabilityContext,
+  type CreateBackOfficeAccount,
   type InvitationAction,
   type InvitationCancellation,
   type ManagedAccountStatus,
+  type ManagedAccountRole,
   type UserListQuery,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import {
   ACCOUNT_STATUS_CAPABILITY,
+  ACCOUNT_CREATE_CAPABILITY,
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
   INVITATION_LIFETIME_MS,
+  MANAGED_ACCOUNT_ROLES,
   PASSWORD_RESET_LIFETIME_MS,
   STAFF_ACCOUNT_ROLES,
   USER_LIST_CAPABILITY,
@@ -84,7 +88,7 @@ export class UserService {
     if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
 
     const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
-    const [{ records, totalItems }, statusActor, invitationActor, cancellationActor] =
+    const [{ records, totalItems }, statusActor, invitationActor, cancellationActor, createActor] =
       await Promise.all([
         this.users.listUsers(query, roleScope),
         this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
@@ -92,6 +96,7 @@ export class UserService {
           ? this.users.findCapabilityContext(actorId, INVITATION_ISSUE_CAPABILITY)
           : null,
         this.users.findCapabilityContext(actorId, INVITATION_CANCEL_CAPABILITY),
+        this.users.findCapabilityContext(actorId, ACCOUNT_CREATE_CAPABILITY),
       ]);
     const totalPages = Math.min(Math.ceil(totalItems / query.pageSize), USER_LIST_MAX_PAGE);
     const canManageStatuses =
@@ -114,9 +119,10 @@ export class UserService {
         )
         .filter(([, actions]) => actions.issue || actions.cancel),
     );
-    const [usersWithPassword, openInvitationsByUser] = await Promise.all([
+    const [usersWithPassword, openInvitationsByUser, creatableRoles] = await Promise.all([
       this.users.findUsersWithPassword(disabledUserIds),
       this.users.findOpenInvitationsByUser([...invitationActions.keys()], new Date()),
+      this.users.findConfiguredAccountRoles(this.allowedAccountRoles(createActor)),
     ]);
     return {
       items: records.map((account) => ({
@@ -142,8 +148,23 @@ export class UserService {
       pageSize: query.pageSize,
       totalItems,
       totalPages,
+      creatableRoles,
       hasNextPage: query.page < totalPages,
     };
+  }
+
+  createBackOfficeAccount(input: CreateBackOfficeAccount) {
+    return this.users.createBackOfficeAccount(
+      { ...input, email: normalizeInternalEmail(input.email) },
+      (actor, role) => this.allowedAccountRoles(actor).includes(role),
+    );
+  }
+
+  private allowedAccountRoles(actor: CapabilityContext | null): readonly ManagedAccountRole[] {
+    if (!actor || !this.permitsCapability(actor)) return [];
+    if (actor.actorRole === "superadmin") return MANAGED_ACCOUNT_ROLES;
+    if (actor.actorRole === "admin") return STAFF_ACCOUNT_ROLES;
+    return [];
   }
 
   changeAccountStatus(input: AccountStatusChange) {

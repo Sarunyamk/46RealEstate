@@ -4,6 +4,7 @@ import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
 import {
+  ACCOUNT_CREATE_CAPABILITY,
   ACCOUNT_STATUS_CAPABILITY,
   USER_LIST_CAPABILITY,
 } from "../dist/modules/user/user.constants.js";
@@ -35,7 +36,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     inbox = app.get(ACCOUNT_LINK_DELIVERY);
     passwordHash = await app.get(PASSWORD_HASHER).hash(password);
 
-    const administrativeCapabilities = [ACCOUNT_STATUS_CAPABILITY, USER_LIST_CAPABILITY];
+    const administrativeCapabilities = [
+      ACCOUNT_CREATE_CAPABILITY,
+      ACCOUNT_STATUS_CAPABILITY,
+      USER_LIST_CAPABILITY,
+    ];
     await prisma.capability.createMany({
       data: administrativeCapabilities.map((key) => ({ key })),
       skipDuplicates: true,
@@ -104,6 +109,109 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
   }
+
+  function postAccount(token, body, contentType = "application/json") {
+    return fetch(`${apiUrl}/api/v1/admin/users`, {
+      method: "POST",
+      headers: { "content-type": contentType, ...(token && { authorization: `Bearer ${token}` }) },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("creates one invited account for a canonical email without sending an invitation", async () => {
+    const firstAdmin = await createUser("admin");
+    const secondAdmin = await createUser("admin");
+    const first = await auth.login({ email: firstAdmin.email, password });
+    const second = await auth.login({ email: secondAdmin.email, password });
+    const email = `${randomUUID()}@example.test`;
+    const input = { email, displayName: "  New agent  ", role: "agent" };
+    const results = await Promise.all([
+      postAccount(first.token, { ...input, email: ` ${email.toUpperCase()} ` }),
+      postAccount(second.token, input),
+    ]);
+    expect(results.map(({ status }) => status).sort()).toEqual([201, 409]);
+    const created = results.find(({ status }) => status === 201);
+    expect(created.headers.get("cache-control")).toBe("no-store");
+    const { id } = await created.json();
+    expect(await prisma.internalUser.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      email,
+      displayName: "New agent",
+      roleId: roleIds.agent,
+      status: "INVITED",
+      passwordHash: null,
+    });
+    expect(await prisma.identityToken.count({ where: { userId: id } })).toBe(0);
+    expect(inbox.take(email, "INVITATION")).toBeUndefined();
+    const audit = await prisma.auditEvent.findMany({ where: { targetId: id } });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      action: "user.account.created",
+      capabilityKey: ACCOUNT_CREATE_CAPABILITY,
+      correlationId: created.headers.get("x-correlation-id"),
+      safeChanges: { role: "agent", status: "INVITED" },
+    });
+    expect([firstAdmin.id, secondAdmin.id]).toContain(audit[0].actorId);
+  });
+
+  test("enforces account creation capability and role scope in the list and write endpoint", async () => {
+    const admin = await createUser("admin");
+    const superadmin = await createUser("superadmin");
+    const manager = await createUser("manager");
+    const [adminLogin, superadminLogin, managerLogin] = await Promise.all(
+      [admin, superadmin, manager].map(({ email }) => auth.login({ email, password })),
+    );
+    const input = {
+      email: `${randomUUID()}@example.test`,
+      displayName: "Admin fixture",
+      role: "admin",
+    };
+    expect(
+      (await getUsers(adminLogin.token).then((response) => response.json())).creatableRoles,
+    ).toEqual(["manager", "agent"]);
+    expect(
+      (await getUsers(superadminLogin.token).then((response) => response.json())).creatableRoles,
+    ).toEqual(["admin", "manager", "agent"]);
+    expect((await postAccount(undefined, input)).status).toBe(401);
+    expect((await postAccount(adminLogin.token, input, "text/plain")).status).toBe(415);
+    expect((await postAccount(adminLogin.token, input)).status).toBe(403);
+    expect(
+      (await postAccount(superadminLogin.token, { ...input, role: "superadmin" })).status,
+    ).toBe(400);
+    expect(
+      (await postAccount(superadminLogin.token, { ...input, password: "ignored" })).status,
+    ).toBe(400);
+    // A grant cannot expand the role-specific scope.
+    await prisma.userGrant.create({
+      data: { userId: manager.id, capabilityKey: ACCOUNT_CREATE_CAPABILITY, effect: "ALLOW" },
+    });
+    expect((await postAccount(managerLogin.token, { ...input, role: "agent" })).status).toBe(403);
+    expect((await postAccount(superadminLogin.token, input)).status).toBe(201);
+    await prisma.userGrant.create({
+      data: { userId: admin.id, capabilityKey: ACCOUNT_CREATE_CAPABILITY, effect: "DENY" },
+    });
+    expect(
+      (await getUsers(adminLogin.token).then((response) => response.json())).creatableRoles,
+    ).toEqual([]);
+    expect((await postAccount(adminLogin.token, { ...input, role: "agent" })).status).toBe(403);
+  });
+
+  test("rolls back account creation if the Audit Event cannot be written", async () => {
+    const admin = await createUser("admin");
+    const { token } = await auth.login({ email: admin.email, password });
+    const session = await auth.getSession(token);
+    const email = `${randomUUID()}@example.test`;
+    await expect(
+      users.createBackOfficeAccount({
+        actorId: admin.id,
+        actorSessionId: session.id,
+        email,
+        role: "manager",
+        displayName: "Rolled back account",
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    expect(await prisma.internalUser.findUnique({ where: { email } })).toBeNull();
+  });
 
   test("GET lists only staff for Admin and includes privileged accounts for Superadmin", async () => {
     const admin = await createUser("admin");

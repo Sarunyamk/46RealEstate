@@ -171,6 +171,157 @@ export type LogoutResponses = {
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
 
+export type ListUsersData = {
+    body?: never;
+    path?: never;
+    query?: {
+        status?: 'INVITED' | 'ACTIVE' | 'DISABLED';
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/admin/users';
+};
+
+export type ListUsersErrors = {
+    /**
+     * Invalid query
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
+
+export type ListUsersResponses = {
+    200: {
+        items: Array<{
+            id: string;
+            displayName: string;
+            email: string;
+            status: 'INVITED' | 'ACTIVE' | 'DISABLED';
+            role: string;
+            createdAt: string;
+            updatedAt: string;
+            availableStatus?: 'ACTIVE' | 'DISABLED';
+            canIssueInvitation?: true;
+            cancellableInvitationId?: string;
+        }>;
+        page: number;
+        pageSize: number;
+        creatableRoles: Array<'admin' | 'manager' | 'agent'>;
+        /**
+         * Count of accounts matching the filter and caller's visibility.
+         */
+        totalItems: number;
+        /**
+         * Number of accessible pages at the requested page size. Zero when no accounts match.
+         */
+        totalPages: number;
+        hasNextPage: boolean;
+    };
+};
+
+export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
+
+export type CreateBackOfficeAccountData = {
+    body: {
+        displayName: string;
+        email: string;
+        role: 'admin' | 'manager' | 'agent';
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users';
+};
+
+export type CreateBackOfficeAccountErrors = {
+    /**
+     * Invalid request
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Email already registered or role unavailable
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Expected JSON
+     */
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CreateBackOfficeAccountError = CreateBackOfficeAccountErrors[keyof CreateBackOfficeAccountErrors];
+
+export type CreateBackOfficeAccountResponses = {
+    201: {
+        id: string;
+    };
+};
+
+export type CreateBackOfficeAccountResponse = CreateBackOfficeAccountResponses[keyof CreateBackOfficeAccountResponses];
+
 export type AcceptInvitationData = {
     body: {
         token: string;
@@ -496,82 +647,6 @@ export type CancelInvitationResponses = {
 };
 
 export type CancelInvitationResponse = CancelInvitationResponses[keyof CancelInvitationResponses];
-
-export type ListUsersData = {
-    body?: never;
-    path?: never;
-    query?: {
-        status?: 'INVITED' | 'ACTIVE' | 'DISABLED';
-        page?: number;
-        pageSize?: number;
-    };
-    url: '/api/v1/admin/users';
-};
-
-export type ListUsersErrors = {
-    /**
-     * Invalid query
-     */
-    400: {
-        type: 'about:blank';
-        title: string;
-        status: number;
-        code: string;
-        correlationId: string;
-    };
-    /**
-     * Invalid session
-     */
-    401: {
-        type: 'about:blank';
-        title: string;
-        status: number;
-        code: string;
-        correlationId: string;
-    };
-    /**
-     * Insufficient permission
-     */
-    403: {
-        type: 'about:blank';
-        title: string;
-        status: number;
-        code: string;
-        correlationId: string;
-    };
-};
-
-export type ListUsersError = ListUsersErrors[keyof ListUsersErrors];
-
-export type ListUsersResponses = {
-    200: {
-        items: Array<{
-            id: string;
-            displayName: string;
-            email: string;
-            status: 'INVITED' | 'ACTIVE' | 'DISABLED';
-            role: string;
-            createdAt: string;
-            updatedAt: string;
-            availableStatus?: 'ACTIVE' | 'DISABLED';
-            canIssueInvitation?: true;
-            cancellableInvitationId?: string;
-        }>;
-        page: number;
-        pageSize: number;
-        /**
-         * Count of accounts matching the filter and caller's visibility.
-         */
-        totalItems: number;
-        /**
-         * Number of accessible pages at the requested page size. Zero when no accounts match.
-         */
-        totalPages: number;
-        hasNextPage: boolean;
-    };
-};
-
-export type ListUsersResponse = ListUsersResponses[keyof ListUsersResponses];
 
 export type ChangeAccountStatusData = {
     body: {

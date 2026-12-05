@@ -4,6 +4,7 @@ import {
   MANAGED_ACCOUNT_STATUSES,
   USER_LIST_MAX_PAGE,
 } from "../user.constants.js";
+import { accountCreateRoleSchema } from "./account-create.schema.js";
 
 export const userListStatusSchema = z.enum(INTERNAL_USER_STATUSES);
 export const userListPageSchema = z.number().int().min(1).max(USER_LIST_MAX_PAGE).default(1);
@@ -40,6 +41,7 @@ export const userListResponseSchema = z.object({
   ),
   page: userListPageSchema,
   pageSize: userListPageSizeSchema,
+  creatableRoles: z.array(accountCreateRoleSchema),
   totalItems: z
     .number()
     .int()

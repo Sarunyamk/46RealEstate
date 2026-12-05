@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: เตรียมขั้นเพิ่มบัญชีใหม่ใน Back Office
+- Active objective: ต่อหน้าเพิ่มบัญชี Back Office ใน Next
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ยืนยันขั้นเพิ่มบัญชีใหม่กับ Product Owner แล้วส่งตรวจฝั่ง Nest ก่อนต่อหน้าจัดการบัญชีใน Next
+ต่อฟอร์มเพิ่มบัญชีและตัวเลือกบทบาทจาก Nest ตาม [`ACCOUNT-CREATE-Q01: A`](./docs/planning/open-items.md#phase-1--account-lifecycle) แล้วส่งพรีวิวให้ตรวจ
 
 ## Phase 1 Review Order
 

@@ -32,6 +32,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 | Import/export CSV | Yes | Yes | Yes | No |
 | View lightweight Inquiry Inbox | Yes | Yes | Yes | No by default |
 | Manage ordinary users and roles | Yes | Yes | No | No |
+| Create ordinary Back Office accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | View Back Office account list | All roles | Manager, Agent | No | No |
 | Deactivate/reactivate accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Issue invitations to ordinary accounts | Admin, Manager, Agent | Manager, Agent | No | No |
@@ -56,6 +57,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 
 - Send invitation and password reset links to the Internal User by email. Use a local delivery adapter in development. The production delivery provider is selected separately.
 - An invitation link expires after 24 hours. A password reset link expires after 30 minutes. Each link is single-use.
+- Creating a Back Office account requires `user.account.create` and a role within the actor's scope. It saves the display name, work email and role in `INVITED` status and records an Audit Event. An authorized user issues the invitation separately when ready.
 - An Internal User in `INVITED` status can have one usable invitation at a time. A request while that invitation is valid reports that it has already been issued. A new invitation can be issued after expiry.
 - Issuing an invitation requires an active session, the `user.invitation.issue` capability and a target role within the issuer's scope. Every successful issuance records an Audit Event.
 - Cancelling an invitation requires an active session, the `user.invitation.cancel` capability and a target role within the actor's scope. It revokes the specified link and records an Audit Event. The Internal User stays `INVITED` and an authorized user can issue a fresh invitation for the same account.

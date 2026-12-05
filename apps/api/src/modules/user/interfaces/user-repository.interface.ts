@@ -1,9 +1,14 @@
 import type { AccountLinkPurpose } from "./account-link-tokens.interface.js";
-import type { INTERNAL_USER_STATUSES, MANAGED_ACCOUNT_STATUSES } from "../user.constants.js";
+import type {
+  INTERNAL_USER_STATUSES,
+  MANAGED_ACCOUNT_ROLES,
+  MANAGED_ACCOUNT_STATUSES,
+} from "../user.constants.js";
 
 export const USER_REPOSITORY = Symbol("USER_REPOSITORY");
 
 export type ManagedAccountStatus = (typeof MANAGED_ACCOUNT_STATUSES)[number];
+export type ManagedAccountRole = (typeof MANAGED_ACCOUNT_ROLES)[number];
 type InternalUserStatus = (typeof INTERNAL_USER_STATUSES)[number];
 
 interface AccountLinkIssue {
@@ -57,6 +62,19 @@ export interface AccountStatusChange {
   correlationId: string;
 }
 
+export interface CreateBackOfficeAccount {
+  actorId: string;
+  actorSessionId: string;
+  displayName: string;
+  email: string;
+  role: ManagedAccountRole;
+  correlationId: string;
+}
+
+export type CreateBackOfficeAccountResult =
+  | { status: "created"; id: string }
+  | { status: "invalid-session" | "forbidden" | "role-unavailable" | "duplicate-email" };
+
 export interface CapabilityContext {
   actorRole: string;
   hasRoleCapability: boolean;
@@ -106,6 +124,11 @@ export type AccountStatusResult =
   | "invalid-session";
 
 export interface UserRepositoryPort {
+  createBackOfficeAccount(
+    input: CreateBackOfficeAccount,
+    authorize: (actor: CapabilityContext, role: ManagedAccountRole) => boolean,
+  ): Promise<CreateBackOfficeAccountResult>;
+  findConfiguredAccountRoles(roles: readonly ManagedAccountRole[]): Promise<ManagedAccountRole[]>;
   listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListResult>;
   findUsersWithPassword(userIds: string[]): Promise<Set<string>>;
   findOpenInvitationsByUser(userIds: string[], now: Date): Promise<Map<string, string>>;

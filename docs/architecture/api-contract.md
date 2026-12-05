@@ -52,6 +52,8 @@ The Back Office user list includes `availableStatus` on rows where the authentic
 
 The list includes `canIssueInvitation: true` when the actor may issue an invitation for that row and the account has no usable invitation. The issue endpoint rechecks eligibility when submitted.
 
+`POST /api/v1/admin/users` accepts `displayName`, `email` and `role` and returns HTTP 201 with the new account ID. The account starts in `INVITED` status and invitation delivery is a separate operation. Use `creatableRoles` from the list endpoint for the form's role choices. The create endpoint rechecks permission and role scope.
+
 Accept a Back Office invitation at `POST /api/v1/admin/users/invitations/accept` using JSON with `token` and `password`. The single-use token authorizes the transition before the user has a session. A successful response is HTTP 204, after which the user signs in. Invitation acceptance and sign-in have separate request limits.
 
 Request a Back Office password reset at `POST /api/v1/admin/users/password-reset/request` with `email`. For a valid email format, the normal response is an empty HTTP 202 regardless of account eligibility. Complete a reset at `POST /api/v1/admin/users/password-reset/complete` with `token` and `password`. An empty HTTP 204 means the password changed and the old sessions were revoked. The two operations have separate request limits.

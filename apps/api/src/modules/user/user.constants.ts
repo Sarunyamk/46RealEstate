@@ -9,10 +9,13 @@ export const ACCOUNT_LINK_ATTEMPT_LIMITS = {
   concurrent: 4,
 } as const;
 export const ACCOUNT_STATUS_CAPABILITY = "user.status.manage";
+export const ACCOUNT_CREATE_CAPABILITY = "user.account.create";
 export const INVITATION_ISSUE_CAPABILITY = "user.invitation.issue";
 export const INVITATION_CANCEL_CAPABILITY = "user.invitation.cancel";
 export const USER_LIST_CAPABILITY = "user.list.read";
 export const MANAGED_ACCOUNT_STATUSES = ["ACTIVE", "DISABLED"] as const;
 export const INTERNAL_USER_STATUSES = ["INVITED", ...MANAGED_ACCOUNT_STATUSES] as const;
 export const STAFF_ACCOUNT_ROLES = ["manager", "agent"] as const;
+export const MANAGED_ACCOUNT_ROLES = ["admin", ...STAFF_ACCOUNT_ROLES] as const;
+export const ACCOUNT_DISPLAY_NAME_MAX_LENGTH = 160;
 export const USER_LIST_MAX_PAGE = 1000;

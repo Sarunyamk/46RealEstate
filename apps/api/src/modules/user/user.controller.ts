@@ -24,12 +24,18 @@ import { CurrentSession } from "#api/modules/auth/decorators/session.decorator";
 import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
 import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
 import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
+import { ApiCreateAccount } from "./openapi/account-create.openapi.js";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
 import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
 import { ApiCancelInvitation } from "./openapi/invitation-cancellation.openapi.js";
 import { ApiIssueInvitation } from "./openapi/invitation-issue.openapi.js";
 import { ApiRequestPasswordReset, ApiResetPassword } from "./openapi/password-reset.openapi.js";
 import { ApiListUsers } from "./openapi/user-list.openapi.js";
+import {
+  accountCreateRequestSchema,
+  accountCreateResponseSchema,
+  type AccountCreateRequest,
+} from "./schemas/account-create.schema.js";
 import {
   accountStatusRequestSchema,
   type AccountStatusRequest,
@@ -56,6 +62,35 @@ export class UserController {
     private readonly invitationLimit: UserInvitationLimit,
     private readonly passwordResetLimit: UserPasswordResetLimit,
   ) {}
+
+  @Post()
+  @UseGuards(JsonBodyGuard)
+  @HttpCode(HttpStatus.CREATED)
+  @ApiCreateAccount()
+  @SerializeOptions({ schema: accountCreateResponseSchema })
+  async createBackOfficeAccount(
+    @Body({ schema: accountCreateRequestSchema }) body: AccountCreateRequest,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.users.createBackOfficeAccount({
+      ...body,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "created":
+        return { id: result.id };
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "duplicate-email":
+      case "role-unavailable":
+        throw new ConflictException();
+    }
+  }
 
   @Post("invitations/accept")
   @Public()

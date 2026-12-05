@@ -8,12 +8,15 @@ import type {
   AccountStatusDecision,
   AccountStatusResult,
   CapabilityContext,
+  CreateBackOfficeAccount,
+  CreateBackOfficeAccountResult,
   InvitationAction,
   InvitationAuthorization,
   InvitationCancellation,
   InvitationCancellationResult,
   InvitationIssue,
   InvitationIssueResult,
+  ManagedAccountRole,
   PasswordLinkRedemption,
   PasswordResetIssue,
   UserListQuery,
@@ -21,6 +24,7 @@ import type {
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import {
+  ACCOUNT_CREATE_CAPABILITY,
   ACCOUNT_STATUS_CAPABILITY,
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
@@ -43,6 +47,60 @@ function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
 @Injectable()
 export class UserRepository implements UserRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  createBackOfficeAccount(
+    { actorId, actorSessionId, displayName, email, role, correlationId }: CreateBackOfficeAccount,
+    authorize: (actor: CapabilityContext, role: ManagedAccountRole) => boolean,
+  ): Promise<CreateBackOfficeAccountResult> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        await this.lockAccountActionRows(tx, actorId);
+        const actor = await this.readCapabilityContext(tx, actorId, ACCOUNT_CREATE_CAPABILITY);
+        const now = new Date();
+        if (!actor || !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
+          return { status: "invalid-session" };
+        }
+        if (!authorize(actor, role)) return { status: "forbidden" };
+        const targetRole = await tx.role.findUnique({ where: { key: role }, select: { id: true } });
+        if (!targetRole) return { status: "role-unavailable" };
+
+        const [account] = await tx.internalUser.createManyAndReturn({
+          data: { displayName, email, roleId: targetRole.id, status: "INVITED" },
+          skipDuplicates: true,
+          select: { id: true },
+        });
+        if (!account) return { status: "duplicate-email" };
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: ACCOUNT_CREATE_CAPABILITY,
+            action: "user.account.created",
+            targetType: "InternalUser",
+            targetId: account.id,
+            result: "SUCCEEDED",
+            safeChanges: { role, status: "INVITED" },
+            correlationId,
+            occurredAt: now,
+          },
+        });
+        return { status: "created", id: account.id };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  async findConfiguredAccountRoles(
+    roles: readonly ManagedAccountRole[],
+  ): Promise<ManagedAccountRole[]> {
+    if (!roles.length) return [];
+    const configured = await this.prisma.client.role.findMany({
+      where: { key: { in: [...roles] } },
+      select: { key: true },
+    });
+    const keys = new Set(configured.map(({ key }) => key));
+    return roles.filter((role) => keys.has(role));
+  }
 
   async listUsers(
     { status, page, pageSize }: UserListQuery,
@@ -151,7 +209,7 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
-  private lockAccountActionRows(tx: Prisma.TransactionClient, actorId: string, userId: string) {
+  private lockAccountActionRows(tx: Prisma.TransactionClient, actorId: string, userId = actorId) {
     return tx.$queryRaw`
       SELECT id FROM internal_users
       WHERE id IN (${actorId}::uuid, ${userId}::uuid)
