@@ -12,7 +12,7 @@
 
 ## Current Workstream
 
-**Phase 1 — Identity, Access and Audit**
+**Phase 2 — Property Catalog and Configurable Schema**
 
 ### Completed
 
@@ -117,6 +117,8 @@
 
 - [x] Product Owner รับปุ่มเปลี่ยนบทบาทบัญชีฝั่ง Next — แสดงเฉพาะแถวที่ Nest ส่ง `availableRoles` กล่องยืนยันแสดงบัญชี บทบาทปัจจุบัน ผลต่อลิงก์/สิทธิ์ และส่งผ่าน BFF `/api/users/{userId}/role` อัปเดตตารางและประกาศผลหลังบันทึก ผ่าน lint, format, typecheck, Next production build, PostgreSQL 80/80 และ Back Office smoke ครอบคลุม origin, session, Role scope และการออกคำเชิญใหม่ ตรวจ Chrome 360px/1440px รวมการเลือก ยกเลิก คืนโฟกัส ยืนยัน และแถวที่อัปเดต
 
+- [x] Product Owner รับ Phase 1 และอนุมัติ Phase 2 ตาม [`PHASE1-Q01: A`](./docs/planning/open-items.md#phase-1--exit-and-user-grant) — Nest/Next build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 80/80 และ Back Office smoke ผ่าน รวมการปฏิเสธ Admin ที่แตะ Superadmin และ Agent ที่พยายามเปลี่ยนบัญชี ตรวจ Chrome ว่า session cookie เป็น HttpOnly/Secure และไม่พบค่า session หรือข้อมูลบัญชีตัวอย่างใน Public HTML, localStorage และ sessionStorage
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)
@@ -127,8 +129,8 @@
 | Prototype | Validate public/back-office UX and content ownership | Complete — Product Owner approved as sufficient |
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
-| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | In progress — Users & Roles baseline verified |
-| Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Not started — requires Phase 1 exit |
+| Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Complete — Product Owner accepted |
+| Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | Authorized — Property Type data foundation first |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |
 | Phase 5 — Search and Discovery | Search, filters, POI, collections, compare and favorites | Not started — requires Phase 4 exit |

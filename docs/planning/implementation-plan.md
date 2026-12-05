@@ -148,6 +148,7 @@ In Scope:
 - Type-aware validation, stable attribute keys, definition version/deprecation
 - Creator/timestamps/audit และ capability checks
 - Database constraints, migrations, fixtures/builders และ API/UI tests
+- เปิดใช้การจัดการ User Grant สำหรับสิทธิ์ Property Schema ตาม [`PHASE1-Q01: A`](./open-items.md#phase-1--exit-and-user-grant) ให้ Admin ระงับสิทธิ์จัดการประเภททรัพย์และฟิลด์ของ Manager รายบุคคล
 
 Out of Scope: Public Listing, publish workflow, media processing, search index
 

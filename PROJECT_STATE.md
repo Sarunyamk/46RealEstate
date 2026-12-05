@@ -4,9 +4,9 @@
 
 ## Current Gate
 
-- Stage: Phase 1 — Identity, Access and Audit
-- Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ตรวจเกณฑ์ปิด Phase 1 และทบทวนจังหวะเปิดใช้หน้าจัดการ User Grant
+- Stage: Phase 2 — Property Catalog and Configurable Schema
+- Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
+- Active objective: ฐานข้อมูล Property Type และ Property Type Group
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -24,25 +24,23 @@
 - Phase map และ Foundation order: monorepo → Nest → OpenAPI client → Next → Identity vertical slice
 - Markdown ownership map และ consistency audit ครบทั้ง Repository; Agent entry point คือ `AGENTS.md`
 
-## Outside Phase 1
+## Outside Phase 2
 
-- Worker, Property/Listing features และบัญชีสำหรับ Public actors
+- Worker, การเผยแพร่ Listing, Media, Search และบัญชีสำหรับ Public actors
 - สมัคร/ซื้อ Domain, Hosting, Database, Email, Map หรือ Provider อื่น
 - Deploy Production/Staging ไปบริการภายนอก
 - ใส่ข้อมูลบริษัท ลูกค้า Agent หรือ Property จริง
 
 ## Next Decision Gate
 
-ทบทวน [Exit Gate ของ Phase 1](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation) และตรวจขอบเขตการจัดการ User Grant ตาม [Roles and Permissions](./docs/product/roles-permissions.md#permission-rules)
+ตรวจชุดฐานข้อมูล Property Type ก่อนเริ่ม API จัดการประเภททรัพย์ ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
-## Phase 1 Review Order
+## Phase 2 Review Order
 
-1. **PasswordHasher และ login session ฝั่ง Nest** ตรวจ hash/rehash, การปฏิเสธบัญชีที่ใช้ไม่ได้ และการเก็บเฉพาะ digest ของ session token
-2. **HTTP และ Back Office sign-in** ส่งตรวจ Nest ก่อนโดยครอบคลุม login/logout, session guard, rate limit และ OpenAPI เมื่อรับโค้ด Nest แล้วจึงทำหน้า Next, BFF, HttpOnly cookie, CSRF และทดสอบครบ flow
-3. **Invitation และ user lifecycle ฝั่ง Nest** ตรวจขั้นรับคำเชิญ ตามด้วยขั้นออกลิงก์และตัวรับอีเมลทดสอบ แล้วส่งชุดรีเซ็ตรหัสผ่าน ปิด/เปิดบัญชี และเพิกถอน session แยกกัน
-4. **Capabilities และ HTTP สำหรับจัดการบัญชี** ตรวจ session, capability, ขอบเขต Role และ Audit Event ก่อนเปิดให้ใช้งาน
-5. **Account lifecycle ฝั่ง Next** เริ่มหลังรับชุด Nest ทำหน้ารับคำเชิญ รีเซ็ตรหัสผ่าน และจัดการบัญชีตาม HTTP contract
-6. **ตรวจรับ Phase 1** รันเส้นทางจริงจาก Back Office ถึง Nest/PostgreSQL และส่งคุณตรวจ Gate ก่อน Phase 2
+1. **Property Type และ Property Type Group** ตรวจ schema, migration และข้อจำกัดข้อมูล ก่อนเพิ่ม API ฝั่ง Nest และหน้าจัดการ Next ตามลำดับ
+2. **Property Attribute Definition และ User Grant** ตรวจ lifecycle และ versioning พร้อมสิทธิ์ Property Schema ของ Manager ตาม `PHASE1-Q01: A`
+3. **Property Catalog** ตรวจ Project, Building, Draft Property, Unit, Core Property Fields และการใช้ค่า attribute ตาม definition ที่ผูกไว้
+4. **ตรวจรับ Phase 2** ตรวจสิทธิ์ การคง historical values และ Back Office flow ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-2--property-catalog-and-configurable-schema)
 
 แต่ละชุดทดสอบและส่งตรวจรับแยกตาม [Documentation Governance](./docs/engineering/documentation-governance.md#when-finishing-a-bounded-task)
 

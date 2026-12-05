@@ -106,6 +106,10 @@ Decision IDs:
 - [x] `ROLE-Q01: A` — ยืนยัน 2026-12-05 ดู [Internal User Lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 - [x] `ROLE-Q02: A` — ยืนยัน 2026-12-05 ดู [Internal User Lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 
+## Phase 1 — Exit and User Grant
+
+- [x] `PHASE1-Q01: A` — Product Owner รับ Phase 1 และอนุมัติเริ่ม Phase 2 เมื่อ 2026-12-05 เปิดใช้หน้าจัดการ User Grant พร้อมสิทธิ์จริงของ Property Schema เพื่อให้ Admin ระงับสิทธิ์จัดการประเภททรัพย์และฟิลด์ของ Manager รายบุคคลได้ตาม [FR-A03](../product/feature-requirements.md#fr-a03-dynamic-property-schema)
+
 ## Phase 1 — Back Office Sign-in Scope
 
 - [x] Product Owner ยกเลิก MFA และปิด `MFA-Q01–Q03` เมื่อ 2026-12-04 ข้อกำหนดปัจจุบันอยู่ใน [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts)
