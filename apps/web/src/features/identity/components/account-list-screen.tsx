@@ -1,9 +1,10 @@
+import { Button } from "@46/ui/button";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { readBackOfficeUsers } from "@/server/api/users";
 import { accountListQuerySchema } from "../account-list-query";
-import { accountListPath, signInPath } from "../back-office-routes";
+import { accountListPath, createAccountPath, signInPath } from "../back-office-routes";
 import { AccountColumnFilterPreview } from "./account-column-filter-preview";
 import { AccountListControls } from "./account-list-controls";
 import { AccountListPagination } from "./account-list-pagination";
@@ -36,9 +37,16 @@ export async function AccountListScreen({
   return (
     <BackOfficeWorkspace active="users">
       <section className="grid min-w-0 gap-6">
-        <header>
-          <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{accounts.heading}</h1>
-          <p className="mt-2 text-muted-foreground">{accounts.description}</p>
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{accounts.heading}</h1>
+            <p className="mt-2 text-muted-foreground">{accounts.description}</p>
+          </div>
+          {result.status === "ok" && result.data.creatableRoles.length > 0 && (
+            <Button nativeButton={false} render={<Link href={createAccountPath} />}>
+              {accounts.create.heading}
+            </Button>
+          )}
         </header>
         {result.status === "forbidden" && <p role="alert">{accounts.forbidden}</p>}
         {result.status === "unavailable" && <p role="alert">{backOffice.unavailable}</p>}
@@ -54,7 +62,9 @@ export async function AccountListScreen({
           </div>
         )}
         {result.status === "ok" && !invalidQuery && (
-          <AccountActionFeedback>
+          <AccountActionFeedback
+            initialMessage={searchParams.created === "1" ? accounts.create.success : undefined}
+          >
             <AccountListControls
               labels={accounts}
               status={query?.status}

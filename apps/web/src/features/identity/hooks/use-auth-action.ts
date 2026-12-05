@@ -4,15 +4,17 @@ import { useState, useTransition } from "react";
 
 type AuthError = "denied" | "rateLimited" | "unavailable";
 
-export function useAuthAction() {
+export function useAuthAction<ErrorCode extends string = AuthError>(
+  mapError?: (status: number) => ErrorCode | undefined,
+) {
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState<AuthError>();
+  const [error, setError] = useState<AuthError | ErrorCode>();
 
   function submit(
     endpoint: string,
     destination: string | (() => void),
     request: RequestInit,
-    successStatus: 202 | 204 = 204,
+    successStatus: 201 | 202 | 204 = 204,
   ) {
     if (pending) return;
     setError(undefined);
@@ -24,7 +26,9 @@ export function useAuthAction() {
           else destination();
           return;
         }
-        if (result.status === 429) setError("rateLimited");
+        const mappedError = mapError?.(result.status);
+        if (mappedError) setError(mappedError);
+        else if (result.status === 429) setError("rateLimited");
         else if (result.status === 400 || result.status === 401) setError("denied");
         else setError("unavailable");
       } catch {

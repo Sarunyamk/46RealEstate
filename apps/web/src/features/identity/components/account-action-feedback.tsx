@@ -3,8 +3,14 @@
 import { useRef, useState, type ReactNode } from "react";
 import { AccountActionFeedbackContext } from "../account-action-feedback-context";
 
-export function AccountActionFeedback({ children }: { children: ReactNode }) {
-  const [message, announce] = useState("");
+export function AccountActionFeedback({
+  children,
+  initialMessage = "",
+}: {
+  children: ReactNode;
+  initialMessage?: string | undefined;
+}) {
+  const [message, announce] = useState(initialMessage);
   const notice = useRef<HTMLParagraphElement>(null);
   return (
     <AccountActionFeedbackContext value={{ announce, notice }}>

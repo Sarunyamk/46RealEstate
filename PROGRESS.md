@@ -104,6 +104,8 @@
 
 - [x] เพิ่มบัญชี Back Office ตาม [`ACCOUNT-CREATE-Q01: A`](./docs/planning/open-items.md#phase-1--account-lifecycle) — Nest สร้างบัญชี `INVITED` โดยยังไม่ออกลิงก์ ส่ง `creatableRoles` ในรายชื่อ ใช้สิทธิ์ `user.account.create` และบันทึก Audit Event ทดสอบอีเมลซ้ำแบบคำขอพร้อมกัน สิทธิ์ตามบทบาท และ rollback เมื่อเขียน Audit Event ไม่สำเร็จ ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 70/70 และ Back Office HTTP smoke
 
+- [x] ต่อฟอร์มเพิ่มบัญชีฝั่ง Next — Product Owner รับงานแล้ว หน้า `/th/back-office/users/new` ใช้ฟอร์ม React Hook Form, Zod และ shadcn พร้อมตัวเลือกบทบาทจาก Nest บันทึกผ่าน BFF `/api/users` แล้วกลับไปรายชื่อรอรับคำเชิญ ผ่าน lint, format, typecheck, OpenAPI freshness, Next production build, PostgreSQL 70/70 และ Back Office HTTP smoke ตรวจ Chrome ที่ 360px และ 1440px ครอบคลุมคีย์บอร์ด โฟกัสและข้อความเมื่อกรอกไม่ครบ อีเมลซ้ำ และบัญชีใหม่ในรายชื่อพร้อมปุ่มออกคำเชิญ
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

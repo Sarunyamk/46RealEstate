@@ -6,6 +6,7 @@ export const backOfficePath = `/${backOfficeLocale}/back-office`;
 
 export const signInPath = `${backOfficePath}/sign-in`;
 export const forgotPasswordPath = `${backOfficePath}/forgot-password`;
+export const createAccountPath = `${backOfficePath}/users/new`;
 export const invitationSuccessPath = `${signInPath}?invitation=accepted`;
 export const passwordResetSuccessPath = `${signInPath}?passwordReset=complete`;
 
@@ -21,3 +22,5 @@ export function accountListPath({
   const path = `${backOfficePath}/users`;
   return query.size ? `${path}?${query}` : path;
 }
+
+export const accountCreatedPath = `${accountListPath({ status: "INVITED" })}&created=1`;

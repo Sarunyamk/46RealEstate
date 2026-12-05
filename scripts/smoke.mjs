@@ -44,6 +44,7 @@ async function testBackOffice() {
   const { Argon2idPasswordHasher } =
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
   const {
+    ACCOUNT_CREATE_CAPABILITY,
     USER_LIST_CAPABILITY: capabilityKey,
     ACCOUNT_STATUS_CAPABILITY,
     INVITATION_CANCEL_CAPABILITY,
@@ -92,6 +93,7 @@ async function testBackOffice() {
     });
     const adminCapabilities = [
       capabilityKey,
+      ACCOUNT_CREATE_CAPABILITY,
       ACCOUNT_STATUS_CAPABILITY,
       INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,
@@ -517,6 +519,44 @@ async function testBackOffice() {
     /เปลี่ยนรหัสผ่านแล้ว/,
   );
   console.log("Back Office password reset smoke passed");
+
+  const newAccountPage = web + "/th/back-office/users/new";
+  const formHtml = await (await fetch(newAccountPage, { headers: { cookie: adminCookie } })).text();
+  assert.match(formHtml, /เพิ่มบัญชี/);
+  assert.match(formHtml, /id="create-account-email"/);
+  assert.match(formHtml, /<option\b[^>]*\bvalue="manager"/);
+  assert.match(formHtml, /<option\b[^>]*\bvalue="agent"/);
+  assert.doesNotMatch(formHtml, /<option\b[^>]*\bvalue="admin"/);
+  const viewerLogin = await requestLogin(web, { email: invitedEmail, password });
+  assert.equal(viewerLogin.status, 204);
+  const viewerCookie = viewerLogin.headers.get("set-cookie").split(";", 1)[0];
+  const forbiddenForm = await (
+    await fetch(newAccountPage, { headers: { cookie: viewerCookie } })
+  ).text();
+  assert.doesNotMatch(forbiddenForm, /id="create-account-email"/);
+  const createEmail = `${randomUUID()}@example.test`;
+  const createName = "New account smoke fixture";
+  const create = (origin, session, role = "agent") =>
+    fetch(web + "/api/users", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", ...(session && { cookie: session }) },
+      body: JSON.stringify({ email: createEmail, displayName: createName, role }),
+    });
+  assert.equal((await create("https://cross-origin.invalid", adminCookie)).status, 403);
+  assert.equal((await create(web)).status, 401);
+  assert.equal((await create(web, adminCookie, "admin")).status, 403);
+  const createdAccount = await create(web, adminCookie);
+  assert.equal(createdAccount.status, 201);
+  assert.equal(createdAccount.headers.get("cache-control"), "no-store");
+  assert.equal(await createdAccount.text(), "");
+  assert.equal((await create(web, adminCookie)).status, 409);
+  const createdList = await (
+    await readAccounts("/th/back-office/users?status=INVITED&created=1")
+  ).text();
+  assert.ok(createdList.includes(createEmail));
+  assert.match(createdList, /เพิ่มบัญชีแล้ว บัญชีอยู่ในสถานะรอรับคำเชิญ/);
+  assert.match(createdList, /aria-label="ออกคำเชิญ New account smoke fixture"/);
+  console.log("Back Office account creation smoke passed");
 }
 
 try {

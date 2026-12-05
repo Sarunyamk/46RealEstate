@@ -4,11 +4,13 @@ import {
   cancelInvitation,
   changeAccountStatus,
   completePasswordReset,
+  createBackOfficeAccount,
   issueInvitation,
   listUsers,
   requestPasswordReset,
   type ChangeAccountStatusData,
   type CompletePasswordResetData,
+  type CreateBackOfficeAccountData,
   type AcceptInvitationData,
   type ListUsersData,
   type ListUsersResponse,
@@ -35,6 +37,10 @@ export function sendAccountInvitation(userId: string, token: string) {
 
 export function revokeAccountInvitation(userId: string, invitationId: string, token: string) {
   return cancelInvitation({ ...getNestApiOptions(), auth: token, path: { userId, invitationId } });
+}
+
+export function createAccount(body: CreateBackOfficeAccountData["body"], token: string) {
+  return createBackOfficeAccount({ ...getNestApiOptions(), auth: token, body });
 }
 
 type AccountListResult =

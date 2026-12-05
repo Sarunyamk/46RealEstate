@@ -15,7 +15,7 @@ export function CredentialField({
 }: {
   id: string;
   label: string;
-  type: "email" | "password";
+  type: "email" | "password" | "text";
   autoComplete: string;
   registration: UseFormRegisterReturn;
   error?: FormFieldError | undefined;
