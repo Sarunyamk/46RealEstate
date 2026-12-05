@@ -38,6 +38,7 @@ export const backOfficeMessages = {
     clearFilters: "กลับไปดูรายชื่อทั้งหมด",
     pagination: "หน้ารายชื่อบัญชี",
     rowsPerPage: "รายการต่อหน้า",
+    pageLink: "หน้า",
     previous: "ก่อนหน้า",
     next: "ถัดไป",
     columnFilterPreview: {
@@ -69,3 +70,7 @@ export const backOfficeMessages = {
 };
 
 export type BackOfficeMessages = typeof backOfficeMessages;
+
+export function formatAccountPageSummary(page: string, total: string): string {
+  return `หน้า ${page} จาก ${total}`;
+}

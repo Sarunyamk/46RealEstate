@@ -43,8 +43,11 @@ async function testBackOffice() {
   const { PrismaClient } = await import("../apps/api/dist/generated/prisma/client.js");
   const { Argon2idPasswordHasher } =
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
-  const { USER_LIST_CAPABILITY: capabilityKey, ACCOUNT_STATUS_CAPABILITY } =
-    await import("../apps/api/dist/modules/user/user.constants.js");
+  const {
+    USER_LIST_CAPABILITY: capabilityKey,
+    ACCOUNT_STATUS_CAPABILITY,
+    STAFF_ACCOUNT_ROLES,
+  } = await import("../apps/api/dist/modules/user/user.constants.js");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   const password = randomBytes(24).toString("base64url");
   const email = `${randomUUID()}@example.test`;
@@ -52,6 +55,7 @@ async function testBackOffice() {
   const invitedEmail = `${randomUUID()}@example.test`;
   const statusTargetEmail = `${randomUUID()}@example.test`;
   let statusTargetId;
+  let activeAccountCount;
   try {
     const passwordHash = await new Argon2idPasswordHasher().hash(password);
     await prisma.internalUser.create({
@@ -120,6 +124,9 @@ async function testBackOffice() {
         roleId: agentRole.id,
         status: "ACTIVE",
       })),
+    });
+    activeAccountCount = await prisma.internalUser.count({
+      where: { status: "ACTIVE", role: { key: { in: STAFF_ACCOUNT_ROLES } } },
     });
   } finally {
     await prisma.$disconnect();
@@ -222,6 +229,11 @@ async function testBackOffice() {
   const firstActivePage = await (await readAccounts("/th/back-office/users?status=ACTIVE")).text();
   assert.match(firstActivePage, /กรองตามสถานะ/);
   assert.match(firstActivePage, /รายการต่อหน้า/);
+  assert.match(firstActivePage, /data-slot="pagination-summary"[^>]*>หน้า 1 จาก 2<\/p>/);
+  assert.match(
+    firstActivePage,
+    /<a\b(?=[^>]*aria-current="page")(?=[^>]*aria-label="หน้า 1")[^>]*>1<\/a>/,
+  );
   assert.match(firstActivePage, /<th\b[^>]*>ลำดับ<\/th>/);
   assert.match(firstActivePage, /<summary\b[^>]*>ตัวอย่างตัวกรองรายคอลัมน์/);
   assert.match(firstActivePage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>1<\/td>/);
@@ -234,12 +246,26 @@ async function testBackOffice() {
     await readAccounts("/th/back-office/users?status=ACTIVE&page=2")
   ).text();
   assert.match(secondActivePage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>26<\/td>/);
+  assert.match(secondActivePage, /data-slot="pagination-summary"[^>]*>หน้า 2 จาก 2<\/p>/);
+  assert.match(
+    secondActivePage,
+    /<a\b(?=[^>]*aria-current="page")(?=[^>]*aria-label="หน้า 2")[^>]*>2<\/a>/,
+  );
   assert.match(secondActivePage, /href="\/th\/back-office\/users\?status=ACTIVE"/);
   assert.match(secondActivePage, /<button\b(?=[^>]*aria-label="ถัดไป")(?=[^>]*disabled)[^>]*>/);
   const compactPage = await (
     await readAccounts("/th/back-office/users?status=ACTIVE&pageSize=10")
   ).text();
   assert.match(compactPage, /<option\b(?=[^>]*value="10")(?=[^>]*selected)[^>]*>10/);
+  const compactTotalPages = Math.ceil(activeAccountCount / 10);
+  assert.match(
+    compactPage,
+    new RegExp(`data-slot="pagination-summary"[^>]*>หน้า 1 จาก ${compactTotalPages}</p>`),
+  );
+  assert.match(
+    compactPage,
+    /<a\b(?=[^>]*aria-label="หน้า 2")(?=[^>]*href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2&amp;pageSize=10")[^>]*>2<\/a>/,
+  );
   assert.equal((compactPage.match(/data-slot="alert-dialog-trigger"/g) ?? []).length, 10);
   assert.match(
     compactPage,
@@ -252,8 +278,21 @@ async function testBackOffice() {
   assert.match(compactSecondPage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>11<\/td>/);
   const invalidPageSize = await (await readAccounts("/th/back-office/users?pageSize=30")).text();
   assert.match(invalidPageSize, /ลิงก์ตัวกรองหรือเลขหน้าไม่ถูกต้อง/);
-  const emptyPage = await (await readAccounts("/th/back-office/users?page=1000")).text();
-  assert.match(emptyPage, /ไม่พบบัญชีตามตัวกรองนี้/);
+  const pastEnd = await fetch(web + "/th/back-office/users?status=ACTIVE&page=1000&pageSize=10", {
+    redirect: "manual",
+    headers: { cookie: adminCookie },
+  });
+  const lastPagePath = `/th/back-office/users?status=ACTIVE&page=${compactTotalPages}&pageSize=10`;
+  if (pastEnd.status === 307) {
+    assert.equal(pastEnd.headers.get("location"), lastPagePath);
+  } else {
+    assert.equal(pastEnd.status, 200);
+    const refresh = (await pastEnd.text()).match(/<meta\b[^>]*http-equiv="refresh"[^>]*>/i)?.[0];
+    assert.ok(
+      refresh?.replaceAll("&amp;", "&").includes(lastPagePath),
+      "Expected a refresh to the last available page",
+    );
+  }
   console.log("Back Office account list smoke passed");
 
   const targetLogin = await requestLogin(web, { email: statusTargetEmail, password });

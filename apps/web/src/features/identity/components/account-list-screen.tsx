@@ -24,6 +24,15 @@ export async function AccountListScreen({
   const invalidQuery =
     result.status === "invalid-query" || (result.status === "ok" && !parsed.success);
 
+  if (result.status === "ok" && !invalidQuery) {
+    const lastPage = Math.max(1, result.data.totalPages);
+    if (result.data.page > lastPage) {
+      redirect(
+        accountListPath({ status: query?.status, page: lastPage, pageSize: result.data.pageSize }),
+      );
+    }
+  }
+
   return (
     <BackOfficeWorkspace active="users">
       <section className="grid min-w-0 gap-6">
@@ -66,6 +75,7 @@ export async function AccountListScreen({
               status={query?.status}
               page={result.data.page}
               pageSize={result.data.pageSize}
+              totalPages={result.data.totalPages}
               hasNextPage={result.data.hasNextPage}
             />
           </AccountStatusFeedback>

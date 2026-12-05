@@ -72,6 +72,7 @@
 - [x] Product Owner รับการแยกภาษา — Back Office ภาษาไทยที่ `/th/back-office` และ Public ไทย–อังกฤษ [HTTP smoke](./scripts/smoke.mjs) ตรวจข้อความภาษาไทย, การสลับภาษา Public และ redirect จาก URL อังกฤษเดิมที่เก็บพารามิเตอร์ตัวกรอง/หน้าไว้ ผ่าน PostgreSQL 59/59, Next Webpack build, typecheck, lint, format และ OpenAPI/client freshness
 - [x] Product Owner รับ [สัญญา Nest สำหรับปุ่มปิด–เปิดบัญชี](./apps/api/src/modules/user/schemas/user-list.schema.ts) — GET รายชื่อส่ง `availableStatus` เฉพาะแถวที่ทำรายการได้ ใช้กฎเดียวกับ PATCH และ PATCH ตรวจสิทธิ์ปัจจุบันเสมอ ตรวจ PostgreSQL 60/60 รวม [เคสถอนสิทธิ์หลัง GET](./apps/api/test/user-account-status.test.mjs) ผ่าน lint, format, workspace typecheck, Nest build, OpenAPI/client freshness และ Back Office smoke
 - [x] ตั้งฐานข้อมูลพัฒนา `46_realestate` ใน PostgreSQL เครื่องนี้แล้ว — ใช้ migration Identity and Audit, ตรวจครบ 8 ตารางและไม่พบ schema drift เพิ่ม `apps/api/.env` ที่ Git ignore ไว้ และอัปเดต [env example](./apps/api/.env.example) กับ [README](./README.md) เปิด Nest โหมด development จากไฟล์จริงแล้ว `/health/ready` และ `/docs` ตอบ HTTP 200
+  - Seed ข้อมูล Demo ตามคำขอในฐานพัฒนาเครื่องนี้ มี Admin 1 บัญชีและทีม 36 บัญชี ครบสามสถานะ ตรวจรันซ้ำแล้วไม่มีแถวเพิ่ม เปิด Studio จาก root ด้วย `pnpm --filter @46/api exec prisma studio` และดูตาราง `public.internal_users`
 - [x] บันทึกชุด Users & Roles ที่ Product Owner ให้ commit จากพรีวิว `/th/back-office/users` — ปิด–เปิดบัญชีผ่าน BFF, ตัวแบ่งหน้าตามตัวอย่าง shadcn, ค่าเริ่มต้น 25 แถว และ Skeleton หลังตรวจ session
   - ตรวจ workspace ผ่าน lint, format, typecheck, Next Webpack build, PostgreSQL 60/60, OpenAPI freshness และ [HTTP smoke](./scripts/smoke.mjs) ครอบคลุม origin, session, denial, การปิด–เปิดจริง และการเพิกถอน session
   - ใช้ [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) ตรวจโฟกัสและการจัดวาง ทดสอบ Chrome ที่ 1440px และ 360px รวม Skeleton แบบ streaming, ใช้คีย์บอร์ดเลือกจำนวนแถว, ก่อนหน้า–ถัดไป, คงตัวกรองและกลับหน้าแรกเมื่อเปลี่ยนขนาดหน้า รวมถึงคอลัมน์ปุ่มตรึงและกล่องยืนยัน ผล local lab รอบนี้ LCP 316ms, CLS 0 และ interaction สูงสุด 88ms
@@ -80,6 +81,8 @@
 - [x] ปรับหน้ารายชื่อบัญชีตาม [รายการปรับตาราง](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) — จัดตัวแบ่งหน้ากึ่งกลาง เพิ่มลำดับต่อเนื่อง และทำ Mock ตัวกรองรายคอลัมน์ใน `apps/web/src/features/identity/components/` ผ่าน lint, format, typecheck, Nest/Next production build, OpenAPI freshness, PostgreSQL 60/60 และ HTTP smoke ตรวจ Chrome 1440px/360px รวมคีย์บอร์ด การเปิด Mock, Skeleton, ลำดับ 1 → 11 และการเปลี่ยนสถานะ
 
 - [x] เพิ่ม `totalItems` และ `totalPages` ใน [Nest/OpenAPI](./apps/api/src/modules/user/schemas/user-list.schema.ts) สำหรับรายชื่อบัญชี ใช้ตัวกรองและสิทธิ์ชุดเดียวกับรายการ และให้ Nest คำนวณจำนวนหน้าที่เปิดได้ตามเพดานเดิม ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 60/60 และ HTTP smoke กับ Next production build ของชุดตาราง
+
+- [x] เชื่อมจำนวนหน้ากับ Back Office ที่ `AccountListPagination` และ `TablePagination` — แสดงปุ่มเลขหน้าที่กดข้ามได้ และวางข้อความหน้าปัจจุบันใต้แถวปุ่ม ผ่าน lint, format, typecheck, Next production build, PostgreSQL 60/60 และ HTTP smoke ตรวจ Chrome 1440px/360px กับข้อมูล Demo รวมกดคีย์บอร์ดจากหน้า 1 ไปหน้า 4 และยืนยันว่าข้อความอยู่ใต้ปุ่ม
 
 ## Phase Status
 

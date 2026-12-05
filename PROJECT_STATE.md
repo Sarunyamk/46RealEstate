@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: แสดงหน้าปัจจุบันและจำนวนหน้าของรายชื่อบัญชีใน Next
+- Active objective: ต่อ HTTP สำหรับการรับคำเชิญ Back Office ใน Nest
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-เชื่อม generated API client กับตัวแบ่งหน้า [หน้า X จาก Y](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) และส่งพรีวิวให้ Product Owner ตรวจ
+ตรวจ HTTP contract สำหรับการรับคำเชิญ Back Office ใน Nest และ generated client ก่อนเริ่มหน้าตั้งรหัสผ่านจากลิงก์ใน Next
 
 ## Phase 1 Review Order
 
