@@ -84,6 +84,8 @@
 
 - [x] เชื่อมจำนวนหน้ากับ Back Office ที่ `AccountListPagination` และ `TablePagination` — แสดงปุ่มเลขหน้าที่กดข้ามได้ และวางข้อความหน้าปัจจุบันใต้แถวปุ่ม ผ่าน lint, format, typecheck, Next production build, PostgreSQL 60/60 และ HTTP smoke ตรวจ Chrome 1440px/360px กับข้อมูล Demo รวมกดคีย์บอร์ดจากหน้า 1 ไปหน้า 4 และยืนยันว่าข้อความอยู่ใต้ปุ่ม
 
+- [x] ต่อ HTTP รับคำเชิญ Back Office ฝั่ง Nest — `POST /api/v1/admin/users/invitations/accept` รับโทเคนใช้ครั้งเดียวและรหัสผ่านที่ผู้ใช้ตั้งเองก่อนมี session ใช้ rate limit แยกจาก sign-in และบันทึก Audit Event ด้วย correlation ID ของ HTTP อัปเดต OpenAPI และ generated client ผ่าน Nest build, lint, format, typecheck, contract freshness, PostgreSQL 62/62 และ Back Office HTTP smoke
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

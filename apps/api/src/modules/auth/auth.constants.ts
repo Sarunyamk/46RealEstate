@@ -5,7 +5,7 @@ export const SESSION_TOKEN_PATTERN = new RegExp(`^[A-Za-z0-9_-]{${tokenLength}}$
 
 export const LOGIN_ATTEMPT_LIMITS = {
   windowMs: 60_000,
-  perAccount: 5,
+  perKey: 5,
   perProcess: 120,
   concurrent: 4,
 } as const;

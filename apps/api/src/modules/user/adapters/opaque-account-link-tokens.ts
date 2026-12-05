@@ -1,9 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { AccountLinkTokens } from "../interfaces/account-link-tokens.interface.js";
-import { ACCOUNT_LINK_TOKEN_BYTES } from "../user.constants.js";
+import { ACCOUNT_LINK_TOKEN_BYTES, ACCOUNT_LINK_TOKEN_LENGTH } from "../user.constants.js";
 
-const tokenLength = Math.ceil((ACCOUNT_LINK_TOKEN_BYTES * 8) / 6);
-const tokenPattern = new RegExp(`^[A-Za-z0-9_-]{${tokenLength}}$`);
+const tokenPattern = new RegExp(`^[A-Za-z0-9_-]{${ACCOUNT_LINK_TOKEN_LENGTH}}$`);
 
 function digestToken(token: string) {
   return createHash("sha256").update(token, "ascii").digest();

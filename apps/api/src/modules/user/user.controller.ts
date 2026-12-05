@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   ConflictException,
   Controller,
@@ -10,33 +11,59 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
-  Res,
   SerializeOptions,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
-import type { ServerResponse } from "node:http";
+import { Public } from "#api/modules/auth/decorators/public.decorator";
 import { CurrentSession } from "#api/modules/auth/decorators/session.decorator";
 import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
 import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
+import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
+import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
 import { ApiListUsers } from "./openapi/user-list.openapi.js";
 import {
   accountStatusRequestSchema,
   type AccountStatusRequest,
 } from "./schemas/account-status.schema.js";
 import {
+  invitationAcceptanceSchema,
+  type InvitationAcceptanceRequest,
+} from "./schemas/invitation-acceptance.schema.js";
+import {
   userListQuerySchema,
   userListResponseSchema,
   type UserListRequest,
 } from "./schemas/user-list.schema.js";
+import { UserInvitationLimit } from "./user-invitation-limit.js";
 import { UserService } from "./user.service.js";
 
 @Controller("api/v1/admin/users")
 @UseGuards(SessionGuard)
 export class UserController {
-  constructor(private readonly users: UserService) {}
+  constructor(
+    private readonly users: UserService,
+    private readonly invitationLimit: UserInvitationLimit,
+  ) {}
+
+  @Post("invitations/accept")
+  @Public()
+  @UseGuards(JsonBodyGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiAcceptInvitation()
+  async acceptInvitation(
+    @Body({ schema: invitationAcceptanceSchema }) body: InvitationAcceptanceRequest,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.invitationLimit.run(body.token, () =>
+      this.users.acceptInvitation({ ...body, correlationId }),
+    );
+    if (result === "invalid-invitation") throw new UnauthorizedException();
+    if (result === "invalid-password") throw new BadRequestException();
+  }
 
   @Get()
   @ApiListUsers()
@@ -65,14 +92,14 @@ export class UserController {
     @Param("userId", ParseUUIDPipe) userId: string,
     @Body({ schema: accountStatusRequestSchema }) body: AccountStatusRequest,
     @CurrentSession() session: CurrentSessionData,
-    @Res({ passthrough: true }) response: ServerResponse,
+    @CorrelationId() correlationId: string,
   ) {
     const result = await this.users.changeAccountStatus({
       actorId: session.userId,
       actorSessionId: session.id,
       userId: userId.toLowerCase(),
       status: body.status,
-      correlationId: String(response.getHeader("x-correlation-id")),
+      correlationId,
     });
     switch (result) {
       case "invalid-session":

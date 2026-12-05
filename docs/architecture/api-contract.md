@@ -50,6 +50,8 @@ Exact resource naming is finalized with the OpenAPI design; action endpoints are
 
 The Back Office user list includes `availableStatus` on rows where the authenticated actor can deactivate or reactivate the account. Use that value as the requested status. The mutation rechecks the current session, permission and account state when submitted.
 
+Accept a Back Office invitation at `POST /api/v1/admin/users/invitations/accept` using JSON with `token` and `password`. The single-use token authorizes the transition before the user has a session. A successful response is HTTP 204, after which the user signs in. Invitation acceptance and sign-in have separate request limits.
+
 ## Hybrid BFF
 
 - Browser Client Components call same-origin Next BFF routes.

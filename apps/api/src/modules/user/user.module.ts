@@ -7,6 +7,7 @@ import { OpaqueAccountLinkTokens } from "./adapters/opaque-account-link-tokens.j
 import { ACCOUNT_LINK_DELIVERY } from "./interfaces/account-link-delivery.interface.js";
 import { ACCOUNT_LINK_TOKENS } from "./interfaces/account-link-tokens.interface.js";
 import { USER_REPOSITORY } from "./interfaces/user-repository.interface.js";
+import { UserInvitationLimit } from "./user-invitation-limit.js";
 import { UserRepository } from "./user.repository.js";
 import { UserController } from "./user.controller.js";
 import { UserService } from "./user.service.js";
@@ -16,6 +17,7 @@ import { UserService } from "./user.service.js";
   controllers: [UserController],
   providers: [
     UserService,
+    UserInvitationLimit,
     { provide: USER_REPOSITORY, useClass: UserRepository },
     { provide: ACCOUNT_LINK_TOKENS, useClass: OpaqueAccountLinkTokens },
     {

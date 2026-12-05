@@ -15,11 +15,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   let role;
   let issuer;
   let inbox;
+  let apiUrl;
 
   beforeAll(async () => {
     vi.stubEnv("APP_ENV", "test");
     vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
     app = await createApi();
+    await app.listen(0, "127.0.0.1");
+    apiUrl = await app.getUrl();
     prisma = app.get(PrismaService).client;
     users = app.get(UserService);
     inbox = app.get(ACCOUNT_LINK_DELIVERY);
@@ -59,6 +62,49 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     });
     return { user, token, tokenRecord };
   }
+
+  function postInvitation(body, contentType = "application/json") {
+    return fetch(`${apiUrl}/api/v1/admin/users/invitations/accept`, {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("accepts an invitation over HTTP without a session and audits the same correlation ID", async () => {
+    const { user, token } = await createInvitation();
+    const response = await postInvitation({ token, password });
+    expect(response.status).toBe(204);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("set-cookie")).toBeNull();
+    expect(await response.text()).toBe("");
+    const correlationId = response.headers.get("x-correlation-id");
+    const audit = await prisma.auditEvent.findFirstOrThrow({ where: { correlationId } });
+    expect(audit).toMatchObject({ action: "user.invitation.accepted", actorId: user.id });
+    const reused = await postInvitation({ token, password });
+    expect(reused.status).toBe(401);
+    expect(await reused.json()).toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  test("rejects invalid requests and rate-limits repeated attempts without consuming a valid link", async () => {
+    const { token, tokenRecord } = await createInvitation();
+    expect((await postInvitation({ token, password }, "text/plain")).status).toBe(415);
+    expect((await postInvitation({ token, password, extra: true })).status).toBe(400);
+    expect((await postInvitation({ token, password: "short" })).status).toBe(400);
+    const unknownToken = randomBytes(32).toString("base64url");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const denied = await postInvitation({ token: unknownToken, password });
+      expect(denied.status).toBe(401);
+    }
+    const limited = await postInvitation({ token: unknownToken, password });
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toMatchObject({ code: "RATE_LIMITED" });
+    const untouched = await prisma.identityToken.findUniqueOrThrow({
+      where: { id: tokenRecord.id },
+    });
+    expect(untouched.consumedAt).toBeNull();
+    expect((await postInvitation({ token, password })).status).toBe(204);
+  });
 
   test("issues a 24-hour link that the invited user can redeem", async () => {
     const user = await createUser();

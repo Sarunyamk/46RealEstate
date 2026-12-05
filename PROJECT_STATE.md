@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ต่อ HTTP สำหรับการรับคำเชิญ Back Office ใน Nest
+- Active objective: ทำหน้าตั้งรหัสผ่านจากลิงก์คำเชิญ Back Office ใน Next
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ตรวจ HTTP contract สำหรับการรับคำเชิญ Back Office ใน Nest และ generated client ก่อนเริ่มหน้าตั้งรหัสผ่านจากลิงก์ใน Next
+เชื่อมหน้าตั้งรหัสผ่านจากลิงก์คำเชิญผ่าน Next BFF และ generated client แล้วส่งให้ Product Owner ลองตั้งรหัสผ่านและเข้าสู่ระบบ
 
 ## Phase 1 Review Order
 
