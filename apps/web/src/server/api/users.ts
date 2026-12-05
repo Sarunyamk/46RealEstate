@@ -2,6 +2,7 @@ import "server-only";
 import {
   acceptInvitation,
   changeAccountStatus,
+  issueInvitation,
   listUsers,
   type ChangeAccountStatusData,
   type AcceptInvitationData,
@@ -13,6 +14,10 @@ import { getNestApiOptions } from "./config";
 
 export function submitInvitationAcceptance(body: AcceptInvitationData["body"]) {
   return acceptInvitation({ ...getNestApiOptions(), body });
+}
+
+export function sendAccountInvitation(userId: string, token: string) {
+  return issueInvitation({ ...getNestApiOptions(), auth: token, path: { userId } });
 }
 
 type AccountListResult =

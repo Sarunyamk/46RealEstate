@@ -2,7 +2,7 @@
 
 import { createContext, type RefObject } from "react";
 
-export const AccountStatusFeedbackContext = createContext<{
+export const AccountActionFeedbackContext = createContext<{
   announce: (message: string) => void;
   notice: RefObject<HTMLParagraphElement | null>;
 } | null>(null);

@@ -1,13 +1,13 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import { AccountStatusFeedbackContext } from "../account-status-feedback-context";
+import { AccountActionFeedbackContext } from "../account-action-feedback-context";
 
-export function AccountStatusFeedback({ children }: { children: ReactNode }) {
+export function AccountActionFeedback({ children }: { children: ReactNode }) {
   const [message, announce] = useState("");
   const notice = useRef<HTMLParagraphElement>(null);
   return (
-    <AccountStatusFeedbackContext value={{ announce, notice }}>
+    <AccountActionFeedbackContext value={{ announce, notice }}>
       <p
         ref={notice}
         role="status"
@@ -21,6 +21,6 @@ export function AccountStatusFeedback({ children }: { children: ReactNode }) {
         {message}
       </p>
       {children}
-    </AccountStatusFeedbackContext>
+    </AccountActionFeedbackContext>
   );
 }

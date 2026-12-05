@@ -7,6 +7,7 @@ import { TableHeader } from "@46/ui/table-header";
 import { TableRow } from "@46/ui/table-row";
 import { backOfficeLocale } from "@/i18n/locales";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
+import { AccountInvitationDialog } from "./account-invitation-dialog";
 import { AccountStatusDialog } from "./account-status-dialog";
 
 const statusStyles = {
@@ -25,7 +26,10 @@ export function AccountListTable({
   rowOffset: number;
 }) {
   const roles: Readonly<Record<string, string>> = labels.roles;
-  const hasActions = items.some(({ availableStatus }) => availableStatus !== undefined);
+  const hasActions = items.some(
+    ({ availableStatus, canIssueInvitation }) =>
+      availableStatus !== undefined || canIssueInvitation,
+  );
   const numbers = new Intl.NumberFormat(backOfficeLocale);
   const dates = new Intl.DateTimeFormat(backOfficeLocale, {
     dateStyle: "medium",
@@ -65,7 +69,17 @@ export function AccountListTable({
         <TableBody>
           {items.map(
             (
-              { id, displayName, email, role, status, createdAt, updatedAt, availableStatus },
+              {
+                id,
+                displayName,
+                email,
+                role,
+                status,
+                createdAt,
+                updatedAt,
+                availableStatus,
+                canIssueInvitation,
+              },
               index,
             ) => (
               <TableRow key={id} className="border-border">
@@ -100,6 +114,14 @@ export function AccountListTable({
                         displayName={displayName}
                         status={availableStatus}
                         labels={labels.actions}
+                      />
+                    )}
+                    {canIssueInvitation && (
+                      <AccountInvitationDialog
+                        userId={id}
+                        displayName={displayName}
+                        email={email}
+                        labels={labels.issueInvitation}
                       />
                     )}
                   </TableCell>

@@ -83,6 +83,16 @@ export const backOfficeMessages = {
         success: "ปิดใช้งานบัญชีแล้ว",
       },
     },
+    issueInvitation: {
+      button: "ออกคำเชิญ",
+      title: "ยืนยันการออกคำเชิญ",
+      cancel: "ยกเลิก",
+      pending: "กำลังออกคำเชิญ…",
+      success: "ออกคำเชิญแล้ว",
+      forbidden: "คุณไม่มีสิทธิ์ออกคำเชิญให้บัญชีนี้",
+      conflict: "บัญชีนี้อาจมีคำเชิญที่ยังใช้ได้หรือสถานะเปลี่ยนแล้ว กรุณาโหลดรายชื่อใหม่",
+      unavailable: "ออกคำเชิญไม่ได้ กรุณาลองอีกครั้ง",
+    },
   },
 };
 
@@ -90,4 +100,8 @@ export type BackOfficeMessages = typeof backOfficeMessages;
 
 export function formatAccountPageSummary(page: string, total: string): string {
   return `หน้า ${page} จาก ${total}`;
+}
+
+export function formatInvitationRecipient(email: string): string {
+  return `ส่งลิงก์ตั้งรหัสผ่านไปที่ ${email} ลิงก์ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง`;
 }

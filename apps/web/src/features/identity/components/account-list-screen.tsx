@@ -8,7 +8,7 @@ import { AccountColumnFilterPreview } from "./account-column-filter-preview";
 import { AccountListControls } from "./account-list-controls";
 import { AccountListPagination } from "./account-list-pagination";
 import { AccountListTable } from "./account-list-table";
-import { AccountStatusFeedback } from "./account-status-feedback";
+import { AccountActionFeedback } from "./account-action-feedback";
 import { BackOfficeWorkspace } from "./back-office-workspace";
 
 export async function AccountListScreen({
@@ -54,7 +54,7 @@ export async function AccountListScreen({
           </div>
         )}
         {result.status === "ok" && !invalidQuery && (
-          <AccountStatusFeedback>
+          <AccountActionFeedback>
             <AccountListControls
               labels={accounts}
               status={query?.status}
@@ -78,7 +78,7 @@ export async function AccountListScreen({
               totalPages={result.data.totalPages}
               hasNextPage={result.data.hasNextPage}
             />
-          </AccountStatusFeedback>
+          </AccountActionFeedback>
         )}
       </section>
     </BackOfficeWorkspace>

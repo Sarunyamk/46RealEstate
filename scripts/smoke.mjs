@@ -46,6 +46,7 @@ async function testBackOffice() {
   const {
     USER_LIST_CAPABILITY: capabilityKey,
     ACCOUNT_STATUS_CAPABILITY,
+    INVITATION_ISSUE_CAPABILITY,
     STAFF_ACCOUNT_ROLES,
   } = await import("../apps/api/dist/modules/user/user.constants.js");
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
@@ -57,6 +58,7 @@ async function testBackOffice() {
   const statusTargetEmail = `${randomUUID()}@example.test`;
   let statusTargetId;
   let activeAccountCount;
+  let invitationTargetId;
   try {
     const passwordHash = await new Argon2idPasswordHasher().hash(password);
     await prisma.internalUser.create({
@@ -68,15 +70,14 @@ async function testBackOffice() {
         role: { create: { key: randomUUID() } },
       },
     });
-    await prisma.capability.upsert({
-      where: { key: capabilityKey },
-      update: {},
-      create: { key: capabilityKey },
-    });
-    await prisma.capability.upsert({
-      where: { key: ACCOUNT_STATUS_CAPABILITY },
-      update: {},
-      create: { key: ACCOUNT_STATUS_CAPABILITY },
+    const adminCapabilities = [
+      capabilityKey,
+      ACCOUNT_STATUS_CAPABILITY,
+      INVITATION_ISSUE_CAPABILITY,
+    ];
+    await prisma.capability.createMany({
+      data: adminCapabilities.map((key) => ({ key })),
+      skipDuplicates: true,
     });
     const adminRole = await prisma.role.upsert({
       where: { key: "admin" },
@@ -96,7 +97,7 @@ async function testBackOffice() {
         roleId: adminRole.id,
         status: "ACTIVE",
         grants: {
-          create: [capabilityKey, ACCOUNT_STATUS_CAPABILITY].map((key) => ({
+          create: adminCapabilities.map((key) => ({
             capabilityKey: key,
             effect: "ALLOW",
           })),
@@ -106,6 +107,14 @@ async function testBackOffice() {
     const invitedUser = await prisma.internalUser.create({
       data: { email: invitedEmail, displayName: "Invited account fixture", roleId: agentRole.id },
     });
+    const invitationTarget = await prisma.internalUser.create({
+      data: {
+        email: `${randomUUID()}@example.test`,
+        displayName: "Invitation issuance fixture",
+        roleId: agentRole.id,
+      },
+    });
+    invitationTargetId = invitationTarget.id;
     await prisma.identityToken.create({
       data: {
         userId: invitedUser.id,
@@ -223,11 +232,32 @@ async function testBackOffice() {
   assert.match(invitedHtml, /data-slot="table"/);
   assert.match(invitedHtml, /รอรับคำเชิญ/);
   assert.match(invitedHtml, /ตัวแทน/);
+  assert.match(invitedHtml, /aria-label="ออกคำเชิญ Invitation issuance fixture"/);
+  assert.doesNotMatch(invitedHtml, /aria-label="ออกคำเชิญ Invited account fixture"/);
   assert.doesNotMatch(invitedHtml, /aria-label="เลือกภาษา"|aria-label="Choose a language"/);
   assert.match(invitedHtml, /noindex, nofollow/);
   assert.ok(invitedHtml.includes(invitedEmail));
   assert.ok(!invitedHtml.includes(adminEmail));
   assert.ok(!invitedHtml.includes(adminCookie.slice(adminCookie.indexOf("=") + 1)));
+
+  const issueUrl = web + `/api/users/${invitationTargetId}/invitations`;
+  const issueInvite = (origin, session) =>
+    fetch(issueUrl, {
+      method: "POST",
+      headers: { origin, ...(session && { cookie: session }) },
+    });
+  assert.equal((await issueInvite("https://cross-origin.invalid", adminCookie)).status, 403);
+  assert.equal((await issueInvite(web)).status, 401);
+  assert.equal((await issueInvite(web, cookie)).status, 403);
+  const issued = await issueInvite(web, adminCookie);
+  assert.equal(issued.status, 204);
+  assert.equal(issued.headers.get("cache-control"), "no-store");
+  assert.equal(await issued.text(), "");
+  const afterIssuing = await (await readAccounts("/th/back-office/users?status=INVITED")).text();
+  assert.match(afterIssuing, /Invitation issuance fixture/);
+  assert.doesNotMatch(afterIssuing, /aria-label="ออกคำเชิญ Invitation issuance fixture"/);
+  assert.equal((await issueInvite(web, adminCookie)).status, 409);
+  console.log("Back Office invitation issuance smoke passed");
 
   const legacyList = await fetch(web + "/en/back-office/users?status=ACTIVE&page=2", {
     redirect: "manual",

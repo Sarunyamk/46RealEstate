@@ -92,6 +92,8 @@
 
 - [x] ให้ Nest บอกว่าบัญชีใดออกคำเชิญได้ผ่าน `canIssueInvitation` ในรายชื่อบัญชี ตรวจสิทธิ์เดียวกับการออกลิงก์ ส่งค่าเมื่อบัญชียังรอรับคำเชิญและไม่มีลิงก์ที่ใช้ได้ ตรวจผลก่อนออกลิงก์ หลังออกลิงก์ เมื่อหมดอายุ และเมื่อผู้ใช้ไม่มีสิทธิ์ ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 63/63 และ Back Office HTTP smoke
 
+- [x] ต่อปุ่มออกคำเชิญฝั่ง Next — แสดงตาม `canIssueInvitation` ผ่าน BFF ที่ตรวจ origin และ session ใช้กล่องยืนยันร่วมกับการเปลี่ยนสถานะ ระบุอีเมลผู้รับ แจ้งผลและรีเฟรชตารางเมื่อสำเร็จ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 63/63 และ HTTP smoke ตรวจ Chrome ที่ 360px/desktop รวม Escape การคืนโฟกัส และปุ่มหายหลังออกลิงก์
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)
