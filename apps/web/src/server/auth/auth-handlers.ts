@@ -2,13 +2,13 @@ import "server-only";
 import type { LoginData } from "@46/api-client";
 import type { NextRequest } from "next/server";
 import { signIn, signOut } from "@/server/api/auth";
-import { MAX_SIGN_IN_BODY_BYTES } from "./auth.constants";
+import { MAX_AUTH_JSON_BODY_BYTES } from "./auth.constants";
 import { isSameOrigin, privateResponse, readJsonMutation } from "./bff";
 import { clearSessionCookie, requestSessionToken, setSessionCookie } from "./session";
 
 export async function postLogin(request: NextRequest) {
   if (!isSameOrigin(request)) return privateResponse(403);
-  const parsed = await readJsonMutation(request, MAX_SIGN_IN_BODY_BYTES);
+  const parsed = await readJsonMutation(request, MAX_AUTH_JSON_BODY_BYTES);
   if (!parsed.ok) return privateResponse(parsed.status);
 
   try {

@@ -86,6 +86,8 @@
 
 - [x] ต่อ HTTP รับคำเชิญ Back Office ฝั่ง Nest — `POST /api/v1/admin/users/invitations/accept` รับโทเคนใช้ครั้งเดียวและรหัสผ่านที่ผู้ใช้ตั้งเองก่อนมี session ใช้ rate limit แยกจาก sign-in และบันทึก Audit Event ด้วย correlation ID ของ HTTP อัปเดต OpenAPI และ generated client ผ่าน Nest build, lint, format, typecheck, contract freshness, PostgreSQL 62/62 และ Back Office HTTP smoke
 
+- [x] ต่อหน้าตั้งรหัสผ่านจากคำเชิญฝั่ง Next — โทเคนอยู่ใน fragment และส่งเฉพาะเมื่อส่งฟอร์มผ่าน BFF ใช้ RHF, Zod และ shadcn ตรวจการกรอกและรหัสยืนยัน พร้อมกลับไปเข้าสู่ระบบเมื่อสำเร็จ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 62/62 และ HTTP smoke รวม origin, รับคำเชิญครั้งเดียวและเข้าสู่ระบบ ตรวจ Chrome ที่ 360px และ desktop ตั้งแต่เปิดลิงก์จนเข้าสู่ระบบด้วยรหัสผ่านใหม่
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

@@ -5,4 +5,4 @@ export const SESSION_COOKIE_OPTIONS = {
   sameSite: "lax",
   path: "/",
 } as const;
-export const MAX_SIGN_IN_BODY_BYTES = 8192;
+export const MAX_AUTH_JSON_BODY_BYTES = 8192;

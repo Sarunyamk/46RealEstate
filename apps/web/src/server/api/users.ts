@@ -1,13 +1,19 @@
 import "server-only";
 import {
+  acceptInvitation,
   changeAccountStatus,
   listUsers,
   type ChangeAccountStatusData,
+  type AcceptInvitationData,
   type ListUsersData,
   type ListUsersResponse,
 } from "@46/api-client";
 import { readBackOfficeSessionToken } from "@/server/auth/session";
 import { getNestApiOptions } from "./config";
+
+export function submitInvitationAcceptance(body: AcceptInvitationData["body"]) {
+  return acceptInvitation({ ...getNestApiOptions(), body });
+}
 
 type AccountListResult =
   | { status: "ok"; data: ListUsersResponse }

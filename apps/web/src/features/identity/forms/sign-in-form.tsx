@@ -1,15 +1,13 @@
 "use client";
 
 import { Button } from "@46/ui/button";
-import { Field } from "@46/ui/field";
 import { FieldError } from "@46/ui/field-error";
-import { FieldLabel } from "@46/ui/field-label";
-import { Input } from "@46/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { backOfficePath } from "@/features/identity/back-office-routes";
 import { useAuthAction } from "@/features/identity/hooks/use-auth-action";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
+import { CredentialField } from "./credential-field";
 import { signInFields } from "./sign-in-fields";
 import { signInSchema } from "./sign-in.schema";
 
@@ -40,28 +38,17 @@ export function SignInForm({ labels }: { labels: BackOfficeMessages["backOffice"
         }),
       )}
     >
-      {signInFields.map(({ name, type, autoComplete }) => {
-        const inputId = `sign-in-${name}`;
-        const errorId = `${inputId}-error`;
-        const fieldError = errors[name];
-
-        return (
-          <Field key={name} data-invalid={fieldError ? true : undefined}>
-            <FieldLabel htmlFor={inputId}>{labels[name]}</FieldLabel>
-            <Input
-              className="min-h-11 bg-background px-3 md:text-base motion-reduce:transition-none"
-              id={inputId}
-              type={type}
-              autoComplete={autoComplete}
-              required
-              aria-invalid={Boolean(fieldError)}
-              aria-describedby={fieldError ? errorId : undefined}
-              {...register(name)}
-            />
-            {fieldError && <FieldError id={errorId} errors={[fieldError]} />}
-          </Field>
-        );
-      })}
+      {signInFields.map(({ name, type, autoComplete }) => (
+        <CredentialField
+          key={name}
+          id={`sign-in-${name}`}
+          label={labels[name]}
+          type={type}
+          autoComplete={autoComplete}
+          registration={register(name)}
+          error={errors[name]}
+        />
+      ))}
       {error && <FieldError>{labels[error]}</FieldError>}
       <Button type="submit" disabled={busy}>
         {busy ? labels.pending : labels.signIn}

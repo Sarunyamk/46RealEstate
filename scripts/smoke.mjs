@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { setTimeout } from "node:timers/promises";
@@ -53,6 +53,7 @@ async function testBackOffice() {
   const email = `${randomUUID()}@example.test`;
   const adminEmail = `${randomUUID()}@example.test`;
   const invitedEmail = `${randomUUID()}@example.test`;
+  const invitationToken = randomBytes(32).toString("base64url");
   const statusTargetEmail = `${randomUUID()}@example.test`;
   let statusTargetId;
   let activeAccountCount;
@@ -102,8 +103,16 @@ async function testBackOffice() {
         },
       },
     });
-    await prisma.internalUser.create({
+    const invitedUser = await prisma.internalUser.create({
       data: { email: invitedEmail, displayName: "Invited account fixture", roleId: agentRole.id },
+    });
+    await prisma.identityToken.create({
+      data: {
+        userId: invitedUser.id,
+        purpose: "INVITATION",
+        tokenDigest: createHash("sha256").update(invitationToken, "ascii").digest(),
+        expiresAt: new Date(Date.now() + 600_000),
+      },
     });
     const statusTarget = await prisma.internalUser.create({
       data: {
@@ -354,6 +363,30 @@ async function testBackOffice() {
   });
   assert.equal(revokedList.headers.get("location"), "/th/back-office/sign-in");
   console.log("Back Office sign-in and logout smoke passed");
+
+  const invitationPage = web + "/th/back-office/accept-invitation";
+  const invitationHtml = await (await available(invitationPage)).text();
+  assert.match(invitationHtml, /ตั้งรหัสผ่านสำหรับบัญชีของคุณ/);
+  assert.match(invitationHtml, /noindex, nofollow/);
+  assert.ok(!invitationHtml.includes(invitationToken));
+  const invitationBody = JSON.stringify({ token: invitationToken, password });
+  const accept = (origin, contentType = "application/json") =>
+    fetch(web + "/api/auth/accept-invitation", {
+      method: "POST",
+      headers: { origin, "content-type": contentType },
+      body: invitationBody,
+    });
+  assert.equal((await accept("https://cross-origin.invalid")).status, 403);
+  assert.equal((await accept(web, "text/plain")).status, 415);
+  const accepted = await accept(web);
+  assert.equal(accepted.status, 204);
+  assert.equal(accepted.headers.get("cache-control"), "no-store");
+  assert.equal(accepted.headers.get("set-cookie"), null);
+  assert.equal((await accept(web)).status, 401);
+  const invitationSuccess = await (await available(signIn + "?invitation=accepted")).text();
+  assert.match(invitationSuccess, /ตั้งรหัสผ่านแล้ว/);
+  assert.equal((await requestLogin(web, { email: invitedEmail, password })).status, 204);
+  console.log("Back Office invitation acceptance smoke passed");
 }
 
 try {
