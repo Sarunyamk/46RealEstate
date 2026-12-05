@@ -38,6 +38,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     const administrativeCapabilities = [ACCOUNT_STATUS_CAPABILITY, USER_LIST_CAPABILITY];
     await prisma.capability.createMany({
       data: administrativeCapabilities.map((key) => ({ key })),
+      skipDuplicates: true,
     });
     for (const key of ["superadmin", "admin", "manager", "agent"]) {
       const hasCapability = key === "superadmin" || key === "admin";

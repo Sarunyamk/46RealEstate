@@ -365,6 +365,7 @@ export type ListUsersResponses = {
             createdAt: string;
             updatedAt: string;
             availableStatus?: 'ACTIVE' | 'DISABLED';
+            canIssueInvitation?: true;
         }>;
         page: number;
         pageSize: number;

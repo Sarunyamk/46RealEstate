@@ -95,6 +95,7 @@ export type AccountStatusResult =
 export interface UserRepositoryPort {
   listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListResult>;
   findUsersWithPassword(userIds: string[]): Promise<Set<string>>;
+  findUsersWithOpenInvitations(userIds: string[], now: Date): Promise<Set<string>>;
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(
     input: AccountStatusChange,

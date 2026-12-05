@@ -34,6 +34,7 @@ export const userListResponseSchema = z.object({
       createdAt: z.iso.datetime(),
       updatedAt: z.iso.datetime(),
       availableStatus: z.enum(MANAGED_ACCOUNT_STATUSES).optional(),
+      canIssueInvitation: z.literal(true).optional(),
     }),
   ),
   page: userListPageSchema,

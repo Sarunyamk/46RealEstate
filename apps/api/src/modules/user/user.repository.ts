@@ -83,6 +83,16 @@ export class UserRepository implements UserRepositoryPort {
     return new Set(users.map(({ id }) => id));
   }
 
+  async findUsersWithOpenInvitations(userIds: string[], now: Date): Promise<Set<string>> {
+    if (userIds.length === 0) return new Set();
+
+    const invitations = await this.prisma.client.identityToken.findMany({
+      where: { userId: { in: userIds }, ...openAccountLink("INVITATION", now) },
+      select: { userId: true },
+    });
+    return new Set(invitations.map(({ userId }) => userId));
+  }
+
   changeAccountStatus(
     { actorId, actorSessionId, userId, status, correlationId }: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,

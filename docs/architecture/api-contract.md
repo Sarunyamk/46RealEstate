@@ -50,6 +50,8 @@ Exact resource naming is finalized with the OpenAPI design; action endpoints are
 
 The Back Office user list includes `availableStatus` on rows where the authenticated actor can deactivate or reactivate the account. Use that value as the requested status. The mutation rechecks the current session, permission and account state when submitted.
 
+The list includes `canIssueInvitation: true` when the actor may issue an invitation for that row and the account has no usable invitation. The issue endpoint rechecks eligibility when submitted.
+
 Accept a Back Office invitation at `POST /api/v1/admin/users/invitations/accept` using JSON with `token` and `password`. The single-use token authorizes the transition before the user has a session. A successful response is HTTP 204, after which the user signs in. Invitation acceptance and sign-in have separate request limits.
 
 Issue an invitation at `POST /api/v1/admin/users/{userId}/invitations` with an authenticated Back Office session. A successful request returns HTTP 204 and delivers the link through the configured adapter. The response contains no token or link. Ineligible accounts and existing usable invitations return 409.

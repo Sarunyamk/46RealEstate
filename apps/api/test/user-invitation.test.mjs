@@ -3,7 +3,10 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
-import { INVITATION_ISSUE_CAPABILITY } from "../dist/modules/user/user.constants.js";
+import {
+  INVITATION_ISSUE_CAPABILITY,
+  USER_LIST_CAPABILITY,
+} from "../dist/modules/user/user.constants.js";
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
 import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/password-hasher.interface.js";
@@ -42,11 +45,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       create: { key: "agent" },
       update: {},
     });
-    await prisma.capability.create({ data: { key: INVITATION_ISSUE_CAPABILITY } });
+    await prisma.capability.createMany({
+      data: [INVITATION_ISSUE_CAPABILITY, USER_LIST_CAPABILITY].map((key) => ({ key })),
+      skipDuplicates: true,
+    });
     accountPasswordHash = await app.get(PASSWORD_HASHER).hash(password);
     issuer = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
-    await prisma.userGrant.create({
-      data: { userId: issuer.id, capabilityKey: INVITATION_ISSUE_CAPABILITY, effect: "ALLOW" },
+    await prisma.userGrant.createMany({
+      data: [INVITATION_ISSUE_CAPABILITY, USER_LIST_CAPABILITY].map((capabilityKey) => ({
+        userId: issuer.id,
+        capabilityKey,
+        effect: "ALLOW",
+      })),
     });
   });
 
@@ -96,6 +106,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       method: "POST",
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
+  }
+
+  async function listedAccount(userId, token) {
+    const response = await fetch(`${apiUrl}/api/v1/admin/users?pageSize=100`, {
+      headers: { authorization: `Bearer ${token}` },
+    });
+    expect(response.status).toBe(200);
+    return (await response.json()).items.find(({ id }) => id === userId);
   }
 
   test("accepts an invitation over HTTP without a session and audits the same correlation ID", async () => {
@@ -172,10 +190,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     const target = await createUser("INVITED", null, agentRole.id);
     const privilegedTarget = await createUser("INVITED", null, adminRole.id);
     const unauthorizedAdmin = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
+    await prisma.userGrant.create({
+      data: { userId: unauthorizedAdmin.id, capabilityKey: USER_LIST_CAPABILITY, effect: "ALLOW" },
+    });
     const auth = app.get(AuthService);
     const authorized = await auth.login({ email: issuer.email, password });
     const unauthorized = await auth.login({ email: unauthorizedAdmin.email, password });
 
+    expect(await listedAccount(target.id, authorized.token)).toMatchObject({
+      canIssueInvitation: true,
+    });
+    expect(await listedAccount(target.id, unauthorized.token)).not.toHaveProperty(
+      "canIssueInvitation",
+    );
+    expect(await listedAccount(privilegedTarget.id, authorized.token)).toBeUndefined();
     expect((await postIssue(target.id)).status).toBe(401);
     expect((await postIssue(target.id, unauthorized.token)).status).toBe(403);
     expect((await postIssue(privilegedTarget.id, authorized.token)).status).toBe(403);
@@ -195,6 +223,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     });
     const message = inbox.take(target.email, "INVITATION");
     expect(message?.url).toContain("/th/back-office/accept-invitation#token=");
+    expect(await listedAccount(target.id, authorized.token)).not.toHaveProperty(
+      "canIssueInvitation",
+    );
     expect((await postIssue(target.id, authorized.token)).status).toBe(409);
     expect(inbox.take(target.email, "INVITATION")).toBeUndefined();
     expect(inbox.take(privilegedTarget.email, "INVITATION")).toBeUndefined();
@@ -221,6 +252,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       roleId: agentRole.id,
     });
     const correlationId = randomUUID();
+    const list = await users.listUsers(issuer.id, { status: "INVITED", page: 1, pageSize: 100 });
+    expect(list.items.find(({ id }) => id === user.id)).toMatchObject({ canIssueInvitation: true });
     await expect(
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId }),
     ).resolves.toBe("issued");
