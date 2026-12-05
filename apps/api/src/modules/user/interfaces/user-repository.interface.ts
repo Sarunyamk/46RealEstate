@@ -12,11 +12,24 @@ interface AccountLinkIssue {
   correlationId: string;
 }
 
-export interface InvitationIssue extends AccountLinkIssue {
+export interface InvitationAction {
   userId: string;
   actorId: string;
   actorSessionId?: string;
+  correlationId: string;
 }
+
+export type InvitationIssue = InvitationAction & AccountLinkIssue;
+export interface InvitationCancellation extends InvitationAction {
+  invitationId: string;
+}
+export type InvitationActionDenial =
+  | "not-invited"
+  | "invalid-actor"
+  | "invalid-session"
+  | "forbidden";
+export type InvitationCancellationResult = InvitationActionDenial | "cancelled" | "unchanged";
+export type InvitationAuthorization = (actor: CapabilityContext, targetRole?: string) => boolean;
 
 export interface PasswordResetIssue extends AccountLinkIssue {
   email: string;
@@ -25,7 +38,7 @@ export interface PasswordResetIssue extends AccountLinkIssue {
 export type InvitationIssueResult =
   | { status: "issued"; email: string; expiresAt: Date }
   | {
-      status: "not-invited" | "already-issued" | "invalid-actor" | "invalid-session" | "forbidden";
+      status: InvitationActionDenial | "already-issued";
     };
 
 export interface PasswordLinkRedemption {
@@ -95,7 +108,7 @@ export type AccountStatusResult =
 export interface UserRepositoryPort {
   listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListResult>;
   findUsersWithPassword(userIds: string[]): Promise<Set<string>>;
-  findUsersWithOpenInvitations(userIds: string[], now: Date): Promise<Set<string>>;
+  findOpenInvitationsByUser(userIds: string[], now: Date): Promise<Map<string, string>>;
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(
     input: AccountStatusChange,
@@ -103,8 +116,12 @@ export interface UserRepositoryPort {
   ): Promise<AccountStatusResult>;
   issueInvitation(
     input: InvitationIssue,
-    canInvite: (actor: CapabilityContext, targetRole?: string) => boolean,
+    canInvite: InvitationAuthorization,
   ): Promise<InvitationIssueResult>;
+  cancelInvitation(
+    input: InvitationCancellation,
+    canCancel: InvitationAuthorization,
+  ): Promise<InvitationCancellationResult>;
   issuePasswordReset(input: PasswordResetIssue): Promise<{ email: string; expiresAt: Date } | null>;
   findUserForPasswordLink(
     tokenDigest: Uint8Array<ArrayBuffer>,

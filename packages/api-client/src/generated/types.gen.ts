@@ -433,6 +433,70 @@ export type IssueInvitationResponses = {
 
 export type IssueInvitationResponse = IssueInvitationResponses[keyof IssueInvitationResponses];
 
+export type CancelInvitationData = {
+    body?: never;
+    path: {
+        userId: string;
+        invitationId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/invitations/{invitationId}';
+};
+
+export type CancelInvitationErrors = {
+    /**
+     * Invalid ID
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Account is not eligible for invitation cancellation
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CancelInvitationError = CancelInvitationErrors[keyof CancelInvitationErrors];
+
+export type CancelInvitationResponses = {
+    /**
+     * The specified invitation is unusable
+     */
+    204: void;
+};
+
+export type CancelInvitationResponse = CancelInvitationResponses[keyof CancelInvitationResponses];
+
 export type ListUsersData = {
     body?: never;
     path?: never;
@@ -491,6 +555,7 @@ export type ListUsersResponses = {
             updatedAt: string;
             availableStatus?: 'ACTIVE' | 'DISABLED';
             canIssueInvitation?: true;
+            cancellableInvitationId?: string;
         }>;
         page: number;
         pageSize: number;

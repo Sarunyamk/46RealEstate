@@ -3,6 +3,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   ForbiddenException,
   Get,
   HttpCode,
@@ -25,6 +26,7 @@ import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/
 import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
 import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
+import { ApiCancelInvitation } from "./openapi/invitation-cancellation.openapi.js";
 import { ApiIssueInvitation } from "./openapi/invitation-issue.openapi.js";
 import { ApiRequestPasswordReset, ApiResetPassword } from "./openapi/password-reset.openapi.js";
 import { ApiListUsers } from "./openapi/user-list.openapi.js";
@@ -128,6 +130,36 @@ export class UserController {
         throw new ServiceUnavailableException();
       case "not-invited":
       case "already-issued":
+        throw new ConflictException();
+    }
+  }
+
+  @Delete(":userId/invitations/:invitationId")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiCancelInvitation()
+  async cancelInvitation(
+    @Param("userId", ParseUUIDPipe) userId: string,
+    @Param("invitationId", ParseUUIDPipe) invitationId: string,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.users.cancelInvitation({
+      userId: userId.toLowerCase(),
+      invitationId: invitationId.toLowerCase(),
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result) {
+      case "cancelled":
+      case "unchanged":
+        return;
+      case "invalid-actor":
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-invited":
         throw new ConflictException();
     }
   }

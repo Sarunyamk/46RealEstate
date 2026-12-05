@@ -98,6 +98,8 @@
 
 - [x] ต่อหน้าลืมรหัสผ่านและตั้งรหัสผ่านใหม่ใน Next — ส่งคำขอผ่าน BFF เดียวกันกับหน้ารับคำเชิญ แสดงผลตอบกลับทั่วไป ส่งโทเคนจาก URL fragment ตอนยืนยัน และล้าง session cookie ฝั่งเว็บเมื่อสำเร็จ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 65/65 และ HTTP smoke ครอบคลุม origin, รหัสเดิมใช้ไม่ได้และ session เดิมถูกเพิกถอน ตรวจ Chrome ที่ 360px/desktop ตั้งแต่ขอลิงก์ใน inbox Demo จนล็อกอินด้วยรหัสใหม่ และตรวจหน้ารับคำเชิญซ้ำ
 
+- [x] ยกเลิกคำเชิญตาม [`INVITE-CANCEL-Q01: A`](./docs/planning/open-items.md#phase-1--account-lifecycle) — Nest ใช้สิทธิ์ `user.invitation.cancel` และขอบเขตบทบาท ส่ง `cancellableInvitationId` ในรายชื่อเพื่อระบุลิงก์ที่จะยกเลิก ลิงก์เดิมถูกเพิกถอนใน transaction เดียวกับ Audit Event บัญชียังเป็น `INVITED` และคำขอเก่าที่ส่งซ้ำจะไม่แตะลิงก์ใหม่ ผ่าน Nest build, OpenAPI freshness, lint, format, typecheck, PostgreSQL 67/67 และ Back Office HTTP smoke
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

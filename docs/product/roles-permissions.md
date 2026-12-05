@@ -35,6 +35,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 | View Back Office account list | All roles | Manager, Agent | No | No |
 | Deactivate/reactivate accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Issue invitations to ordinary accounts | Admin, Manager, Agent | Manager, Agent | No | No |
+| Cancel invitations to ordinary accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Create or grant Superadmin | Existing Superadmin only | No | No | No |
 | Manage technical integrations/system secrets | Yes | No | No | No |
 | View Audit Events | Yes | Yes, business scope | Limited own scope | No by default |
@@ -57,6 +58,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 - An invitation link expires after 24 hours. A password reset link expires after 30 minutes. Each link is single-use.
 - An Internal User in `INVITED` status can have one usable invitation at a time. A request while that invitation is valid reports that it has already been issued. A new invitation can be issued after expiry.
 - Issuing an invitation requires an active session, the `user.invitation.issue` capability and a target role within the issuer's scope. Every successful issuance records an Audit Event.
+- Cancelling an invitation requires an active session, the `user.invitation.cancel` capability and a target role within the actor's scope. It revokes the specified link and records an Audit Event. The Internal User stays `INVITED` and an authorized user can issue a fresh invitation for the same account.
 - The Back Office account list requires read capability and includes invited accounts in the same list as active and disabled accounts. Staff can filter by status.
 - The account holder chooses the password after opening the link. New Back Office passwords require at least 15 characters, including on reset.
 - Deactivation changes an `ACTIVE` account to `DISABLED` and revokes its sessions and outstanding password reset links in the same transaction as the Audit Event.

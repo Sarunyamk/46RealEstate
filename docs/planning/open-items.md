@@ -91,6 +91,7 @@ Decision IDs:
 - [x] `ACCOUNT-Q01: A` — Admin ปิดและเปิดบัญชีได้เฉพาะ Manager และ Agent
 - [x] `ACCOUNT-Q02: A` — แยกการยกเลิกคำเชิญออกจากการปิดบัญชีที่เคยใช้งาน
 - [x] `ACCOUNT-Q03: A` — หลังเปิดบัญชีเดิม ผู้ใช้ล็อกอินใหม่ด้วยรหัสผ่านเดิม
+- [x] `INVITE-CANCEL-Q01: A` — ยืนยัน 2026-12-05 ดู [Internal User Lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 
 ยืนยันเมื่อ 2026-12-04 รายละเอียดอยู่ใน [Internal User lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 

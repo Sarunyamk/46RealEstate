@@ -4,6 +4,7 @@ import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
 import {
+  INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
   USER_LIST_CAPABILITY,
 } from "../dist/modules/user/user.constants.js";
@@ -45,14 +46,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       create: { key: "agent" },
       update: {},
     });
+    const capabilities = [
+      INVITATION_CANCEL_CAPABILITY,
+      INVITATION_ISSUE_CAPABILITY,
+      USER_LIST_CAPABILITY,
+    ];
     await prisma.capability.createMany({
-      data: [INVITATION_ISSUE_CAPABILITY, USER_LIST_CAPABILITY].map((key) => ({ key })),
+      data: capabilities.map((key) => ({ key })),
       skipDuplicates: true,
     });
     accountPasswordHash = await app.get(PASSWORD_HASHER).hash(password);
     issuer = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
     await prisma.userGrant.createMany({
-      data: [INVITATION_ISSUE_CAPABILITY, USER_LIST_CAPABILITY].map((capabilityKey) => ({
+      data: capabilities.map((capabilityKey) => ({
         userId: issuer.id,
         capabilityKey,
         effect: "ALLOW",
@@ -104,6 +110,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   function postIssue(userId, token) {
     return fetch(`${apiUrl}/api/v1/admin/users/${userId}/invitations`, {
       method: "POST",
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  }
+
+  function deleteInvitation(userId, invitationId, token) {
+    return fetch(`${apiUrl}/api/v1/admin/users/${userId}/invitations/${invitationId}`, {
+      method: "DELETE",
       headers: token ? { authorization: `Bearer ${token}` } : {},
     });
   }
@@ -231,6 +244,104 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     expect(inbox.take(privilegedTarget.email, "INVITATION")).toBeUndefined();
     await auth.logout(authorized.token);
     expect((await postIssue(target.id, authorized.token)).status).toBe(401);
+  });
+
+  test("cancels an eligible invitation once and allows a new link for the same account", async () => {
+    const { user, token, tokenRecord } = await createInvitation({ roleId: agentRole.id });
+    const targetAdmin = await createInvitation({ roleId: adminRole.id });
+    const issueOnly = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
+    await prisma.userGrant.createMany({
+      data: [INVITATION_ISSUE_CAPABILITY, USER_LIST_CAPABILITY].map((capabilityKey) => ({
+        userId: issueOnly.id,
+        capabilityKey,
+        effect: "ALLOW",
+      })),
+    });
+    const auth = app.get(AuthService);
+    const allowed = await auth.login({ email: issuer.email, password });
+    const denied = await auth.login({ email: issueOnly.email, password });
+    expect(await listedAccount(user.id, allowed.token)).toMatchObject({
+      cancellableInvitationId: tokenRecord.id,
+    });
+    expect(await listedAccount(user.id, denied.token)).not.toHaveProperty(
+      "cancellableInvitationId",
+    );
+    expect((await deleteInvitation(user.id, tokenRecord.id)).status).toBe(401);
+    expect((await deleteInvitation(user.id, tokenRecord.id, denied.token)).status).toBe(403);
+    expect(
+      (await deleteInvitation(targetAdmin.user.id, targetAdmin.tokenRecord.id, allowed.token))
+        .status,
+    ).toBe(403);
+    expect(
+      (await deleteInvitation(user.id, targetAdmin.tokenRecord.id, allowed.token)).status,
+    ).toBe(204);
+    expect(await listedAccount(user.id, allowed.token)).toHaveProperty(
+      "cancellableInvitationId",
+      tokenRecord.id,
+    );
+
+    const cancelled = await deleteInvitation(user.id, tokenRecord.id, allowed.token);
+    expect(cancelled.status).toBe(204);
+    expect(cancelled.headers.get("cache-control")).toBe("no-store");
+    expect(await cancelled.text()).toBe("");
+    expect(
+      await prisma.identityToken.findUniqueOrThrow({ where: { id: tokenRecord.id } }),
+    ).toMatchObject({ revokedAt: expect.any(Date), consumedAt: null });
+    expect((await postInvitation({ token, password })).status).toBe(401);
+    const row = await listedAccount(user.id, allowed.token);
+    expect(row).toMatchObject({ status: "INVITED", canIssueInvitation: true });
+    expect(row).not.toHaveProperty("cancellableInvitationId");
+
+    const audit = await prisma.auditEvent.findFirstOrThrow({
+      where: {
+        correlationId: cancelled.headers.get("x-correlation-id"),
+      },
+    });
+    expect(audit).toMatchObject({
+      action: "user.invitation.cancelled",
+      targetId: user.id,
+      actorId: issuer.id,
+      capabilityKey: INVITATION_CANCEL_CAPABILITY,
+    });
+    expect((await deleteInvitation(user.id, tokenRecord.id, allowed.token)).status).toBe(204);
+    expect(
+      await prisma.auditEvent.count({
+        where: { targetId: user.id, action: "user.invitation.cancelled" },
+      }),
+    ).toBe(1);
+    expect((await postIssue(user.id, allowed.token)).status).toBe(204);
+    const message = inbox.take(user.email, "INVITATION");
+    const freshToken = new URLSearchParams(new URL(message.url).hash.slice(1)).get("token");
+    expect(freshToken).not.toBe(token);
+    const fresh = await listedAccount(user.id, allowed.token);
+    expect(fresh.cancellableInvitationId).toBeDefined();
+    expect(fresh.cancellableInvitationId).not.toBe(tokenRecord.id);
+    expect((await deleteInvitation(user.id, tokenRecord.id, allowed.token)).status).toBe(204);
+    expect(await listedAccount(user.id, allowed.token)).toHaveProperty(
+      "cancellableInvitationId",
+      fresh.cancellableInvitationId,
+    );
+    expect((await postInvitation({ token: freshToken, password })).status).toBe(204);
+    expect(
+      (await deleteInvitation(user.id, fresh.cancellableInvitationId, allowed.token)).status,
+    ).toBe(409);
+  });
+
+  test("rolls back invitation cancellation if its Audit Event cannot be recorded", async () => {
+    const { user, tokenRecord } = await createInvitation({ roleId: agentRole.id });
+    await expect(
+      users.cancelInvitation({
+        userId: user.id,
+        invitationId: tokenRecord.id,
+        actorId: issuer.id,
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    const unchanged = await prisma.identityToken.findUniqueOrThrow({
+      where: { id: tokenRecord.id },
+    });
+    expect(unchanged.revokedAt).toBeNull();
+    expect(await prisma.auditEvent.count({ where: { targetId: user.id } })).toBe(0);
   });
 
   test("serializes simultaneous issuance and keeps the first usable invitation", async () => {

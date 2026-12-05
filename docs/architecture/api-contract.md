@@ -58,6 +58,8 @@ Request a Back Office password reset at `POST /api/v1/admin/users/password-reset
 
 Issue an invitation at `POST /api/v1/admin/users/{userId}/invitations` with an authenticated Back Office session. A successful request returns HTTP 204 and delivers the link through the configured adapter. The response contains no token or link. Ineligible accounts and existing usable invitations return 409.
 
+Cancel the invitation identified by `cancellableInvitationId` at `DELETE /api/v1/admin/users/{userId}/invitations/{invitationId}`. An empty HTTP 204 means the specified invitation is unusable. Repeating cancellation for an old ID leaves later invitations alone. The list only provides this ID to actors allowed to cancel that invitation.
+
 ## Hybrid BFF
 
 - Browser Client Components call same-origin Next BFF routes.

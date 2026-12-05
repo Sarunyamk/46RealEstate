@@ -8,6 +8,10 @@ import type {
   AccountStatusDecision,
   AccountStatusResult,
   CapabilityContext,
+  InvitationAction,
+  InvitationAuthorization,
+  InvitationCancellation,
+  InvitationCancellationResult,
   InvitationIssue,
   InvitationIssueResult,
   PasswordLinkRedemption,
@@ -16,7 +20,11 @@ import type {
   UserListResult,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
-import { ACCOUNT_STATUS_CAPABILITY, INVITATION_ISSUE_CAPABILITY } from "./user.constants.js";
+import {
+  ACCOUNT_STATUS_CAPABILITY,
+  INVITATION_CANCEL_CAPABILITY,
+  INVITATION_ISSUE_CAPABILITY,
+} from "./user.constants.js";
 
 const userStatusFor = {
   INVITATION: "INVITED",
@@ -83,14 +91,14 @@ export class UserRepository implements UserRepositoryPort {
     return new Set(users.map(({ id }) => id));
   }
 
-  async findUsersWithOpenInvitations(userIds: string[], now: Date): Promise<Set<string>> {
-    if (userIds.length === 0) return new Set();
+  async findOpenInvitationsByUser(userIds: string[], now: Date): Promise<Map<string, string>> {
+    if (userIds.length === 0) return new Map();
 
     const invitations = await this.prisma.client.identityToken.findMany({
       where: { userId: { in: userIds }, ...openAccountLink("INVITATION", now) },
-      select: { userId: true },
+      select: { id: true, userId: true },
     });
-    return new Set(invitations.map(({ userId }) => userId));
+    return new Map(invitations.map(({ id, userId }) => [userId, id]));
   }
 
   changeAccountStatus(
@@ -190,26 +198,20 @@ export class UserRepository implements UserRepositoryPort {
   }
 
   issueInvitation(
-    { userId, actorId, actorSessionId, tokenDigest, validForMs, correlationId }: InvitationIssue,
-    canInvite: (actor: CapabilityContext, targetRole?: string) => boolean,
+    input: InvitationIssue,
+    authorize: InvitationAuthorization,
   ): Promise<InvitationIssueResult> {
+    const { userId, actorId, tokenDigest, validForMs, correlationId } = input;
     return this.prisma.client.$transaction(
       async (tx) => {
-        await this.lockAccountActionRows(tx, actorId, userId);
-        const actor = await this.readCapabilityContext(tx, actorId, INVITATION_ISSUE_CAPABILITY);
-        if (!actor) return { status: actorSessionId ? "invalid-session" : "invalid-actor" };
-        const now = new Date();
-        if (actorSessionId && !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
-          return { status: "invalid-session" };
-        }
-        if (!canInvite(actor)) return { status: "forbidden" };
-        const user = await tx.internalUser.findUnique({
-          where: { id: userId },
-          select: { email: true, status: true, role: { select: { key: true } } },
-        });
-        if (!user) return { status: "not-invited" };
-        if (!canInvite(actor, user.role.key)) return { status: "forbidden" };
-        if (user.status !== "INVITED") return { status: "not-invited" };
+        const context = await this.readInvitationActionContext(
+          tx,
+          input,
+          INVITATION_ISSUE_CAPABILITY,
+          authorize,
+        );
+        if (context.status !== "eligible") return { status: context.status };
+        const { actorRole, email, now } = context;
         const expiresAt = await this.createAccountLink(tx, {
           userId,
           tokenDigest,
@@ -221,7 +223,7 @@ export class UserRepository implements UserRepositoryPort {
         await tx.auditEvent.create({
           data: {
             actorId,
-            actorRoleKey: actor.actorRole,
+            actorRoleKey: actorRole,
             capabilityKey: INVITATION_ISSUE_CAPABILITY,
             action: "user.invitation.issued",
             targetType: "InternalUser",
@@ -231,10 +233,73 @@ export class UserRepository implements UserRepositoryPort {
             occurredAt: now,
           },
         });
-        return { status: "issued", email: user.email, expiresAt };
+        return { status: "issued", email, expiresAt };
       },
       { isolationLevel: "ReadCommitted" },
     );
+  }
+
+  cancelInvitation(
+    input: InvitationCancellation,
+    authorize: InvitationAuthorization,
+  ): Promise<InvitationCancellationResult> {
+    const { userId, actorId, correlationId, invitationId } = input;
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const context = await this.readInvitationActionContext(
+          tx,
+          input,
+          INVITATION_CANCEL_CAPABILITY,
+          authorize,
+        );
+        if (context.status !== "eligible") return context.status;
+        const { actorRole, now } = context;
+        const { count } = await tx.identityToken.updateMany({
+          where: { id: invitationId, userId, ...openAccountLink("INVITATION", now) },
+          data: { revokedAt: now },
+        });
+        if (!count) return "unchanged";
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: actorRole,
+            capabilityKey: INVITATION_CANCEL_CAPABILITY,
+            action: "user.invitation.cancelled",
+            targetType: "InternalUser",
+            targetId: userId,
+            result: "SUCCEEDED",
+            correlationId,
+            occurredAt: now,
+          },
+        });
+        return "cancelled";
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  private async readInvitationActionContext(
+    tx: Prisma.TransactionClient,
+    { userId, actorId, actorSessionId }: InvitationAction,
+    capabilityKey: string,
+    authorize: InvitationAuthorization,
+  ) {
+    await this.lockAccountActionRows(tx, actorId, userId);
+    const actor = await this.readCapabilityContext(tx, actorId, capabilityKey);
+    if (!actor) return { status: actorSessionId ? "invalid-session" : "invalid-actor" } as const;
+    const now = new Date();
+    if (actorSessionId && !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
+      return { status: "invalid-session" } as const;
+    }
+    if (!authorize(actor)) return { status: "forbidden" } as const;
+    const user = await tx.internalUser.findUnique({
+      where: { id: userId },
+      select: { email: true, status: true, role: { select: { key: true } } },
+    });
+    if (!user) return { status: "not-invited" } as const;
+    if (!authorize(actor, user.role.key)) return { status: "forbidden" } as const;
+    if (user.status !== "INVITED") return { status: "not-invited" } as const;
+    return { status: "eligible", actorRole: actor.actorRole, email: user.email, now } as const;
   }
 
   async issuePasswordReset({ email, tokenDigest, validForMs, correlationId }: PasswordResetIssue) {

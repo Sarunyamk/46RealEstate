@@ -25,12 +25,15 @@ import {
   type AccountStatusChange,
   type AccountStatusTarget,
   type CapabilityContext,
+  type InvitationAction,
+  type InvitationCancellation,
   type ManagedAccountStatus,
   type UserListQuery,
   type UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import {
   ACCOUNT_STATUS_CAPABILITY,
+  INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
   INVITATION_LIFETIME_MS,
   PASSWORD_RESET_LIFETIME_MS,
@@ -61,13 +64,6 @@ interface PasswordLinkInput {
   correlationId: string;
 }
 
-interface IssueInvitationInput {
-  userId: string;
-  actorId: string;
-  actorSessionId?: string;
-  correlationId: string;
-}
-
 @Injectable()
 export class UserService {
   constructor(
@@ -88,36 +84,50 @@ export class UserService {
     if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
 
     const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
-    const [{ records, totalItems }, statusActor, invitationActor] = await Promise.all([
-      this.users.listUsers(query, roleScope),
-      this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
-      this.delivery ? this.users.findCapabilityContext(actorId, INVITATION_ISSUE_CAPABILITY) : null,
-    ]);
+    const [{ records, totalItems }, statusActor, invitationActor, cancellationActor] =
+      await Promise.all([
+        this.users.listUsers(query, roleScope),
+        this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
+        this.delivery
+          ? this.users.findCapabilityContext(actorId, INVITATION_ISSUE_CAPABILITY)
+          : null,
+        this.users.findCapabilityContext(actorId, INVITATION_CANCEL_CAPABILITY),
+      ]);
     const totalPages = Math.min(Math.ceil(totalItems / query.pageSize), USER_LIST_MAX_PAGE);
     const canManageStatuses =
       statusActor?.actorRole === actor.actorRole && this.permitsCapability(statusActor);
     const disabledUserIds = canManageStatuses
       ? records.filter(({ status }) => status === "DISABLED").map(({ id }) => id)
       : [];
-    const eligibleInvitationIds = new Set(
+    const invitationActions = new Map(
       records
-        .filter(
-          ({ role, status }) =>
-            status === "INVITED" && this.canIssueInvitation(invitationActor, role),
+        .filter(({ status }) => status === "INVITED")
+        .map(
+          ({ id, role }) =>
+            [
+              id,
+              {
+                issue: this.canManageInvitation(invitationActor, role),
+                cancel: this.canManageInvitation(cancellationActor, role),
+              },
+            ] as const,
         )
-        .map(({ id }) => id),
+        .filter(([, actions]) => actions.issue || actions.cancel),
     );
-    const [usersWithPassword, usersWithOpenInvitations] = await Promise.all([
+    const [usersWithPassword, openInvitationsByUser] = await Promise.all([
       this.users.findUsersWithPassword(disabledUserIds),
-      this.users.findUsersWithOpenInvitations([...eligibleInvitationIds], new Date()),
+      this.users.findOpenInvitationsByUser([...invitationActions.keys()], new Date()),
     ]);
     return {
       items: records.map((account) => ({
         ...account,
         canIssueInvitation:
-          eligibleInvitationIds.has(account.id) && !usersWithOpenInvitations.has(account.id)
+          invitationActions.get(account.id)?.issue && !openInvitationsByUser.has(account.id)
             ? (true as const)
             : undefined,
+        cancellableInvitationId: invitationActions.get(account.id)?.cancel
+          ? openInvitationsByUser.get(account.id)
+          : undefined,
         availableStatus:
           canManageStatuses &&
           account.id !== actorId &&
@@ -158,7 +168,7 @@ export class UserService {
     return userGrant === undefined ? hasRoleCapability : userGrant === "ALLOW";
   }
 
-  private canIssueInvitation(actor: CapabilityContext | null, targetRole?: string): boolean {
+  private canManageInvitation(actor: CapabilityContext | null, targetRole?: string): boolean {
     return (
       actor !== null &&
       this.permitsCapability(actor) &&
@@ -167,13 +177,13 @@ export class UserService {
     );
   }
 
-  async issueInvitation(input: IssueInvitationInput) {
+  async issueInvitation(input: InvitationAction) {
     if (!this.delivery) return "delivery-unavailable";
 
     const { token, digest } = this.accountLinks.issue();
     const result = await this.users.issueInvitation(
       { ...input, tokenDigest: digest, validForMs: INVITATION_LIFETIME_MS },
-      (actor, targetRole) => this.canIssueInvitation(actor, targetRole),
+      (actor, targetRole) => this.canManageInvitation(actor, targetRole),
     );
     if (result.status === "issued") {
       this.delivery.capture({
@@ -184,6 +194,12 @@ export class UserService {
       });
     }
     return result.status;
+  }
+
+  cancelInvitation(input: InvitationCancellation) {
+    return this.users.cancelInvitation(input, (actor, targetRole) =>
+      this.canManageInvitation(actor, targetRole),
+    );
   }
 
   async requestPasswordReset({ email, correlationId }: { email: string; correlationId: string }) {
