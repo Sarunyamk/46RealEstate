@@ -18,11 +18,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("password reset through UserModu
   let inbox;
   let roleId;
   let oldPasswordHash;
+  let apiUrl;
 
   beforeAll(async () => {
     vi.stubEnv("APP_ENV", "test");
     vi.stubEnv("DATABASE_URL", process.env.TEST_DATABASE_URL);
     app = await createApi();
+    await app.listen(0, "127.0.0.1");
+    apiUrl = await app.getUrl();
     prisma = app.get(PrismaService).client;
     users = app.get(UserService);
     auth = app.get(AuthService);
@@ -64,6 +67,75 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("password reset through UserModu
   function redeem(token, password = newPassword, correlationId = randomUUID()) {
     return users.resetPassword({ token, password, correlationId });
   }
+
+  function postReset(step, body, contentType = "application/json") {
+    return fetch(`${apiUrl}/api/v1/admin/users/password-reset/${step}`, {
+      method: "POST",
+      headers: { "content-type": contentType },
+      body: JSON.stringify(body),
+    });
+  }
+
+  test("returns identical HTTP responses for eligible, disabled and unknown email addresses", async () => {
+    const actor = await createUser();
+    const disabled = await createUser("DISABLED");
+    const unknown = `${randomUUID()}@example.test`;
+    for (const email of [actor.email, disabled.email, unknown]) {
+      const response = await postReset("request", { email });
+      expect(response.status).toBe(202);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.get("set-cookie")).toBeNull();
+      expect(await response.text()).toBe("");
+    }
+    expect(inbox.take(actor.email, "PASSWORD_RESET")?.url).toContain("/reset-password#token=");
+    expect(inbox.take(disabled.email, "PASSWORD_RESET")).toBeUndefined();
+    expect(inbox.take(unknown, "PASSWORD_RESET")).toBeUndefined();
+    expect((await postReset("request", { email: "invalid-address" })).status).toBe(400);
+    for (let attempt = 1; attempt < 5; attempt++) {
+      expect((await postReset("request", { email: unknown })).status).toBe(202);
+    }
+    expect((await postReset("request", { email: ` ${unknown.toUpperCase()} ` })).status).toBe(429);
+  });
+
+  test("redeems a reset link over HTTP and invalidates the old password and session", async () => {
+    const user = await createUser();
+    const oldSession = await auth.login({ email: user.email, password: oldPassword });
+    const request = await postReset("request", { email: user.email });
+    expect(request.status).toBe(202);
+    const message = inbox.take(user.email, "PASSWORD_RESET");
+    const token = new URLSearchParams(new URL(message.url).hash.slice(1)).get("token");
+    const unknownToken = randomBytes(32).toString("base64url");
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(
+        (await postReset("complete", { token: unknownToken, password: newPassword })).status,
+      ).toBe(401);
+    }
+    expect(
+      (await postReset("complete", { token: unknownToken, password: newPassword })).status,
+    ).toBe(429);
+    expect((await postReset("complete", { token, password: "short" })).status).toBe(400);
+    expect(
+      (await postReset("complete", { token, password: newPassword }, "text/plain")).status,
+    ).toBe(415);
+    const completed = await postReset("complete", { token, password: newPassword });
+    expect(completed.status).toBe(204);
+    expect(completed.headers.get("set-cookie")).toBeNull();
+    const correlationId = completed.headers.get("x-correlation-id");
+    await expect(
+      prisma.auditEvent.findFirstOrThrow({ where: { correlationId } }),
+    ).resolves.toMatchObject({
+      action: "user.password.reset",
+      targetId: user.id,
+    });
+    expect((await postReset("complete", { token, password: newPassword })).status).toBe(401);
+    await expect(auth.getSession(oldSession.token)).resolves.toBeNull();
+    await expect(auth.login({ email: user.email, password: oldPassword })).resolves.toMatchObject({
+      authenticated: false,
+    });
+    await expect(auth.login({ email: user.email, password: newPassword })).resolves.toMatchObject({
+      authenticated: true,
+    });
+  });
 
   test("redeems a 30-minute link, changes the password and revokes existing sessions", async () => {
     const user = await createUser();

@@ -235,6 +235,131 @@ export type AcceptInvitationResponses = {
 
 export type AcceptInvitationResponse = AcceptInvitationResponses[keyof AcceptInvitationResponses];
 
+export type RequestPasswordResetData = {
+    body: {
+        email: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users/password-reset/request';
+};
+
+export type RequestPasswordResetErrors = {
+    /**
+     * Invalid request
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Expected JSON
+     */
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Too many requests
+     */
+    429: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Password reset delivery unavailable
+     */
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type RequestPasswordResetError = RequestPasswordResetErrors[keyof RequestPasswordResetErrors];
+
+export type RequestPasswordResetResponses = {
+    /**
+     * Password reset request accepted
+     */
+    202: unknown;
+};
+
+export type CompletePasswordResetData = {
+    body: {
+        token: string;
+        password: string;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/users/password-reset/complete';
+};
+
+export type CompletePasswordResetErrors = {
+    /**
+     * Invalid request or password
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid reset link
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Expected JSON
+     */
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Too many requests
+     */
+    429: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CompletePasswordResetError = CompletePasswordResetErrors[keyof CompletePasswordResetErrors];
+
+export type CompletePasswordResetResponses = {
+    /**
+     * Password reset
+     */
+    204: void;
+};
+
+export type CompletePasswordResetResponse = CompletePasswordResetResponses[keyof CompletePasswordResetResponses];
+
 export type IssueInvitationData = {
     body?: never;
     path: {

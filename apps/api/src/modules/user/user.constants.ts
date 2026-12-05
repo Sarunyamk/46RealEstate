@@ -2,7 +2,7 @@ export const INVITATION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 export const PASSWORD_RESET_LIFETIME_MS = 30 * 60 * 1000;
 export const ACCOUNT_LINK_TOKEN_BYTES = 32;
 export const ACCOUNT_LINK_TOKEN_LENGTH = Math.ceil((ACCOUNT_LINK_TOKEN_BYTES * 8) / 6);
-export const INVITATION_ATTEMPT_LIMITS = {
+export const ACCOUNT_LINK_ATTEMPT_LIMITS = {
   windowMs: 60_000,
   perKey: 5,
   perProcess: 120,

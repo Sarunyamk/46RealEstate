@@ -26,21 +26,24 @@ import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
 import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
 import { ApiIssueInvitation } from "./openapi/invitation-issue.openapi.js";
+import { ApiRequestPasswordReset, ApiResetPassword } from "./openapi/password-reset.openapi.js";
 import { ApiListUsers } from "./openapi/user-list.openapi.js";
 import {
   accountStatusRequestSchema,
   type AccountStatusRequest,
 } from "./schemas/account-status.schema.js";
+import { passwordLinkSchema, type PasswordLinkRequest } from "./schemas/password-link.schema.js";
 import {
-  invitationAcceptanceSchema,
-  type InvitationAcceptanceRequest,
-} from "./schemas/invitation-acceptance.schema.js";
+  passwordResetRequestSchema,
+  type PasswordResetRequest,
+} from "./schemas/password-reset-request.schema.js";
 import {
   userListQuerySchema,
   userListResponseSchema,
   type UserListRequest,
 } from "./schemas/user-list.schema.js";
 import { UserInvitationLimit } from "./user-invitation-limit.js";
+import { UserPasswordResetLimit } from "./user-password-reset-limit.js";
 import { UserService } from "./user.service.js";
 
 @Controller("api/v1/admin/users")
@@ -49,6 +52,7 @@ export class UserController {
   constructor(
     private readonly users: UserService,
     private readonly invitationLimit: UserInvitationLimit,
+    private readonly passwordResetLimit: UserPasswordResetLimit,
   ) {}
 
   @Post("invitations/accept")
@@ -57,13 +61,44 @@ export class UserController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiAcceptInvitation()
   async acceptInvitation(
-    @Body({ schema: invitationAcceptanceSchema }) body: InvitationAcceptanceRequest,
+    @Body({ schema: passwordLinkSchema }) body: PasswordLinkRequest,
     @CorrelationId() correlationId: string,
   ) {
     const result = await this.invitationLimit.run(body.token, () =>
       this.users.acceptInvitation({ ...body, correlationId }),
     );
     if (result === "invalid-invitation") throw new UnauthorizedException();
+    if (result === "invalid-password") throw new BadRequestException();
+  }
+
+  @Post("password-reset/request")
+  @Public()
+  @UseGuards(JsonBodyGuard)
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ApiRequestPasswordReset()
+  async requestPasswordReset(
+    @Body({ schema: passwordResetRequestSchema }) body: PasswordResetRequest,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.passwordResetLimit.request(body.email, () =>
+      this.users.requestPasswordReset({ email: body.email, correlationId }),
+    );
+    if (result === "delivery-unavailable") throw new ServiceUnavailableException();
+  }
+
+  @Post("password-reset/complete")
+  @Public()
+  @UseGuards(JsonBodyGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiResetPassword()
+  async completePasswordReset(
+    @Body({ schema: passwordLinkSchema }) body: PasswordLinkRequest,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.passwordResetLimit.redeem(body.token, () =>
+      this.users.resetPassword({ ...body, correlationId }),
+    );
+    if (result === "invalid-link") throw new UnauthorizedException();
     if (result === "invalid-password") throw new BadRequestException();
   }
 

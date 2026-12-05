@@ -8,6 +8,7 @@ import { ACCOUNT_LINK_DELIVERY } from "./interfaces/account-link-delivery.interf
 import { ACCOUNT_LINK_TOKENS } from "./interfaces/account-link-tokens.interface.js";
 import { USER_REPOSITORY } from "./interfaces/user-repository.interface.js";
 import { UserInvitationLimit } from "./user-invitation-limit.js";
+import { UserPasswordResetLimit } from "./user-password-reset-limit.js";
 import { UserRepository } from "./user.repository.js";
 import { UserController } from "./user.controller.js";
 import { UserService } from "./user.service.js";
@@ -18,6 +19,7 @@ import { UserService } from "./user.service.js";
   providers: [
     UserService,
     UserInvitationLimit,
+    UserPasswordResetLimit,
     { provide: USER_REPOSITORY, useClass: UserRepository },
     { provide: ACCOUNT_LINK_TOKENS, useClass: OpaqueAccountLinkTokens },
     {

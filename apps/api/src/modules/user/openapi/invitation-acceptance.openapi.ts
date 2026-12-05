@@ -1,7 +1,7 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { openApiInput, problemDetailsContent } from "#api/platform/openapi/openapi-schema";
-import { invitationAcceptanceSchema } from "../schemas/invitation-acceptance.schema.js";
+import { passwordLinkSchema } from "../schemas/password-link.schema.js";
 
 export function ApiAcceptInvitation() {
   return applyDecorators(
@@ -9,7 +9,7 @@ export function ApiAcceptInvitation() {
     ApiOperation({
       description: "Accept a Back Office invitation using the single-use link token.",
     }),
-    ApiBody({ schema: openApiInput(invitationAcceptanceSchema) }),
+    ApiBody({ schema: openApiInput(passwordLinkSchema) }),
     ApiResponse({ status: 204, description: "Invitation accepted" }),
     ApiResponse({
       status: 400,
