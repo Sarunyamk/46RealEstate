@@ -26,18 +26,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Audit Module over HTTP", () => 
     db = app.get(PrismaService).client;
     const auth = app.get(AuthService);
     const passwordHash = await app.get(PASSWORD_HASHER).hash(password);
-    await db.capability.upsert({
-      where: { key: capabilityKey },
-      create: { key: capabilityKey },
-      update: {},
-    });
+    await db.capability.createMany({ data: [{ key: capabilityKey }], skipDuplicates: true });
     for (const key of ["superadmin", "admin", "manager", "agent"]) {
       const role = await ensureInternalRole(db, key);
       // Give every role the capability to verify that role scope still rejects Agent.
-      await db.roleCapability.upsert({
-        where: { roleId_capabilityKey: { roleId: role.id, capabilityKey } },
-        create: { roleId: role.id, capabilityKey },
-        update: {},
+      await db.roleCapability.createMany({
+        data: [{ roleId: role.id, capabilityKey }],
+        skipDuplicates: true,
       });
       const user = await db.internalUser.create({
         data: {

@@ -38,20 +38,33 @@ enum AuditResult {
   @@map("audit_result")
 }
 
+enum PropertyTypeGroup {
+  RESIDENTIAL
+  BUILDING_INVESTMENT
+  COMMERCIAL
+  INDUSTRIAL
+  HOSPITALITY
+  LAND
+  OTHER
+
+  @@map("property_type_group")
+}
+
 model InternalUser {
-  id             String             @id @default(uuid()) @db.Uuid
-  email          String             @unique(map: "uq_internal_users_email") @db.VarChar(254)
-  displayName    String             @map("display_name") @db.VarChar(160)
-  roleId         String             @map("role_id") @db.Uuid
-  status         InternalUserStatus @default(INVITED)
-  passwordHash   String?            @map("password_hash") @db.Text
-  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
-  role           Role               @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  grants         UserGrant[]
-  sessions       Session[]
-  identityTokens IdentityToken[]
-  auditEvents    AuditEvent[]
+  id                   String             @id @default(uuid()) @db.Uuid
+  email                String             @unique(map: "uq_internal_users_email") @db.VarChar(254)
+  displayName          String             @map("display_name") @db.VarChar(160)
+  roleId               String             @map("role_id") @db.Uuid
+  status               InternalUserStatus @default(INVITED)
+  passwordHash         String?            @map("password_hash") @db.Text
+  createdAt            DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+  role                 Role               @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdPropertyTypes PropertyType[]
+  grants               UserGrant[]
+  sessions             Session[]
+  identityTokens       IdentityToken[]
+  auditEvents          AuditEvent[]
 
   @@index([roleId], map: "idx_internal_users_role_id")
   @@map("internal_users")
@@ -133,6 +146,21 @@ model IdentityToken {
   @@index([userId, purpose, consumedAt, revokedAt], map: "idx_identity_tokens_user_purpose")
   @@index([expiresAt], map: "idx_identity_tokens_expiration")
   @@map("identity_tokens")
+}
+
+model PropertyType {
+  id          String            @id @default(uuid()) @db.Uuid
+  key         String            @unique(map: "uq_property_types_key") @db.VarChar(64)
+  group       PropertyTypeGroup @map("group_key")
+  nameTh      String            @map("name_th") @db.VarChar(160)
+  nameEn      String            @map("name_en") @db.VarChar(160)
+  createdById String            @map("created_by_id") @db.Uuid
+  createdAt   DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt  DateTime?         @map("archived_at") @db.Timestamptz(3)
+  createdBy   InternalUser      @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("property_types")
 }
 
 model AuditEvent {

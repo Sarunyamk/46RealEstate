@@ -63,6 +63,8 @@ Unique `(listingId, locale)`: title, slug, summary, description, SEO title/descr
 
 PropertyType belongs to a controlled group: Residential, Building/Investment, Commercial, Industrial, Hospitality, Land or Other.
 
+The physical `property_types` table stores a unique canonical key, `group_key`, Thai/English names, creator, `created_at`, `updated_at` and nullable `archived_at`. Archiving keeps the key reserved. PostgreSQL enforces nonblank names, canonical keys and the creator reference.
+
 ### AttributeDefinition
 
 Stable key, labels/help text per locale, data type, required flag, options, unit, applicable types, public visibility, filterable, searchable, comparable, sort order, validation, lifecycle/version.
