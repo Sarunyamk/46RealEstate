@@ -4,6 +4,7 @@ import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { readBackOfficeUsers } from "@/server/api/users";
 import { accountListQuerySchema } from "../account-list-query";
 import { accountListPath, signInPath } from "../back-office-routes";
+import { AccountColumnFilterPreview } from "./account-column-filter-preview";
 import { AccountListControls } from "./account-list-controls";
 import { AccountListPagination } from "./account-list-pagination";
 import { AccountListTable } from "./account-list-table";
@@ -50,8 +51,13 @@ export async function AccountListScreen({
               status={query?.status}
               pageSize={result.data.pageSize}
             />
+            <AccountColumnFilterPreview labels={accounts} />
             {result.data.items.length ? (
-              <AccountListTable items={result.data.items} labels={accounts} />
+              <AccountListTable
+                items={result.data.items}
+                labels={accounts}
+                rowOffset={(result.data.page - 1) * result.data.pageSize}
+              />
             ) : (
               <p className="rounded-lg border border-border bg-card p-5">{accounts.empty}</p>
             )}

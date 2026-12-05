@@ -43,7 +43,7 @@ export function TablePagination({
     <Pagination
       aria-label={labels.navigation}
       aria-busy={pending}
-      className="flex-wrap justify-end gap-x-4 gap-y-2"
+      className="flex-wrap justify-center gap-x-4 gap-y-2"
     >
       <div className="flex items-center gap-2">
         <FieldLabel htmlFor={selectId} className="whitespace-nowrap">

@@ -18,12 +18,15 @@ const statusStyles = {
 export function AccountListTable({
   items,
   labels,
+  rowOffset,
 }: {
   items: ListUsersResponse["items"];
   labels: BackOfficeMessages["accounts"];
+  rowOffset: number;
 }) {
   const roles: Readonly<Record<string, string>> = labels.roles;
   const hasActions = items.some(({ availableStatus }) => availableStatus !== undefined);
+  const numbers = new Intl.NumberFormat(backOfficeLocale);
   const dates = new Intl.DateTimeFormat(backOfficeLocale, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -41,6 +44,9 @@ export function AccountListTable({
       <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-190">
         <TableHeader className="bg-muted">
           <TableRow className="border-border">
+            <TableHead className="w-16 px-4 text-center" scope="col">
+              {labels.rowNumber}
+            </TableHead>
             {headings.map((heading) => (
               <TableHead key={heading} className="px-4" scope="col">
                 {heading}
@@ -58,8 +64,14 @@ export function AccountListTable({
         </TableHeader>
         <TableBody>
           {items.map(
-            ({ id, displayName, email, role, status, createdAt, updatedAt, availableStatus }) => (
+            (
+              { id, displayName, email, role, status, createdAt, updatedAt, availableStatus },
+              index,
+            ) => (
               <TableRow key={id} className="border-border">
+                <TableCell className="px-4 text-center tabular-nums text-muted-foreground">
+                  {numbers.format(rowOffset + index + 1)}
+                </TableCell>
                 <TableCell className="px-4 py-3 whitespace-normal">
                   <span className="block font-medium wrap-anywhere">{displayName}</span>
                   <span className="block text-muted-foreground wrap-anywhere">{email}</span>

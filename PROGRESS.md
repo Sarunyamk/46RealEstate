@@ -77,6 +77,8 @@
   - ใช้ [UI UX Pro Max](./.agents/skills/ui-ux-pro-max/SKILL.md) ตรวจโฟกัสและการจัดวาง ทดสอบ Chrome ที่ 1440px และ 360px รวม Skeleton แบบ streaming, ใช้คีย์บอร์ดเลือกจำนวนแถว, ก่อนหน้า–ถัดไป, คงตัวกรองและกลับหน้าแรกเมื่อเปลี่ยนขนาดหน้า รวมถึงคอลัมน์ปุ่มตรึงและกล่องยืนยัน ผล local lab รอบนี้ LCP 316ms, CLS 0 และ interaction สูงสุด 88ms
   - แยก registry primitives ที่ `packages/ui/src/components/shadcn` และ project-owned `TablePagination` ที่ `packages/ui/src/components/shared` ตรวจ target ของ package exports ครบ และบันทึกใน [SHARED.md](./SHARED.md)
 
+- [x] ปรับหน้ารายชื่อบัญชีตาม [รายการปรับตาราง](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) — จัดตัวแบ่งหน้ากึ่งกลาง เพิ่มลำดับต่อเนื่อง และทำ Mock ตัวกรองรายคอลัมน์ใน `apps/web/src/features/identity/components/` ผ่าน lint, format, typecheck, Nest/Next production build, OpenAPI freshness, PostgreSQL 60/60 และ HTTP smoke ตรวจ Chrome 1440px/360px รวมคีย์บอร์ด การเปิด Mock, Skeleton, ลำดับ 1 → 11 และการเปลี่ยนสถานะ
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

@@ -23,13 +23,15 @@ export function AccountListLoading() {
             <Skeleton className="h-11 w-28" />
             <Skeleton className="h-11 w-22" />
           </div>
+          <Skeleton className="h-12 w-full rounded-xl" />
           <div className="overflow-hidden rounded-lg border border-border bg-card">
             {placeholderRows.map((row) => (
               <div
                 key={row}
                 className="flex min-h-16 items-center justify-between gap-3 border-b border-border px-4 last:border-b-0"
               >
-                <div className="grid w-1/2 gap-2">
+                <Skeleton className="h-4 w-5 shrink-0" />
+                <div className="grid flex-1 gap-2">
                   <Skeleton className="h-4 w-3/4" />
                   <Skeleton className="h-3 w-full" />
                 </div>
@@ -38,7 +40,7 @@ export function AccountListLoading() {
               </div>
             ))}
           </div>
-          <Skeleton className="ms-auto h-11 w-full max-w-75 rounded-lg" />
+          <Skeleton className="mx-auto h-11 w-full max-w-75 rounded-lg" />
         </div>
       </section>
     </BackOfficeWorkspace>

@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: พักหลัง commit ชุด Users & Roles ตามคำขอของ Product Owner
+- Active objective: เพิ่มข้อมูลจำนวนรายการสำหรับแสดงจำนวนหน้าของรายชื่อบัญชี
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-เมื่อ Product Owner ให้ทำต่อ ให้เริ่มจาก [รายการปรับตาราง](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) และส่ง Mock ตัวกรองรายคอลัมน์ให้ตรวจ ก่อนทำระบบค้นหาหรือไปชุด Invitation/Password Reset
+ทำสัญญา Nest และ generated API client สำหรับ [หน้า X จาก Y](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) ให้พร้อมส่งตรวจ แล้วค่อยเชื่อม UI ฝั่ง Next
 
 ## Phase 1 Review Order
 

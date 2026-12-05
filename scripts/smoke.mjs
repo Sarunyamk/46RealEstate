@@ -222,6 +222,9 @@ async function testBackOffice() {
   const firstActivePage = await (await readAccounts("/th/back-office/users?status=ACTIVE")).text();
   assert.match(firstActivePage, /กรองตามสถานะ/);
   assert.match(firstActivePage, /รายการต่อหน้า/);
+  assert.match(firstActivePage, /<th\b[^>]*>ลำดับ<\/th>/);
+  assert.match(firstActivePage, /<summary\b[^>]*>ตัวอย่างตัวกรองรายคอลัมน์/);
+  assert.match(firstActivePage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>1<\/td>/);
   assert.match(firstActivePage, /<option\b(?=[^>]*value="25")(?=[^>]*selected)[^>]*>25/);
   assert.match(firstActivePage, /aria-label="ปิดใช้งาน Status change fixture"/);
   assert.match(firstActivePage, /<button\b(?=[^>]*aria-label="ก่อนหน้า")(?=[^>]*disabled)[^>]*>/);
@@ -230,6 +233,7 @@ async function testBackOffice() {
   const secondActivePage = await (
     await readAccounts("/th/back-office/users?status=ACTIVE&page=2")
   ).text();
+  assert.match(secondActivePage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>26<\/td>/);
   assert.match(secondActivePage, /href="\/th\/back-office\/users\?status=ACTIVE"/);
   assert.match(secondActivePage, /<button\b(?=[^>]*aria-label="ถัดไป")(?=[^>]*disabled)[^>]*>/);
   const compactPage = await (
@@ -242,6 +246,10 @@ async function testBackOffice() {
     /href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2&amp;pageSize=10"/,
   );
   assert.match(compactPage, /href="\/th\/back-office\/users\?status=INVITED&amp;pageSize=10"/);
+  const compactSecondPage = await (
+    await readAccounts("/th/back-office/users?status=ACTIVE&page=2&pageSize=10")
+  ).text();
+  assert.match(compactSecondPage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>11<\/td>/);
   const invalidPageSize = await (await readAccounts("/th/back-office/users?pageSize=30")).text();
   assert.match(invalidPageSize, /ลิงก์ตัวกรองหรือเลขหน้าไม่ถูกต้อง/);
   const emptyPage = await (await readAccounts("/th/back-office/users?page=1000")).text();

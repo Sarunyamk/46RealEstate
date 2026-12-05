@@ -21,6 +21,7 @@ export const backOfficeMessages = {
     heading: "รายชื่อบัญชี",
     filter: "กรองตามสถานะ",
     all: "ทั้งหมด",
+    rowNumber: "ลำดับ",
     account: "บัญชี",
     role: "บทบาท",
     statusLabel: "สถานะ",
@@ -39,6 +40,11 @@ export const backOfficeMessages = {
     rowsPerPage: "รายการต่อหน้า",
     previous: "ก่อนหน้า",
     next: "ถัดไป",
+    columnFilterPreview: {
+      heading: "ตัวอย่างตัวกรองรายคอลัมน์",
+      description: "ทดลองกรอกและเลือกค่าได้ในตัวอย่าง ตารางจะกรองจริงเมื่อใช้ปุ่มสถานะด้านบน",
+      account: "ชื่อหรืออีเมล",
+    },
     actions: {
       heading: "จัดการบัญชี",
       cancel: "ยกเลิก",
