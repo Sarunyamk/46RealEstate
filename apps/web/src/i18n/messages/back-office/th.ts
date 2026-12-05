@@ -117,6 +117,16 @@ export const backOfficeMessages = {
       conflict: "บัญชีนี้อาจมีคำเชิญที่ยังใช้ได้หรือสถานะเปลี่ยนแล้ว กรุณาโหลดรายชื่อใหม่",
       unavailable: "ออกคำเชิญไม่ได้ กรุณาลองอีกครั้ง",
     },
+    cancelInvitation: {
+      button: "ยกเลิกคำเชิญ",
+      title: "ยืนยันการยกเลิกคำเชิญ",
+      cancel: "กลับ",
+      pending: "กำลังยกเลิกคำเชิญ…",
+      success: "ยกเลิกคำเชิญแล้ว",
+      forbidden: "คุณไม่มีสิทธิ์ยกเลิกคำเชิญของบัญชีนี้",
+      conflict: "บัญชีนี้ไม่อยู่ในสถานะรอรับคำเชิญแล้ว กรุณาโหลดรายชื่อใหม่",
+      unavailable: "ยกเลิกคำเชิญไม่ได้ กรุณาลองอีกครั้ง",
+    },
   },
 };
 
@@ -128,4 +138,8 @@ export function formatAccountPageSummary(page: string, total: string): string {
 
 export function formatInvitationRecipient(email: string): string {
   return `ส่งลิงก์ตั้งรหัสผ่านไปที่ ${email} ลิงก์ใช้ได้ครั้งเดียวภายใน 24 ชั่วโมง`;
+}
+
+export function formatInvitationCancellation(email: string): string {
+  return `ลิงก์ที่ส่งไปยัง ${email} จะใช้ไม่ได้ทันที บัญชียังอยู่ในสถานะรอรับคำเชิญและออกลิงก์ใหม่ได้`;
 }

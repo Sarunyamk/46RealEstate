@@ -7,6 +7,7 @@ import { TableHeader } from "@46/ui/table-header";
 import { TableRow } from "@46/ui/table-row";
 import { backOfficeLocale } from "@/i18n/locales";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
+import { AccountInvitationCancellationDialog } from "./account-invitation-cancellation-dialog";
 import { AccountInvitationDialog } from "./account-invitation-dialog";
 import { AccountStatusDialog } from "./account-status-dialog";
 
@@ -27,8 +28,8 @@ export function AccountListTable({
 }) {
   const roles: Readonly<Record<string, string>> = labels.roles;
   const hasActions = items.some(
-    ({ availableStatus, canIssueInvitation }) =>
-      availableStatus !== undefined || canIssueInvitation,
+    ({ availableStatus, canIssueInvitation, cancellableInvitationId }) =>
+      availableStatus !== undefined || canIssueInvitation || cancellableInvitationId !== undefined,
   );
   const numbers = new Intl.NumberFormat(backOfficeLocale);
   const dates = new Intl.DateTimeFormat(backOfficeLocale, {
@@ -79,6 +80,7 @@ export function AccountListTable({
                 updatedAt,
                 availableStatus,
                 canIssueInvitation,
+                cancellableInvitationId,
               },
               index,
             ) => (
@@ -122,6 +124,15 @@ export function AccountListTable({
                         displayName={displayName}
                         email={email}
                         labels={labels.issueInvitation}
+                      />
+                    )}
+                    {cancellableInvitationId && (
+                      <AccountInvitationCancellationDialog
+                        userId={id}
+                        invitationId={cancellableInvitationId}
+                        displayName={displayName}
+                        email={email}
+                        labels={labels.cancelInvitation}
                       />
                     )}
                   </TableCell>

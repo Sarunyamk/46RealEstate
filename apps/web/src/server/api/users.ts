@@ -1,6 +1,7 @@
 import "server-only";
 import {
   acceptInvitation,
+  cancelInvitation,
   changeAccountStatus,
   completePasswordReset,
   issueInvitation,
@@ -30,6 +31,10 @@ export function completeAccountPasswordReset(body: CompletePasswordResetData["bo
 
 export function sendAccountInvitation(userId: string, token: string) {
   return issueInvitation({ ...getNestApiOptions(), auth: token, path: { userId } });
+}
+
+export function revokeAccountInvitation(userId: string, invitationId: string, token: string) {
+  return cancelInvitation({ ...getNestApiOptions(), auth: token, path: { userId, invitationId } });
 }
 
 type AccountListResult =

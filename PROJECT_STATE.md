@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ต่อปุ่มยกเลิกคำเชิญในตาราง Back Office ฝั่ง Next
+- Active objective: เตรียมขั้นเพิ่มบัญชีใหม่ใน Back Office
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ต่อปุ่มยกเลิกคำเชิญใน Next ด้วย `cancellableInvitationId` จาก Nest และส่งพรีวิวให้ Product Owner ตรวจ
+ยืนยันขั้นเพิ่มบัญชีใหม่กับ Product Owner แล้วส่งตรวจฝั่ง Nest ก่อนต่อหน้าจัดการบัญชีใน Next
 
 ## Phase 1 Review Order
 

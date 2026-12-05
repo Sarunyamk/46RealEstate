@@ -46,6 +46,7 @@ async function testBackOffice() {
   const {
     USER_LIST_CAPABILITY: capabilityKey,
     ACCOUNT_STATUS_CAPABILITY,
+    INVITATION_CANCEL_CAPABILITY,
     INVITATION_ISSUE_CAPABILITY,
     STAFF_ACCOUNT_ROLES,
   } = await import("../apps/api/dist/modules/user/user.constants.js");
@@ -92,6 +93,7 @@ async function testBackOffice() {
     const adminCapabilities = [
       capabilityKey,
       ACCOUNT_STATUS_CAPABILITY,
+      INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,
     ];
     await prisma.capability.createMany({
@@ -275,8 +277,36 @@ async function testBackOffice() {
   const afterIssuing = await (await readAccounts("/th/back-office/users?status=INVITED")).text();
   assert.match(afterIssuing, /Invitation issuance fixture/);
   assert.doesNotMatch(afterIssuing, /aria-label="ออกคำเชิญ Invitation issuance fixture"/);
+  assert.match(afterIssuing, /aria-label="ยกเลิกคำเชิญ Invitation issuance fixture"/);
   assert.equal((await issueInvite(web, adminCookie)).status, 409);
   console.log("Back Office invitation issuance smoke passed");
+
+  const nestInvitations = await fetch(api + "/api/v1/admin/users?status=INVITED&pageSize=100", {
+    headers: { authorization: `Bearer ${adminCookie.slice(adminCookie.indexOf("=") + 1)}` },
+  });
+  assert.equal(nestInvitations.status, 200);
+  const { items: invitedAccounts } = await nestInvitations.json();
+  const { cancellableInvitationId } = invitedAccounts.find(({ id }) => id === invitationTargetId);
+  assert.match(cancellableInvitationId, /^[a-f0-9-]{36}$/i);
+  const cancelInvite = (origin, session) =>
+    fetch(`${issueUrl}/${cancellableInvitationId}`, {
+      method: "DELETE",
+      headers: { origin, ...(session && { cookie: session }) },
+    });
+  assert.equal((await cancelInvite("https://cross-origin.invalid", adminCookie)).status, 403);
+  assert.equal((await cancelInvite(web)).status, 401);
+  assert.equal((await cancelInvite(web, cookie)).status, 403);
+  const cancelled = await cancelInvite(web, adminCookie);
+  assert.equal(cancelled.status, 204);
+  assert.equal(cancelled.headers.get("cache-control"), "no-store");
+  assert.equal(await cancelled.text(), "");
+  const afterCancellation = await (
+    await readAccounts("/th/back-office/users?status=INVITED")
+  ).text();
+  assert.match(afterCancellation, /aria-label="ออกคำเชิญ Invitation issuance fixture"/);
+  assert.doesNotMatch(afterCancellation, /aria-label="ยกเลิกคำเชิญ Invitation issuance fixture"/);
+  assert.equal((await issueInvite(web, adminCookie)).status, 204);
+  console.log("Back Office invitation cancellation smoke passed");
 
   const legacyList = await fetch(web + "/en/back-office/users?status=ACTIVE&page=2", {
     redirect: "manual",

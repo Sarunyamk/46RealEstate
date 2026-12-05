@@ -100,6 +100,8 @@
 
 - [x] ยกเลิกคำเชิญตาม [`INVITE-CANCEL-Q01: A`](./docs/planning/open-items.md#phase-1--account-lifecycle) — Nest ใช้สิทธิ์ `user.invitation.cancel` และขอบเขตบทบาท ส่ง `cancellableInvitationId` ในรายชื่อเพื่อระบุลิงก์ที่จะยกเลิก ลิงก์เดิมถูกเพิกถอนใน transaction เดียวกับ Audit Event บัญชียังเป็น `INVITED` และคำขอเก่าที่ส่งซ้ำจะไม่แตะลิงก์ใหม่ ผ่าน Nest build, OpenAPI freshness, lint, format, typecheck, PostgreSQL 67/67 และ Back Office HTTP smoke
 
+- [x] ต่อปุ่มยกเลิกคำเชิญฝั่ง Next — ใช้ `cancellableInvitationId` จาก Nest กล่องยืนยันระบุอีเมลและผลของการยกเลิก แถวคงสถานะรอรับคำเชิญและปุ่มออกคำเชิญกลับมาตามสิทธิ์ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 67/67 และ HTTP smoke ตรวจ Chrome ที่ 360px/desktop รวม Escape, การคืนโฟกัส, ลิงก์เดิมใช้ไม่ได้ และออกคำเชิญใหม่จากแถวเดิม
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)
