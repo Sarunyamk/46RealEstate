@@ -38,5 +38,18 @@ export const userListResponseSchema = z.object({
   ),
   page: userListPageSchema,
   pageSize: userListPageSizeSchema,
+  totalItems: z
+    .number()
+    .int()
+    .nonnegative()
+    .describe("Count of accounts matching the filter and caller's visibility."),
+  totalPages: z
+    .number()
+    .int()
+    .min(0)
+    .max(USER_LIST_MAX_PAGE)
+    .describe(
+      "Number of accessible pages at the requested page size. Zero when no accounts match.",
+    ),
   hasNextPage: z.boolean(),
 });

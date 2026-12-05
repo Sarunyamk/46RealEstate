@@ -63,6 +63,11 @@ export interface UserListRecord {
   updatedAt: Date;
 }
 
+export interface UserListResult {
+  records: UserListRecord[];
+  totalItems: number;
+}
+
 export interface AccountStatusTarget {
   role: string;
   status: InternalUserStatus;
@@ -85,7 +90,7 @@ export type AccountStatusResult =
   | "invalid-session";
 
 export interface UserRepositoryPort {
-  listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListRecord[]>;
+  listUsers(query: UserListQuery, roleScope?: readonly string[]): Promise<UserListResult>;
   findUsersWithPassword(userIds: string[]): Promise<Set<string>>;
   findCapabilityContext(userId: string, capabilityKey: string): Promise<CapabilityContext | null>;
   changeAccountStatus(

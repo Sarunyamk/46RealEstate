@@ -116,7 +116,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
     const page = await response.json();
-    expect(page).toMatchObject({ page: 1, pageSize: 20, hasNextPage: false });
+    expect(page).toMatchObject({
+      page: 1,
+      pageSize: 20,
+      hasNextPage: false,
+      totalItems: 2,
+      totalPages: 1,
+    });
     expect(page.items.map(({ id }) => id).sort()).toEqual([manager.id, invitedAgent.id].sort());
     expect(page.items.find(({ id }) => id === manager.id)).toEqual({
       id: manager.id,
@@ -134,7 +140,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
 
     const all = await getUsers(superadminLogin.token, "?pageSize=100");
     expect(all.status).toBe(200);
-    expect((await all.json()).items.map(({ id }) => id)).toEqual(
+    const allAccounts = await all.json();
+    expect(allAccounts.totalItems).toBeGreaterThan(page.totalItems);
+    expect(allAccounts.items.map(({ id }) => id)).toEqual(
       expect.arrayContaining([admin.id, superadmin.id, manager.id, invitedAgent.id]),
     );
   });
@@ -153,11 +161,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     const query = "?status=INVITED&pageSize=1&page=";
     const firstPage = await (await getUsers(token, query + "1")).json();
     const secondPage = await (await getUsers(token, query + "2")).json();
-    expect(firstPage).toMatchObject({ page: 1, pageSize: 1, hasNextPage: true });
-    expect(secondPage).toMatchObject({ page: 2, pageSize: 1 });
+    const totalItems = await prisma.internalUser.count({
+      where: { status: "INVITED", role: { key: { in: ["manager", "agent"] } } },
+    });
+    expect(firstPage).toMatchObject({
+      page: 1,
+      pageSize: 1,
+      hasNextPage: true,
+      totalItems,
+      totalPages: totalItems,
+    });
+    expect(secondPage).toMatchObject({ page: 2, pageSize: 1, totalItems, totalPages: totalItems });
     expect([...firstPage.items, ...secondPage.items].map(({ id }) => id)).toEqual(
       [first.id, second.id].sort().reverse(),
     );
+    const largerPage = await (await getUsers(token, "?status=INVITED&pageSize=2")).json();
+    expect(largerPage).toMatchObject({ totalItems, totalPages: Math.ceil(totalItems / 2) });
+    const beyondLast = await (await getUsers(token, query + "1000")).json();
+    expect(beyondLast).toMatchObject({ items: [], totalItems, hasNextPage: false });
+
+    const empty = await (await getUsers(token, "?status=DISABLED")).json();
+    expect(empty).toMatchObject({ items: [], totalItems: 0, totalPages: 0, hasNextPage: false });
   });
 
   test("GET identifies eligible transitions and PATCH checks the current capability", async () => {

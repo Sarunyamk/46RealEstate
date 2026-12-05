@@ -610,6 +610,18 @@
                       "minimum": 1,
                       "maximum": 100
                     },
+                    "totalItems": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Count of accounts matching the filter and caller's visibility."
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000,
+                      "description": "Number of accessible pages at the requested page size. Zero when no accounts match."
+                    },
                     "hasNextPage": {
                       "type": "boolean"
                     }
@@ -618,6 +630,8 @@
                     "items",
                     "page",
                     "pageSize",
+                    "totalItems",
+                    "totalPages",
                     "hasNextPage"
                   ],
                   "additionalProperties": false

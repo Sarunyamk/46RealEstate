@@ -13,7 +13,7 @@ import type {
   PasswordLinkRedemption,
   PasswordResetIssue,
   UserListQuery,
-  UserListRecord,
+  UserListResult,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import { ACCOUNT_STATUS_CAPABILITY } from "./user.constants.js";
@@ -39,26 +39,34 @@ export class UserRepository implements UserRepositoryPort {
   async listUsers(
     { status, page, pageSize }: UserListQuery,
     roleScope?: readonly string[],
-  ): Promise<UserListRecord[]> {
-    const users = await this.prisma.client.internalUser.findMany({
-      where: {
-        ...(status && { status }),
-        ...(roleScope && { role: { key: { in: [...roleScope] } } }),
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      skip: (page - 1) * pageSize,
-      take: pageSize + 1,
-      select: {
-        id: true,
-        displayName: true,
-        email: true,
-        status: true,
-        role: { select: { key: true } },
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-    return users.map(({ role, ...user }) => ({ ...user, role: role.key }));
+  ): Promise<UserListResult> {
+    const { client } = this.prisma;
+    const where = {
+      ...(status && { status }),
+      ...(roleScope && { role: { key: { in: [...roleScope] } } }),
+    } satisfies Prisma.InternalUserWhereInput;
+    const [users, totalItems] = await client.$transaction(
+      [
+        client.internalUser.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: {
+            id: true,
+            displayName: true,
+            email: true,
+            status: true,
+            role: { select: { key: true } },
+            createdAt: true,
+            updatedAt: true,
+          },
+        }),
+        client.internalUser.count({ where }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    );
+    return { records: users.map(({ role, ...user }) => ({ ...user, role: role.key })), totalItems };
   }
 
   findCapabilityContext(userId: string, capabilityKey: string) {

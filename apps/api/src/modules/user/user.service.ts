@@ -86,19 +86,19 @@ export class UserService {
     if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
 
     const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
-    const [records, statusActor] = await Promise.all([
+    const [{ records, totalItems }, statusActor] = await Promise.all([
       this.users.listUsers(query, roleScope),
       this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
     ]);
-    const page = records.slice(0, query.pageSize);
+    const totalPages = Math.min(Math.ceil(totalItems / query.pageSize), USER_LIST_MAX_PAGE);
     const canManageStatuses =
       statusActor?.actorRole === actor.actorRole && this.permitsCapability(statusActor);
     const disabledUserIds = canManageStatuses
-      ? page.filter(({ status }) => status === "DISABLED").map(({ id }) => id)
+      ? records.filter(({ status }) => status === "DISABLED").map(({ id }) => id)
       : [];
     const usersWithPassword = await this.users.findUsersWithPassword(disabledUserIds);
     return {
-      items: page.map((account) => ({
+      items: records.map((account) => ({
         ...account,
         availableStatus:
           canManageStatuses &&
@@ -112,7 +112,9 @@ export class UserService {
       })),
       page: query.page,
       pageSize: query.pageSize,
-      hasNextPage: query.page < USER_LIST_MAX_PAGE && records.length > query.pageSize,
+      totalItems,
+      totalPages,
+      hasNextPage: query.page < totalPages,
     };
   }
 

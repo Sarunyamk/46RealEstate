@@ -79,6 +79,8 @@
 
 - [x] ปรับหน้ารายชื่อบัญชีตาม [รายการปรับตาราง](./docs/planning/open-items.md#งานปรับตารางรอบถัดไป) — จัดตัวแบ่งหน้ากึ่งกลาง เพิ่มลำดับต่อเนื่อง และทำ Mock ตัวกรองรายคอลัมน์ใน `apps/web/src/features/identity/components/` ผ่าน lint, format, typecheck, Nest/Next production build, OpenAPI freshness, PostgreSQL 60/60 และ HTTP smoke ตรวจ Chrome 1440px/360px รวมคีย์บอร์ด การเปิด Mock, Skeleton, ลำดับ 1 → 11 และการเปลี่ยนสถานะ
 
+- [x] เพิ่ม `totalItems` และ `totalPages` ใน [Nest/OpenAPI](./apps/api/src/modules/user/schemas/user-list.schema.ts) สำหรับรายชื่อบัญชี ใช้ตัวกรองและสิทธิ์ชุดเดียวกับรายการ และให้ Nest คำนวณจำนวนหน้าที่เปิดได้ตามเพดานเดิม ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 60/60 และ HTTP smoke กับ Next production build ของชุดตาราง
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

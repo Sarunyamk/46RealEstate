@@ -231,6 +231,14 @@ export type ListUsersResponses = {
         }>;
         page: number;
         pageSize: number;
+        /**
+         * Count of accounts matching the filter and caller's visibility.
+         */
+        totalItems: number;
+        /**
+         * Number of accessible pages at the requested page size. Zero when no accounts match.
+         */
+        totalPages: number;
         hasNextPage: boolean;
     };
 };
