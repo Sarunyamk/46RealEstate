@@ -47,6 +47,7 @@ async function testBackOffice() {
     await import("../apps/api/dist/modules/audit/audit.constants.js");
   const {
     ACCOUNT_CREATE_CAPABILITY,
+    ACCOUNT_ROLE_CAPABILITY,
     USER_LIST_CAPABILITY: capabilityKey,
     ACCOUNT_STATUS_CAPABILITY,
     INVITATION_CANCEL_CAPABILITY,
@@ -96,6 +97,7 @@ async function testBackOffice() {
     const adminCapabilities = [
       capabilityKey,
       ACCOUNT_CREATE_CAPABILITY,
+      ACCOUNT_ROLE_CAPABILITY,
       ACCOUNT_STATUS_CAPABILITY,
       INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,
@@ -372,7 +374,7 @@ async function testBackOffice() {
     compactPage,
     /<a\b(?=[^>]*aria-label="หน้า 2")(?=[^>]*href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2&amp;pageSize=10")[^>]*>2<\/a>/,
   );
-  assert.equal((compactPage.match(/data-slot="alert-dialog-trigger"/g) ?? []).length, 10);
+  assert.equal((compactPage.match(/aria-label="ปิดใช้งาน [^"]+"/g) ?? []).length, 10);
   assert.match(
     compactPage,
     /href="\/th\/back-office\/users\?status=ACTIVE&amp;page=2&amp;pageSize=10"/,
@@ -600,6 +602,37 @@ async function testBackOffice() {
   assert.equal(auditEnglish.status, 308);
   assert.equal(auditEnglish.headers.get("location"), auditPath);
   console.log("Back Office Audit Events smoke passed");
+
+  const roleEndpoint = web + `/api/users/${invitationTargetId}/role`;
+  function changeRole(origin, role, cookie) {
+    return fetch(roleEndpoint, {
+      method: "PATCH",
+      headers: { origin, "content-type": "application/json", ...(cookie && { cookie }) },
+      body: JSON.stringify({ role }),
+    });
+  }
+  assert.match(invitedHtml, /aria-label="เปลี่ยนบทบาท Invitation issuance fixture"/);
+  assert.equal(
+    (await changeRole("https://cross-origin.invalid", "manager", adminCookie)).status,
+    403,
+  );
+  assert.equal((await changeRole(web, "manager")).status, 401);
+  assert.equal((await changeRole(web, "manager", viewerCookie)).status, 403);
+  assert.equal((await changeRole(web, "admin", adminCookie)).status, 403);
+  const roleChange = await changeRole(web, "manager", adminCookie);
+  assert.equal(roleChange.status, 204);
+  assert.equal(roleChange.headers.get("cache-control"), "no-store");
+  const updatedList = await (
+    await fetch(api + "/api/v1/admin/users?status=INVITED&pageSize=100", {
+      headers: { authorization: `Bearer ${adminCookie.slice(adminCookie.indexOf("=") + 1)}` },
+    })
+  ).json();
+  const changedAccount = updatedList.items.find(({ id }) => id === invitationTargetId);
+  assert.equal(changedAccount.role, "manager");
+  assert.deepEqual(changedAccount.availableRoles, ["agent"]);
+  assert.equal(changedAccount.canIssueInvitation, true);
+  assert.equal(changedAccount.cancellableInvitationId, undefined);
+  console.log("Back Office role change smoke passed");
 }
 
 try {

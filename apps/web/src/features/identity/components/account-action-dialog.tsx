@@ -8,7 +8,7 @@ import { AlertDialogTitle } from "@46/ui/alert-dialog-title";
 import { AlertDialogTrigger } from "@46/ui/alert-dialog-trigger";
 import { Button } from "@46/ui/button";
 import { useRouter } from "next/navigation";
-import { useContext, useRef, useState, useTransition } from "react";
+import { useContext, useRef, useState, useTransition, type ReactNode } from "react";
 import { AccountActionFeedbackContext } from "../account-action-feedback-context";
 import { signInPath } from "../back-office-routes";
 
@@ -18,10 +18,12 @@ export function AccountActionDialog({
   request,
   labels,
   destructive = false,
+  children,
+  onOpen,
 }: {
   displayName: string;
   requestPath: string;
-  request: RequestInit;
+  request: RequestInit | null;
   labels: {
     button: string;
     title: string;
@@ -34,6 +36,8 @@ export function AccountActionDialog({
     unavailable: string;
   };
   destructive?: boolean;
+  children?: ReactNode;
+  onOpen?: () => void;
 }) {
   const router = useRouter();
   const feedback = useContext(AccountActionFeedbackContext);
@@ -44,7 +48,7 @@ export function AccountActionDialog({
   const succeeded = useRef(false);
 
   function confirm() {
-    if (inFlight.current) return;
+    if (!request || inFlight.current) return;
     inFlight.current = true;
     setError("");
     startTransition(async () => {
@@ -83,6 +87,7 @@ export function AccountActionDialog({
         if (nextOpen) {
           setError("");
           succeeded.current = false;
+          onOpen?.();
         }
         setOpen(nextOpen);
       }}
@@ -103,6 +108,7 @@ export function AccountActionDialog({
           <strong className="block text-foreground">{displayName}</strong>
           {labels.description}
         </AlertDialogDescription>
+        {children && <fieldset disabled={pending}>{children}</fieldset>}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
@@ -113,7 +119,7 @@ export function AccountActionDialog({
           <Button
             type="button"
             variant={destructive ? "destructive" : "primary"}
-            disabled={pending}
+            disabled={pending || !request}
             onClick={confirm}
           >
             {pending ? labels.pending : labels.button}

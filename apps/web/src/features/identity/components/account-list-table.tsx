@@ -9,6 +9,7 @@ import { backOfficeLocale } from "@/i18n/locales";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
 import { AccountInvitationCancellationDialog } from "./account-invitation-cancellation-dialog";
 import { AccountInvitationDialog } from "./account-invitation-dialog";
+import { AccountRoleDialog } from "./account-role-dialog";
 import { AccountStatusDialog } from "./account-status-dialog";
 
 const statusStyles = {
@@ -26,10 +27,13 @@ export function AccountListTable({
   labels: BackOfficeMessages["accounts"];
   rowOffset: number;
 }) {
-  const roles: Readonly<Record<string, string>> = labels.roles;
+  const roles = new Map(Object.entries(labels.roles));
   const hasActions = items.some(
-    ({ availableStatus, canIssueInvitation, cancellableInvitationId }) =>
-      availableStatus !== undefined || canIssueInvitation || cancellableInvitationId !== undefined,
+    ({ availableStatus, availableRoles, canIssueInvitation, cancellableInvitationId }) =>
+      availableStatus !== undefined ||
+      Boolean(availableRoles?.length) ||
+      canIssueInvitation ||
+      cancellableInvitationId !== undefined,
   );
   const numbers = new Intl.NumberFormat(backOfficeLocale);
   const dates = new Intl.DateTimeFormat(backOfficeLocale, {
@@ -79,6 +83,7 @@ export function AccountListTable({
                 createdAt,
                 updatedAt,
                 availableStatus,
+                availableRoles,
                 canIssueInvitation,
                 cancellableInvitationId,
               },
@@ -92,9 +97,7 @@ export function AccountListTable({
                   <span className="block font-medium wrap-anywhere">{displayName}</span>
                   <span className="block text-muted-foreground wrap-anywhere">{email}</span>
                 </TableCell>
-                <TableCell className="px-4">
-                  {Object.hasOwn(roles, role) ? roles[role] : labels.otherRole}
-                </TableCell>
+                <TableCell className="px-4">{roles.get(role) ?? labels.otherRole}</TableCell>
                 <TableCell className="px-4">
                   <span
                     className={`inline-flex rounded-full px-2.5 py-1 font-medium ${statusStyles[status]}`}
@@ -110,31 +113,43 @@ export function AccountListTable({
                 </TableCell>
                 {hasActions && (
                   <TableCell className="sticky end-0 border-s border-border bg-card px-4 lg:static lg:border-s-0">
-                    {availableStatus && (
-                      <AccountStatusDialog
-                        userId={id}
-                        displayName={displayName}
-                        status={availableStatus}
-                        labels={labels.actions}
-                      />
-                    )}
-                    {canIssueInvitation && (
-                      <AccountInvitationDialog
-                        userId={id}
-                        displayName={displayName}
-                        email={email}
-                        labels={labels.issueInvitation}
-                      />
-                    )}
-                    {cancellableInvitationId && (
-                      <AccountInvitationCancellationDialog
-                        userId={id}
-                        invitationId={cancellableInvitationId}
-                        displayName={displayName}
-                        email={email}
-                        labels={labels.cancelInvitation}
-                      />
-                    )}
+                    <div className="grid justify-items-start gap-2">
+                      {availableRoles?.length ? (
+                        <AccountRoleDialog
+                          userId={id}
+                          displayName={displayName}
+                          email={email}
+                          currentRoleLabel={roles.get(role) ?? labels.otherRole}
+                          availableRoles={availableRoles}
+                          invited={status === "INVITED"}
+                        />
+                      ) : null}
+                      {availableStatus && (
+                        <AccountStatusDialog
+                          userId={id}
+                          displayName={displayName}
+                          status={availableStatus}
+                          labels={labels.actions}
+                        />
+                      )}
+                      {canIssueInvitation && (
+                        <AccountInvitationDialog
+                          userId={id}
+                          displayName={displayName}
+                          email={email}
+                          labels={labels.issueInvitation}
+                        />
+                      )}
+                      {cancellableInvitationId && (
+                        <AccountInvitationCancellationDialog
+                          userId={id}
+                          invitationId={cancellableInvitationId}
+                          displayName={displayName}
+                          email={email}
+                          labels={labels.cancelInvitation}
+                        />
+                      )}
+                    </div>
                   </TableCell>
                 )}
               </TableRow>

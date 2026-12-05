@@ -32,7 +32,7 @@
 | FR-A10 Discovery Collections | Collection manager/Home/search | DiscoveryCollection | Rule validation, result preview, placement/schedule and publish gate |
 | I18N | Every public route/editor | Translation records | Locale switch, localized slug, fallback prohibition at publish |
 | SEO | Public pages | Server metadata + governed content | Canonical, hreflang, robots, sitemap, schema and CWV checks |
-| Security/Audit | All privileged flows | Capability policy, AuditEvent | [Audit Events HTTP tests](../../apps/api/test/audit-events.test.mjs) verify capability and role scope, display-name projection, omitted email addresses, pagination and read attribution. [Account HTTP tests](../../apps/api/test/user-account-status.test.mjs) cover role changes, session and account-link revocation, retained denials, retries, rollback and historical event visibility. [Back Office smoke](../../scripts/smoke.mjs) checks sign-in, authorization, visible names and the absence of account IDs in the audit table. |
+| Security/Audit | All privileged flows | Capability policy, AuditEvent | [Audit Events HTTP tests](../../apps/api/test/audit-events.test.mjs) verify capability and role scope, display-name projection, omitted email addresses, pagination and read attribution. [Account HTTP tests](../../apps/api/test/user-account-status.test.mjs) cover role changes, session and account-link revocation, retained denials, retries, rollback and historical event visibility. [Back Office smoke](../../scripts/smoke.mjs) verifies sign-in, visible names and the absence of account IDs in the audit table, plus role changes via the Next BFF, including origin, session, role scope and fresh invitation eligibility. |
 
 ## Gate Rule
 

@@ -2,6 +2,7 @@ import "server-only";
 import {
   acceptInvitation,
   cancelInvitation,
+  changeAccountRole,
   changeAccountStatus,
   completePasswordReset,
   createBackOfficeAccount,
@@ -9,6 +10,7 @@ import {
   listUsers,
   requestPasswordReset,
   type ChangeAccountStatusData,
+  type ChangeAccountRoleData,
   type CompletePasswordResetData,
   type CreateBackOfficeAccountData,
   type AcceptInvitationData,
@@ -49,6 +51,14 @@ export function patchAccountStatus(
   token: string,
 ) {
   return changeAccountStatus({ ...getNestApiOptions(), auth: token, path: { userId }, body });
+}
+
+export function patchAccountRole(
+  userId: string,
+  body: ChangeAccountRoleData["body"],
+  token: string,
+) {
+  return changeAccountRole({ ...getNestApiOptions(), auth: token, path: { userId }, body });
 }
 
 export function readBackOfficeUsers(query: ListUsersData["query"]) {

@@ -2,11 +2,7 @@
 
 import type { ListUsersResponse } from "@46/api-client";
 import { Button } from "@46/ui/button";
-import { Field } from "@46/ui/field";
 import { FieldError } from "@46/ui/field-error";
-import { FieldLabel } from "@46/ui/field-label";
-import { NativeSelect } from "@46/ui/native-select";
-import { NativeSelectOption } from "@46/ui/native-select-option";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -14,11 +10,10 @@ import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
 import { accountCreatedPath, accountListPath } from "../back-office-routes";
 import { useAuthAction } from "../hooks/use-auth-action";
 import { accountCreateSchema } from "./account-create.schema";
+import { AccountRoleField } from "./account-role-field";
 import { CredentialField } from "./credential-field";
 
 const endpoint = "/api/users";
-const roleId = "create-account-role";
-const roleErrorId = `${roleId}-error`;
 
 function accountCreateError(status: number) {
   if (status === 403) return "forbidden";
@@ -80,27 +75,15 @@ export function AccountCreateForm({
         registration={register("email")}
         error={errors.email}
       />
-      <Field data-invalid={errors.role ? true : undefined}>
-        <FieldLabel htmlFor={roleId}>{labels.role}</FieldLabel>
-        <NativeSelect
-          id={roleId}
-          className="w-full"
-          required
-          aria-invalid={Boolean(errors.role)}
-          aria-describedby={errors.role ? roleErrorId : undefined}
-          {...register("role")}
-        >
-          <NativeSelectOption value="" disabled>
-            {labels.chooseRole}
-          </NativeSelectOption>
-          {roles.map((role) => (
-            <NativeSelectOption key={role} value={role}>
-              {roleLabels[role]}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
-        {errors.role && <FieldError id={roleErrorId} errors={[errors.role]} />}
-      </Field>
+      <AccountRoleField
+        id="create-account-role"
+        label={labels.role}
+        placeholder={labels.chooseRole}
+        roles={roles}
+        roleLabels={roleLabels}
+        registration={register("role")}
+        error={errors.role}
+      />
       {error && <FieldError>{labels[error]}</FieldError>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={busy}>

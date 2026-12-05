@@ -115,6 +115,8 @@
 - [x] Product Owner รับ API เปลี่ยนบทบาทบัญชีเดิมฝั่ง Nest ตาม [`ROLE-Q01: A` และ `ROLE-Q02: A`](./docs/planning/open-items.md#phase-1--change-account-role) — `PATCH /api/v1/admin/users/{userId}/role` ตรวจสิทธิ์ของบทบาทเดิมและใหม่ รองรับทุกสถานะ ถอน `ALLOW` คง `DENY` ยกเลิกเซสชันและลิงก์ที่ยังใช้ได้ พร้อม Audit Event ใน transaction เดียวกัน รายชื่อบัญชีส่ง `availableRoles` ตามสิทธิ์
   - Evidence: Nest build, lint, format, typecheck, OpenAPI freshness, secret scan, PostgreSQL 80/80 และ Back Office smoke ผ่าน ตรวจ migration จากฐานเปล่าและฐานชั่วคราวที่มี Audit Event เดิม รวมการคงประวัติ Admin หลังเปลี่ยนเป็น Manager, คำขอพร้อมกัน และ rollback
 
+- [x] Product Owner รับปุ่มเปลี่ยนบทบาทบัญชีฝั่ง Next — แสดงเฉพาะแถวที่ Nest ส่ง `availableRoles` กล่องยืนยันแสดงบัญชี บทบาทปัจจุบัน ผลต่อลิงก์/สิทธิ์ และส่งผ่าน BFF `/api/users/{userId}/role` อัปเดตตารางและประกาศผลหลังบันทึก ผ่าน lint, format, typecheck, Next production build, PostgreSQL 80/80 และ Back Office smoke ครอบคลุม origin, session, Role scope และการออกคำเชิญใหม่ ตรวจ Chrome 360px/1440px รวมการเลือก ยกเลิก คืนโฟกัส ยืนยัน และแถวที่อัปเดต
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

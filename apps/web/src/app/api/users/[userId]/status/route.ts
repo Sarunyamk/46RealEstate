@@ -1,1 +1,1 @@
-export { patchUserStatus as PATCH } from "@/server/users/account-status-handler";
+export { patchUserStatus as PATCH } from "@/server/users/account-settings-handler";

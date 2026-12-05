@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ปุ่มเปลี่ยนบทบาทบัญชีเดิมใน Back Office ฝั่ง Next
+- Active objective: ตรวจเกณฑ์ปิด Phase 1 และทบทวนจังหวะเปิดใช้หน้าจัดการ User Grant
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ต่อปุ่มเปลี่ยนบทบาทให้ใช้ตัวเลือกจาก Nest แล้วส่ง Demo ให้ตรวจ ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+ทบทวน [Exit Gate ของ Phase 1](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation) และตรวจขอบเขตการจัดการ User Grant ตาม [Roles and Permissions](./docs/product/roles-permissions.md#permission-rules)
 
 ## Phase 1 Review Order
 
