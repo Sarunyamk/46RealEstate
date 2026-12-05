@@ -235,6 +235,79 @@ export type AcceptInvitationResponses = {
 
 export type AcceptInvitationResponse = AcceptInvitationResponses[keyof AcceptInvitationResponses];
 
+export type IssueInvitationData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/invitations';
+};
+
+export type IssueInvitationErrors = {
+    /**
+     * Invalid account ID
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Account is ineligible or already has an invitation
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invitation delivery unavailable
+     */
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type IssueInvitationError = IssueInvitationErrors[keyof IssueInvitationErrors];
+
+export type IssueInvitationResponses = {
+    /**
+     * Invitation issued
+     */
+    204: void;
+};
+
+export type IssueInvitationResponse = IssueInvitationResponses[keyof IssueInvitationResponses];
+
 export type ListUsersData = {
     body?: never;
     path?: never;

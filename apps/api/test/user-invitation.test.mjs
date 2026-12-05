@@ -3,8 +3,10 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
+import { INVITATION_ISSUE_CAPABILITY } from "../dist/modules/user/user.constants.js";
 import { UserService } from "../dist/modules/user/user.service.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
+import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/password-hasher.interface.js";
 
 const password = "รหัสผ่านสำหรับทดสอบเท่านั้น";
 
@@ -13,6 +15,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   let prisma;
   let users;
   let role;
+  let agentRole;
+  let adminRole;
+  let accountPasswordHash;
   let issuer;
   let inbox;
   let apiUrl;
@@ -27,7 +32,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     users = app.get(UserService);
     inbox = app.get(ACCOUNT_LINK_DELIVERY);
     role = await prisma.role.create({ data: { key: randomUUID() } });
-    issuer = await createUser("ACTIVE", "fixture-hash");
+    adminRole = await prisma.role.upsert({
+      where: { key: "admin" },
+      create: { key: "admin" },
+      update: {},
+    });
+    agentRole = await prisma.role.upsert({
+      where: { key: "agent" },
+      create: { key: "agent" },
+      update: {},
+    });
+    await prisma.capability.create({ data: { key: INVITATION_ISSUE_CAPABILITY } });
+    accountPasswordHash = await app.get(PASSWORD_HASHER).hash(password);
+    issuer = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
+    await prisma.userGrant.create({
+      data: { userId: issuer.id, capabilityKey: INVITATION_ISSUE_CAPABILITY, effect: "ALLOW" },
+    });
   });
 
   afterAll(async () => {
@@ -35,20 +55,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     vi.unstubAllEnvs();
   });
 
-  function createUser(status = "INVITED", passwordHash = null) {
+  function createUser(status = "INVITED", passwordHash = null, roleId = role.id) {
     return prisma.internalUser.create({
       data: {
         email: `${randomUUID()}@example.test`,
         displayName: "Invitation fixture",
-        roleId: role.id,
+        roleId,
         status,
         passwordHash,
       },
     });
   }
 
-  async function createInvitation({ status = "INVITED", ...changes } = {}) {
-    const user = await createUser(status);
+  async function createInvitation({ status = "INVITED", roleId = role.id, ...changes } = {}) {
+    const user = await createUser(status, null, roleId);
     const token = randomBytes(32).toString("base64url");
     const tokenRecord = await prisma.identityToken.create({
       data: {
@@ -68,6 +88,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       method: "POST",
       headers: { "content-type": contentType },
       body: JSON.stringify(body),
+    });
+  }
+
+  function postIssue(userId, token) {
+    return fetch(`${apiUrl}/api/v1/admin/users/${userId}/invitations`, {
+      method: "POST",
+      headers: token ? { authorization: `Bearer ${token}` } : {},
     });
   }
 
@@ -107,7 +134,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   });
 
   test("issues a 24-hour link that the invited user can redeem", async () => {
-    const user = await createUser();
+    const user = await createUser("INVITED", null, agentRole.id);
     const correlationId = randomUUID();
     const result = await users.issueInvitation({
       userId: user.id,
@@ -141,8 +168,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
     ).resolves.toBe("accepted");
   });
 
+  test("issues an invitation over HTTP only for an authorized account in scope", async () => {
+    const target = await createUser("INVITED", null, agentRole.id);
+    const privilegedTarget = await createUser("INVITED", null, adminRole.id);
+    const unauthorizedAdmin = await createUser("ACTIVE", accountPasswordHash, adminRole.id);
+    const auth = app.get(AuthService);
+    const authorized = await auth.login({ email: issuer.email, password });
+    const unauthorized = await auth.login({ email: unauthorizedAdmin.email, password });
+
+    expect((await postIssue(target.id)).status).toBe(401);
+    expect((await postIssue(target.id, unauthorized.token)).status).toBe(403);
+    expect((await postIssue(privilegedTarget.id, authorized.token)).status).toBe(403);
+    expect((await postIssue("bad-id", authorized.token)).status).toBe(400);
+    const issued = await postIssue(target.id, authorized.token);
+    expect(issued.status).toBe(204);
+    expect(await issued.text()).toBe("");
+    expect(issued.headers.get("cache-control")).toBe("no-store");
+    const audit = await prisma.auditEvent.findFirstOrThrow({
+      where: { correlationId: issued.headers.get("x-correlation-id") },
+    });
+    expect(audit).toMatchObject({
+      actorId: issuer.id,
+      targetId: target.id,
+      capabilityKey: INVITATION_ISSUE_CAPABILITY,
+      action: "user.invitation.issued",
+    });
+    const message = inbox.take(target.email, "INVITATION");
+    expect(message?.url).toContain("/th/back-office/accept-invitation#token=");
+    expect((await postIssue(target.id, authorized.token)).status).toBe(409);
+    expect(inbox.take(target.email, "INVITATION")).toBeUndefined();
+    expect(inbox.take(privilegedTarget.email, "INVITATION")).toBeUndefined();
+    await auth.logout(authorized.token);
+    expect((await postIssue(target.id, authorized.token)).status).toBe(401);
+  });
+
   test("serializes simultaneous issuance and keeps the first usable invitation", async () => {
-    const user = await createUser();
+    const user = await createUser("INVITED", null, agentRole.id);
     const results = await Promise.all([
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId: randomUUID() }),
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId: randomUUID() }),
@@ -157,6 +218,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   test("issues a fresh invitation after the previous link has expired", async () => {
     const { user, token: expiredToken } = await createInvitation({
       expiresAt: new Date(Date.now() - 60_000),
+      roleId: agentRole.id,
     });
     const correlationId = randomUUID();
     await expect(
@@ -169,7 +231,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   });
 
   test("leaves the inbox and database untouched when issuance cannot be recorded", async () => {
-    const user = await createUser();
+    const user = await createUser("INVITED", null, agentRole.id);
     const disabledIssuer = await createUser("DISABLED");
     await expect(
       users.issueInvitation({
@@ -179,7 +241,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
       }),
     ).resolves.toBe("invalid-actor");
     await expect(
-      users.issueInvitation({ userId: issuer.id, actorId: issuer.id, correlationId: randomUUID() }),
+      users.issueInvitation({
+        userId: randomUUID(),
+        actorId: issuer.id,
+        correlationId: randomUUID(),
+      }),
     ).resolves.toBe("not-invited");
     await expect(
       users.issueInvitation({ userId: user.id, actorId: issuer.id, correlationId: "invalid-uuid" }),
@@ -189,7 +255,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("invitation acceptance through U
   });
 
   test("does not enable local delivery or create a token in staging", async () => {
-    const user = await createUser();
+    const user = await createUser("INVITED", null, agentRole.id);
     vi.stubEnv("APP_ENV", "staging");
     let staging;
     try {

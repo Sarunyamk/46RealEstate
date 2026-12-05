@@ -16,7 +16,7 @@ import type {
   UserListResult,
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
-import { ACCOUNT_STATUS_CAPABILITY } from "./user.constants.js";
+import { ACCOUNT_STATUS_CAPABILITY, INVITATION_ISSUE_CAPABILITY } from "./user.constants.js";
 
 const userStatusFor = {
   INVITATION: "INVITED",
@@ -89,21 +89,12 @@ export class UserRepository implements UserRepositoryPort {
   ): Promise<AccountStatusResult> {
     return this.prisma.client.$transaction(
       async (tx) => {
-        // Use the same user-row lock as login and password-link redemption.
-        await tx.$queryRaw`
-        SELECT id FROM internal_users
-        WHERE id IN (${actorId}::uuid, ${userId}::uuid)
-        ORDER BY id FOR UPDATE
-      `;
+        await this.lockAccountActionRows(tx, actorId, userId);
         const actor = await this.readCapabilityContext(tx, actorId, ACCOUNT_STATUS_CAPABILITY);
         if (!actor) return actorSessionId ? "invalid-session" : "forbidden";
         const now = new Date();
-        if (actorSessionId) {
-          const session = await tx.session.findUnique({
-            where: { id: actorSessionId, userId: actorId, revokedAt: null, expiresAt: { gt: now } },
-            select: { id: true },
-          });
-          if (!session) return "invalid-session";
+        if (actorSessionId && !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
+          return "invalid-session";
         }
         const target = await tx.internalUser.findUnique({
           where: { id: userId },
@@ -142,6 +133,26 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
+  private lockAccountActionRows(tx: Prisma.TransactionClient, actorId: string, userId: string) {
+    return tx.$queryRaw`
+      SELECT id FROM internal_users
+      WHERE id IN (${actorId}::uuid, ${userId}::uuid)
+      ORDER BY id FOR UPDATE
+    `;
+  }
+
+  private readActiveSession(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    sessionId: string,
+    now: Date,
+  ) {
+    return tx.session.findUnique({
+      where: { id: sessionId, userId, revokedAt: null, expiresAt: { gt: now } },
+      select: { id: true },
+    });
+  }
+
   private async readCapabilityContext(
     db: Prisma.TransactionClient,
     userId: string,
@@ -168,25 +179,27 @@ export class UserRepository implements UserRepositoryPort {
     };
   }
 
-  issueInvitation({
-    userId,
-    actorId,
-    tokenDigest,
-    validForMs,
-    correlationId,
-  }: InvitationIssue): Promise<InvitationIssueResult> {
+  issueInvitation(
+    { userId, actorId, actorSessionId, tokenDigest, validForMs, correlationId }: InvitationIssue,
+    canInvite: (actor: CapabilityContext, targetRole?: string) => boolean,
+  ): Promise<InvitationIssueResult> {
     return this.prisma.client.$transaction(
       async (tx) => {
-        const user = await this.lockUserForLink(tx, userId, "INVITATION");
-        if (!user) return { status: "not-invited" };
-
-        const actor = await tx.internalUser.findUnique({
-          where: { id: actorId, status: "ACTIVE" },
-          select: { role: { select: { key: true } } },
-        });
-        if (!actor) return { status: "invalid-actor" };
-
+        await this.lockAccountActionRows(tx, actorId, userId);
+        const actor = await this.readCapabilityContext(tx, actorId, INVITATION_ISSUE_CAPABILITY);
+        if (!actor) return { status: actorSessionId ? "invalid-session" : "invalid-actor" };
         const now = new Date();
+        if (actorSessionId && !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
+          return { status: "invalid-session" };
+        }
+        if (!canInvite(actor)) return { status: "forbidden" };
+        const user = await tx.internalUser.findUnique({
+          where: { id: userId },
+          select: { email: true, status: true, role: { select: { key: true } } },
+        });
+        if (!user) return { status: "not-invited" };
+        if (!canInvite(actor, user.role.key)) return { status: "forbidden" };
+        if (user.status !== "INVITED") return { status: "not-invited" };
         const expiresAt = await this.createAccountLink(tx, {
           userId,
           tokenDigest,
@@ -198,7 +211,8 @@ export class UserRepository implements UserRepositoryPort {
         await tx.auditEvent.create({
           data: {
             actorId,
-            actorRoleKey: actor.role.key,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: INVITATION_ISSUE_CAPABILITY,
             action: "user.invitation.issued",
             targetType: "InternalUser",
             targetId: userId,

@@ -13,6 +13,7 @@ import {
   Patch,
   Post,
   Query,
+  ServiceUnavailableException,
   SerializeOptions,
   UnauthorizedException,
   UseGuards,
@@ -24,6 +25,7 @@ import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/
 import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
 import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
+import { ApiIssueInvitation } from "./openapi/invitation-issue.openapi.js";
 import { ApiListUsers } from "./openapi/user-list.openapi.js";
 import {
   accountStatusRequestSchema,
@@ -63,6 +65,36 @@ export class UserController {
     );
     if (result === "invalid-invitation") throw new UnauthorizedException();
     if (result === "invalid-password") throw new BadRequestException();
+  }
+
+  @Post(":userId/invitations")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiIssueInvitation()
+  async issueInvitation(
+    @Param("userId", ParseUUIDPipe) userId: string,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.users.issueInvitation({
+      userId: userId.toLowerCase(),
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result) {
+      case "issued":
+        return;
+      case "invalid-actor":
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "delivery-unavailable":
+        throw new ServiceUnavailableException();
+      case "not-invited":
+      case "already-issued":
+        throw new ConflictException();
+    }
   }
 
   @Get()

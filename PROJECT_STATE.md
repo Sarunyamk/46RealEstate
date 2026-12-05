@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ต่อ HTTP ออกลิงก์คำเชิญสำหรับบัญชีรอรับคำเชิญใน Nest
+- Active objective: ให้อินเตอร์เฟซรายชื่อบัญชีอ่านสิทธิ์ออกคำเชิญจาก Nest
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ตรวจสิทธิ์การออกลิงก์คำเชิญสำหรับบัญชี Back Office ใน Nest และ generated client ก่อนทำปุ่มในหน้าจัดการบัญชี
+เพิ่มข้อมูลที่บอกว่าออกคำเชิญให้บัญชีใดได้ใน Nest และ generated client แล้วส่งตรวจ ก่อนทำปุ่มในหน้าจัดการบัญชี
 
 ## Phase 1 Review Order
 

@@ -63,6 +63,7 @@ interface PasswordLinkInput {
 interface IssueInvitationInput {
   userId: string;
   actorId: string;
+  actorSessionId?: string;
   correlationId: string;
 }
 
@@ -144,11 +145,13 @@ export class UserService {
     if (!this.delivery) return "delivery-unavailable";
 
     const { token, digest } = this.accountLinks.issue();
-    const result = await this.users.issueInvitation({
-      ...input,
-      tokenDigest: digest,
-      validForMs: INVITATION_LIFETIME_MS,
-    });
+    const result = await this.users.issueInvitation(
+      { ...input, tokenDigest: digest, validForMs: INVITATION_LIFETIME_MS },
+      (actor, targetRole) =>
+        this.permitsCapability(actor) &&
+        (actor.actorRole === "admin" || actor.actorRole === "superadmin") &&
+        (targetRole === undefined || canManageTarget(actor.actorRole, targetRole)),
+    );
     if (result.status === "issued") {
       this.delivery.capture({
         purpose: "INVITATION",

@@ -9,6 +9,7 @@ export const INVITATION_ATTEMPT_LIMITS = {
   concurrent: 4,
 } as const;
 export const ACCOUNT_STATUS_CAPABILITY = "user.status.manage";
+export const INVITATION_ISSUE_CAPABILITY = "user.invitation.issue";
 export const USER_LIST_CAPABILITY = "user.list.read";
 export const MANAGED_ACCOUNT_STATUSES = ["ACTIVE", "DISABLED"] as const;
 export const INTERNAL_USER_STATUSES = ["INVITED", ...MANAGED_ACCOUNT_STATUSES] as const;

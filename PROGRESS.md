@@ -88,6 +88,8 @@
 
 - [x] ต่อหน้าตั้งรหัสผ่านจากคำเชิญฝั่ง Next — โทเคนอยู่ใน fragment และส่งเฉพาะเมื่อส่งฟอร์มผ่าน BFF ใช้ RHF, Zod และ shadcn ตรวจการกรอกและรหัสยืนยัน พร้อมกลับไปเข้าสู่ระบบเมื่อสำเร็จ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 62/62 และ HTTP smoke รวม origin, รับคำเชิญครั้งเดียวและเข้าสู่ระบบ ตรวจ Chrome ที่ 360px และ desktop ตั้งแต่เปิดลิงก์จนเข้าสู่ระบบด้วยรหัสผ่านใหม่
 
+- [x] ต่อ HTTP ออกลิงก์คำเชิญสำหรับบัญชีเดิมที่รอรับคำเชิญ — `POST /api/v1/admin/users/{userId}/invitations` ตรวจ session, capability `user.invitation.issue` และขอบเขตบทบาท ใช้ local delivery adapter และบันทึก Audit Event ตรวจการปฏิเสธเมื่อขาดสิทธิ์ มีลิงก์ที่ยังใช้ได้ หรือ session ถูกเพิกถอน ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 63/63 และ Back Office HTTP smoke
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

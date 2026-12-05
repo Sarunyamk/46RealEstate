@@ -15,6 +15,7 @@ interface AccountLinkIssue {
 export interface InvitationIssue extends AccountLinkIssue {
   userId: string;
   actorId: string;
+  actorSessionId?: string;
 }
 
 export interface PasswordResetIssue extends AccountLinkIssue {
@@ -23,7 +24,9 @@ export interface PasswordResetIssue extends AccountLinkIssue {
 
 export type InvitationIssueResult =
   | { status: "issued"; email: string; expiresAt: Date }
-  | { status: "not-invited" | "already-issued" | "invalid-actor" };
+  | {
+      status: "not-invited" | "already-issued" | "invalid-actor" | "invalid-session" | "forbidden";
+    };
 
 export interface PasswordLinkRedemption {
   purpose: AccountLinkPurpose;
@@ -97,7 +100,10 @@ export interface UserRepositoryPort {
     input: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,
   ): Promise<AccountStatusResult>;
-  issueInvitation(input: InvitationIssue): Promise<InvitationIssueResult>;
+  issueInvitation(
+    input: InvitationIssue,
+    canInvite: (actor: CapabilityContext, targetRole?: string) => boolean,
+  ): Promise<InvitationIssueResult>;
   issuePasswordReset(input: PasswordResetIssue): Promise<{ email: string; expiresAt: Date } | null>;
   findUserForPasswordLink(
     tokenDigest: Uint8Array<ArrayBuffer>,
