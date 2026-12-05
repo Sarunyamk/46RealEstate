@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -121,6 +121,19 @@ export const cancelInvitation = <ThrowOnError extends boolean = false>(options: 
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/users/{userId}/invitations/{invitationId}',
     ...options
+});
+
+/**
+ * Change the role of an existing Back Office account.
+ */
+export const changeAccountRole = <ThrowOnError extends boolean = false>(options: Options<ChangeAccountRoleData, ThrowOnError>): RequestResult<ChangeAccountRoleResponses, ChangeAccountRoleErrors, ThrowOnError> => (options.client ?? client).patch<ChangeAccountRoleResponses, ChangeAccountRoleErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/users/{userId}/role',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

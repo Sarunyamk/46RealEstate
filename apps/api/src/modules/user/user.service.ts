@@ -22,6 +22,7 @@ import {
 } from "./interfaces/account-link-tokens.interface.js";
 import {
   USER_REPOSITORY,
+  type AccountRoleChange,
   type AccountStatusChange,
   type AccountStatusTarget,
   type CapabilityContext,
@@ -35,6 +36,7 @@ import {
 } from "./interfaces/user-repository.interface.js";
 import {
   ACCOUNT_STATUS_CAPABILITY,
+  ACCOUNT_ROLE_CAPABILITY,
   ACCOUNT_CREATE_CAPABILITY,
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
@@ -92,16 +94,21 @@ export class UserService {
     if (actor.actorRole !== "admin" && actor.actorRole !== "superadmin") return null;
 
     const roleScope = actor.actorRole === "admin" ? STAFF_ACCOUNT_ROLES : undefined;
-    const [{ records, totalItems }, statusActor, invitationActor, cancellationActor, createActor] =
-      await Promise.all([
-        this.users.listUsers(query, roleScope),
-        this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
-        this.delivery
-          ? this.users.findCapabilityContext(actorId, INVITATION_ISSUE_CAPABILITY)
-          : null,
-        this.users.findCapabilityContext(actorId, INVITATION_CANCEL_CAPABILITY),
-        this.users.findCapabilityContext(actorId, ACCOUNT_CREATE_CAPABILITY),
-      ]);
+    const [
+      { records, totalItems },
+      statusActor,
+      invitationActor,
+      cancellationActor,
+      createActor,
+      roleActor,
+    ] = await Promise.all([
+      this.users.listUsers(query, roleScope),
+      this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
+      this.delivery ? this.users.findCapabilityContext(actorId, INVITATION_ISSUE_CAPABILITY) : null,
+      this.users.findCapabilityContext(actorId, INVITATION_CANCEL_CAPABILITY),
+      this.users.findCapabilityContext(actorId, ACCOUNT_CREATE_CAPABILITY),
+      this.users.findCapabilityContext(actorId, ACCOUNT_ROLE_CAPABILITY),
+    ]);
     const totalPages = Math.min(Math.ceil(totalItems / query.pageSize), USER_LIST_MAX_PAGE);
     const canManageStatuses =
       statusActor?.actorRole === actor.actorRole && this.permitsCapability(statusActor);
@@ -123,11 +130,16 @@ export class UserService {
         )
         .filter(([, actions]) => actions.issue || actions.cancel),
     );
-    const [usersWithPassword, openInvitationsByUser, creatableRoles] = await Promise.all([
-      this.users.findUsersWithPassword(disabledUserIds),
-      this.users.findOpenInvitationsByUser([...invitationActions.keys()], new Date()),
-      this.users.findConfiguredAccountRoles(this.allowedAccountRoles(createActor)),
-    ]);
+    const changeableRoles = this.allowedAccountRoles(
+      roleActor?.actorRole === actor.actorRole ? roleActor : null,
+    );
+    const [usersWithPassword, openInvitationsByUser, creatableRoles, configuredChangeableRoles] =
+      await Promise.all([
+        this.users.findUsersWithPassword(disabledUserIds),
+        this.users.findOpenInvitationsByUser([...invitationActions.keys()], new Date()),
+        this.users.findConfiguredAccountRoles(this.allowedAccountRoles(createActor)),
+        this.users.findConfiguredAccountRoles(changeableRoles),
+      ]);
     return {
       items: records.map((account) => ({
         ...account,
@@ -138,6 +150,10 @@ export class UserService {
         cancellableInvitationId: invitationActions.get(account.id)?.cancel
           ? openInvitationsByUser.get(account.id)
           : undefined,
+        availableRoles:
+          account.id !== actorId && changeableRoles.some((role) => role === account.role)
+            ? configuredChangeableRoles.filter((role) => role !== account.role)
+            : undefined,
         availableStatus:
           canManageStatuses &&
           account.id !== actorId &&
@@ -161,6 +177,14 @@ export class UserService {
     return this.users.createBackOfficeAccount(
       { ...input, email: normalizeInternalEmail(input.email) },
       (actor, role) => this.allowedAccountRoles(actor).includes(role),
+    );
+  }
+
+  changeAccountRole(input: AccountRoleChange) {
+    if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
+
+    return this.users.changeAccountRole(input, (actor, role) =>
+      this.allowedAccountRoles(actor).some((allowedRole) => allowedRole === role),
     );
   }
 

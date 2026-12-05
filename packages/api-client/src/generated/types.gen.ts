@@ -228,6 +228,7 @@ export type ListUsersResponses = {
             createdAt: string;
             updatedAt: string;
             availableStatus?: 'ACTIVE' | 'DISABLED';
+            availableRoles?: Array<'admin' | 'manager' | 'agent'>;
             canIssueInvitation?: true;
             cancellableInvitationId?: string;
         }>;
@@ -647,6 +648,91 @@ export type CancelInvitationResponses = {
 };
 
 export type CancelInvitationResponse = CancelInvitationResponses[keyof CancelInvitationResponses];
+
+export type ChangeAccountRoleData = {
+    body: {
+        role: 'admin' | 'manager' | 'agent';
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/role';
+};
+
+export type ChangeAccountRoleErrors = {
+    /**
+     * Invalid request
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Account not found
+     */
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Requested role is unavailable
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Expected JSON
+     */
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ChangeAccountRoleError = ChangeAccountRoleErrors[keyof ChangeAccountRoleErrors];
+
+export type ChangeAccountRoleResponses = {
+    /**
+     * The account has the requested role
+     */
+    204: void;
+};
+
+export type ChangeAccountRoleResponse = ChangeAccountRoleResponses[keyof ChangeAccountRoleResponses];
 
 export type ChangeAccountStatusData = {
     body: {

@@ -62,6 +62,22 @@ export interface AccountStatusChange {
   correlationId: string;
 }
 
+export interface AccountRoleChange {
+  actorId: string;
+  actorSessionId: string;
+  userId: string;
+  role: ManagedAccountRole;
+  correlationId: string;
+}
+
+export type AccountRoleChangeResult =
+  | "changed"
+  | "unchanged"
+  | "invalid-session"
+  | "forbidden"
+  | "not-found"
+  | "role-unavailable";
+
 export interface CreateBackOfficeAccount {
   actorId: string;
   actorSessionId: string;
@@ -137,6 +153,10 @@ export interface UserRepositoryPort {
     input: AccountStatusChange,
     decide: (context: AccountStatusContext) => AccountStatusDecision,
   ): Promise<AccountStatusResult>;
+  changeAccountRole(
+    input: AccountRoleChange,
+    authorize: (actor: CapabilityContext, role: string) => boolean,
+  ): Promise<AccountRoleChangeResult>;
   issueInvitation(
     input: InvitationIssue,
     canInvite: InvitationAuthorization,

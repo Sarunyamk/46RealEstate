@@ -25,6 +25,7 @@ import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
 import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
 import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { ApiCreateAccount } from "./openapi/account-create.openapi.js";
+import { ApiChangeAccountRole } from "./openapi/account-role.openapi.js";
 import { ApiChangeAccountStatus } from "./openapi/account-status.openapi.js";
 import { ApiAcceptInvitation } from "./openapi/invitation-acceptance.openapi.js";
 import { ApiCancelInvitation } from "./openapi/invitation-cancellation.openapi.js";
@@ -36,6 +37,10 @@ import {
   accountCreateResponseSchema,
   type AccountCreateRequest,
 } from "./schemas/account-create.schema.js";
+import {
+  accountRoleRequestSchema,
+  type AccountRoleRequest,
+} from "./schemas/account-role.schema.js";
 import {
   accountStatusRequestSchema,
   type AccountStatusRequest,
@@ -216,6 +221,38 @@ export class UserController {
         updatedAt: updatedAt.toISOString(),
       })),
     };
+  }
+
+  @Patch(":userId/role")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JsonBodyGuard)
+  @ApiChangeAccountRole()
+  async changeAccountRole(
+    @Param("userId", ParseUUIDPipe) userId: string,
+    @Body({ schema: accountRoleRequestSchema }) body: AccountRoleRequest,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.users.changeAccountRole({
+      actorId: session.userId,
+      actorSessionId: session.id,
+      userId: userId.toLowerCase(),
+      role: body.role,
+      correlationId,
+    });
+    switch (result) {
+      case "changed":
+      case "unchanged":
+        return;
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+      case "role-unavailable":
+        throw new ConflictException();
+    }
   }
 
   @Patch(":userId/status")

@@ -320,9 +320,13 @@ async function testBackOffice() {
   assert.equal(legacyList.status, 308);
   assert.equal(legacyList.headers.get("location"), "/th/back-office/users?status=ACTIVE&page=2");
   const firstActivePage = await (await readAccounts("/th/back-office/users?status=ACTIVE")).text();
+  const activeTotalPages = Math.ceil(activeAccountCount / 25);
   assert.match(firstActivePage, /กรองตามสถานะ/);
   assert.match(firstActivePage, /รายการต่อหน้า/);
-  assert.match(firstActivePage, /data-slot="pagination-summary"[^>]*>หน้า 1 จาก 2<\/p>/);
+  assert.match(
+    firstActivePage,
+    new RegExp(`data-slot="pagination-summary"[^>]*>หน้า 1 จาก ${activeTotalPages}</p>`),
+  );
   assert.match(
     firstActivePage,
     /<a\b(?=[^>]*aria-current="page")(?=[^>]*aria-label="หน้า 1")[^>]*>1<\/a>/,
@@ -339,13 +343,22 @@ async function testBackOffice() {
     await readAccounts("/th/back-office/users?status=ACTIVE&page=2")
   ).text();
   assert.match(secondActivePage, /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>26<\/td>/);
-  assert.match(secondActivePage, /data-slot="pagination-summary"[^>]*>หน้า 2 จาก 2<\/p>/);
+  assert.match(
+    secondActivePage,
+    new RegExp(`data-slot="pagination-summary"[^>]*>หน้า 2 จาก ${activeTotalPages}</p>`),
+  );
   assert.match(
     secondActivePage,
     /<a\b(?=[^>]*aria-current="page")(?=[^>]*aria-label="หน้า 2")[^>]*>2<\/a>/,
   );
   assert.match(secondActivePage, /href="\/th\/back-office\/users\?status=ACTIVE"/);
-  assert.match(secondActivePage, /<button\b(?=[^>]*aria-label="ถัดไป")(?=[^>]*disabled)[^>]*>/);
+  const lastActivePage =
+    activeTotalPages === 2
+      ? secondActivePage
+      : await (
+          await readAccounts(`/th/back-office/users?status=ACTIVE&page=${activeTotalPages}`)
+        ).text();
+  assert.match(lastActivePage, /<button\b(?=[^>]*aria-label="ถัดไป")(?=[^>]*disabled)[^>]*>/);
   const compactPage = await (
     await readAccounts("/th/back-office/users?status=ACTIVE&pageSize=10")
   ).text();

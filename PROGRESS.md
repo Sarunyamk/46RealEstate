@@ -112,6 +112,9 @@
 
 - [x] Product Owner รับหน้า Audit Events ใน Next — แสดงชื่อผู้ดำเนินการพร้อมบทบาทและชื่อบัญชีที่เกี่ยวข้อง ใช้ข้อความภาษาไทยเมื่อไม่มีชื่อ ตารางใช้ตัวแบ่งหน้าร่วมกับรายชื่อบัญชีและมี skeleton ผ่าน Next production build, lint, format, typecheck, PostgreSQL 74/74 และ Back Office HTTP smoke ตรวจผลใน Chrome 360px และ 1440px ยืนยันชื่อและไม่มี UUID ในตาราง การเลื่อนด้วยคีย์บอร์ด เลขหน้า และเปลี่ยนจำนวนรายการต่อหน้า
 
+- [x] Product Owner รับ API เปลี่ยนบทบาทบัญชีเดิมฝั่ง Nest ตาม [`ROLE-Q01: A` และ `ROLE-Q02: A`](./docs/planning/open-items.md#phase-1--change-account-role) — `PATCH /api/v1/admin/users/{userId}/role` ตรวจสิทธิ์ของบทบาทเดิมและใหม่ รองรับทุกสถานะ ถอน `ALLOW` คง `DENY` ยกเลิกเซสชันและลิงก์ที่ยังใช้ได้ พร้อม Audit Event ใน transaction เดียวกัน รายชื่อบัญชีส่ง `availableRoles` ตามสิทธิ์
+  - Evidence: Nest build, lint, format, typecheck, OpenAPI freshness, secret scan, PostgreSQL 80/80 และ Back Office smoke ผ่าน ตรวจ migration จากฐานเปล่าและฐานชั่วคราวที่มี Audit Event เดิม รวมการคงประวัติ Admin หลังเปลี่ยนเป็น Manager, คำขอพร้อมกัน และ rollback
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

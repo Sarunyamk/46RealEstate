@@ -60,6 +60,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Audit Module over HTTP", () => 
           actorId: accounts[actor].id,
           actorRoleKey: actor,
           targetId: accounts[target].id,
+          targetRoleKey: target,
           result: "SUCCEEDED",
           correlationId: randomUUID(),
           occurredAt: new Date("2100-01-01T00:00:00Z"),

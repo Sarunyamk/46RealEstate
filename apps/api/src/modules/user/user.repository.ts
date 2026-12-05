@@ -3,6 +3,8 @@ import type { Prisma } from "#api/generated/prisma/client";
 import { PrismaService } from "#api/platform/database/prisma.service";
 import type { AccountLinkPurpose } from "./interfaces/account-link-tokens.interface.js";
 import type {
+  AccountRoleChange,
+  AccountRoleChangeResult,
   AccountStatusChange,
   AccountStatusContext,
   AccountStatusDecision,
@@ -26,6 +28,7 @@ import type {
 import {
   ACCOUNT_MANAGEMENT_AUDIT_ACTIONS,
   ACCOUNT_CREATE_CAPABILITY,
+  ACCOUNT_ROLE_CAPABILITY,
   ACCOUNT_STATUS_CAPABILITY,
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
@@ -37,9 +40,9 @@ const userStatusFor = {
   PASSWORD_RESET: "ACTIVE",
 } as const;
 
-function openAccountLink(purpose: AccountLinkPurpose, now: Date) {
+function openAccountLink(purpose: AccountLinkPurpose | undefined, now: Date) {
   return {
-    purpose,
+    ...(purpose && { purpose }),
     consumedAt: null,
     revokedAt: null,
     expiresAt: { gt: now },
@@ -80,6 +83,7 @@ export class UserRepository implements UserRepositoryPort {
             action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.created,
             targetType: "InternalUser",
             targetId: account.id,
+            targetRoleKey: role,
             result: "SUCCEEDED",
             safeChanges: { role, status: "INVITED" },
             correlationId,
@@ -190,7 +194,8 @@ export class UserRepository implements UserRepositoryPort {
         if (!target) return "not-found";
 
         await tx.internalUser.update({ where: { id: userId }, data: { status } });
-        if (status === "DISABLED") await this.revokeSessionsAndResetLinks(tx, userId, now);
+        if (status === "DISABLED")
+          await this.revokeSessionsAndLinks(tx, userId, now, "PASSWORD_RESET");
         await tx.auditEvent.create({
           data: {
             actorId,
@@ -202,8 +207,57 @@ export class UserRepository implements UserRepositoryPort {
                 : ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.reactivated,
             targetType: "InternalUser",
             targetId: userId,
+            targetRoleKey: target.role.key,
             result: "SUCCEEDED",
             safeChanges: { status: { from: target.status, to: status } },
+            correlationId,
+            occurredAt: now,
+          },
+        });
+        return "changed";
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  changeAccountRole(
+    { actorId, actorSessionId, userId, role, correlationId }: AccountRoleChange,
+    authorize: (actor: CapabilityContext, role: string) => boolean,
+  ): Promise<AccountRoleChangeResult> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        await this.lockAccountActionRows(tx, actorId, userId);
+        const actor = await this.readCapabilityContext(tx, actorId, ACCOUNT_ROLE_CAPABILITY);
+        const now = new Date();
+        if (!actor || !(await this.readActiveSession(tx, actorId, actorSessionId, now))) {
+          return "invalid-session";
+        }
+        if (!authorize(actor, role)) return "forbidden";
+        const target = await tx.internalUser.findUnique({
+          where: { id: userId },
+          select: { role: { select: { key: true } } },
+        });
+        if (!target) return "not-found";
+        const previousRole = target.role.key;
+        if (!authorize(actor, previousRole)) return "forbidden";
+        if (previousRole === role) return "unchanged";
+
+        const nextRole = await tx.role.findUnique({ where: { key: role }, select: { id: true } });
+        if (!nextRole) return "role-unavailable";
+        await tx.internalUser.update({ where: { id: userId }, data: { roleId: nextRole.id } });
+        await tx.userGrant.deleteMany({ where: { userId, effect: "ALLOW" } });
+        await this.revokeSessionsAndLinks(tx, userId, now);
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: ACCOUNT_ROLE_CAPABILITY,
+            action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.roleChanged,
+            targetType: "InternalUser",
+            targetId: userId,
+            targetRoleKey: previousRole,
+            result: "SUCCEEDED",
+            safeChanges: { role: { from: previousRole, to: role } },
             correlationId,
             occurredAt: now,
           },
@@ -274,7 +328,7 @@ export class UserRepository implements UserRepositoryPort {
           authorize,
         );
         if (context.status !== "eligible") return { status: context.status };
-        const { actorRole, email, now } = context;
+        const { actorRole, targetRole, email, now } = context;
         const expiresAt = await this.createAccountLink(tx, {
           userId,
           tokenDigest,
@@ -291,6 +345,7 @@ export class UserRepository implements UserRepositoryPort {
             action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.invitationIssued,
             targetType: "InternalUser",
             targetId: userId,
+            targetRoleKey: targetRole,
             result: "SUCCEEDED",
             correlationId,
             occurredAt: now,
@@ -316,7 +371,7 @@ export class UserRepository implements UserRepositoryPort {
           authorize,
         );
         if (context.status !== "eligible") return context.status;
-        const { actorRole, now } = context;
+        const { actorRole, targetRole, now } = context;
         const { count } = await tx.identityToken.updateMany({
           where: { id: invitationId, userId, ...openAccountLink("INVITATION", now) },
           data: { revokedAt: now },
@@ -330,6 +385,7 @@ export class UserRepository implements UserRepositoryPort {
             action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.invitationCancelled,
             targetType: "InternalUser",
             targetId: userId,
+            targetRoleKey: targetRole,
             result: "SUCCEEDED",
             correlationId,
             occurredAt: now,
@@ -362,7 +418,13 @@ export class UserRepository implements UserRepositoryPort {
     if (!user) return { status: "not-invited" } as const;
     if (!authorize(actor, user.role.key)) return { status: "forbidden" } as const;
     if (user.status !== "INVITED") return { status: "not-invited" } as const;
-    return { status: "eligible", actorRole: actor.actorRole, email: user.email, now } as const;
+    return {
+      status: "eligible",
+      actorRole: actor.actorRole,
+      targetRole: user.role.key,
+      email: user.email,
+      now,
+    } as const;
   }
 
   async issuePasswordReset({ email, tokenDigest, validForMs, correlationId }: PasswordResetIssue) {
@@ -447,7 +509,7 @@ export class UserRepository implements UserRepositoryPort {
           select: { role: { select: { key: true } } },
         });
         const isReset = purpose === "PASSWORD_RESET";
-        if (isReset) await this.revokeSessionsAndResetLinks(tx, userId, now);
+        if (isReset) await this.revokeSessionsAndLinks(tx, userId, now, "PASSWORD_RESET");
         await tx.auditEvent.create({
           data: {
             actorId: user.id,
@@ -467,17 +529,18 @@ export class UserRepository implements UserRepositoryPort {
     );
   }
 
-  private async revokeSessionsAndResetLinks(
+  private async revokeSessionsAndLinks(
     tx: Prisma.TransactionClient,
     userId: string,
     now: Date,
+    purpose?: AccountLinkPurpose,
   ) {
     await tx.session.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: now },
     });
     await tx.identityToken.updateMany({
-      where: { userId, ...openAccountLink("PASSWORD_RESET", now) },
+      where: { userId, ...openAccountLink(purpose, now) },
       data: { revokedAt: now },
     });
   }

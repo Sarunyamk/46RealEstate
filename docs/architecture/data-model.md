@@ -159,6 +159,8 @@ No assignee, pipeline, commission or revenue fields in MVP.
 
 Actor, capability/role context, action, target, result, safe before/after summary and correlation ID. `occurredAt` records when the action happened. `createdAt` records when it was stored. Audit is append-oriented and separate from application logs.
 
+Internal User account-management events preserve the target's role at the time of the action. Role-change events also record the previous and new roles. This preserves the authorization boundary for historical events when the target's current role changes.
+
 ### OutboxEvent
 
 Event type, aggregate identity/version, payload, occurred/processed timestamps, retry state and idempotency key.

@@ -15,10 +15,14 @@ function accountScope(scope: AuditScope, actorId: string) {
     case "own":
       return Prisma.sql`
         AND event.actor_id = ${actorId}::uuid
+        AND event.actor_role_key = 'manager'
         AND event.action NOT IN (${Prisma.join(scope.excludedActions)})`;
     case "managed-accounts":
       return Prisma.sql`
         AND event.action IN (${Prisma.join(scope.actions)})
+        AND event.target_role_key IN (${Prisma.join(scope.roles)})
+        AND COALESCE(event.safe_changes #>> '{role,to}', event.target_role_key)
+          IN (${Prisma.join(scope.roles)})
         AND EXISTS (
           SELECT 1
           FROM internal_users AS account

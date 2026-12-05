@@ -9,6 +9,7 @@ export const ACCOUNT_LINK_ATTEMPT_LIMITS = {
   concurrent: 4,
 } as const;
 export const ACCOUNT_STATUS_CAPABILITY = "user.status.manage";
+export const ACCOUNT_ROLE_CAPABILITY = "user.role.manage";
 export const ACCOUNT_CREATE_CAPABILITY = "user.account.create";
 export const INVITATION_ISSUE_CAPABILITY = "user.invitation.issue";
 export const INVITATION_CANCEL_CAPABILITY = "user.invitation.cancel";
@@ -25,6 +26,7 @@ export const ACCOUNT_MANAGEMENT_AUDIT_ACTIONS = {
   invitationCancelled: "user.invitation.cancelled",
   deactivated: "user.deactivated",
   reactivated: "user.reactivated",
+  roleChanged: "user.role.changed",
 } as const;
 export const PASSWORD_RESET_AUDIT_ACTIONS = {
   requested: "user.password.reset.requested",

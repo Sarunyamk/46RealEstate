@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
+import { AUDIT_EVENTS_READ_CAPABILITY } from "../dist/modules/audit/audit.constants.js";
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { ACCOUNT_LINK_DELIVERY } from "../dist/modules/user/interfaces/account-link-delivery.interface.js";
 import {
   ACCOUNT_CREATE_CAPABILITY,
+  ACCOUNT_ROLE_CAPABILITY,
   ACCOUNT_STATUS_CAPABILITY,
   USER_LIST_CAPABILITY,
 } from "../dist/modules/user/user.constants.js";
@@ -39,7 +41,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
 
     const administrativeCapabilities = [
       ACCOUNT_CREATE_CAPABILITY,
+      ACCOUNT_ROLE_CAPABILITY,
       ACCOUNT_STATUS_CAPABILITY,
+      AUDIT_EVENTS_READ_CAPABILITY,
       USER_LIST_CAPABILITY,
     ];
     await prisma.capability.createMany({
@@ -108,6 +112,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
   function getUsers(token, query = "") {
     return fetch(`${apiUrl}/api/v1/admin/users${query}`, {
       headers: token ? { authorization: `Bearer ${token}` } : {},
+    });
+  }
+
+  function patchRole(userId, token, role) {
+    return fetch(`${apiUrl}/api/v1/admin/users/${userId}/role`, {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: JSON.stringify({ role }),
+    });
+  }
+
+  function getAuditEvents(token) {
+    return fetch(`${apiUrl}/api/v1/admin/audit-events?pageSize=100`, {
+      headers: { authorization: `Bearer ${token}` },
     });
   }
 
@@ -246,6 +267,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
       createdAt: manager.createdAt.toISOString(),
       updatedAt: manager.updatedAt.toISOString(),
       availableStatus: "DISABLED",
+      availableRoles: ["agent"],
     });
     expect(page.items).toContainEqual(
       expect.objectContaining({ id: invitedAgent.id, status: "INVITED" }),
@@ -257,6 +279,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
     expect(allAccounts.totalItems).toBeGreaterThan(page.totalItems);
     expect(allAccounts.items.map(({ id }) => id)).toEqual(
       expect.arrayContaining([admin.id, superadmin.id, manager.id, invitedAgent.id]),
+    );
+    expect(allAccounts.items.find(({ id }) => id === admin.id)?.availableRoles).toEqual([
+      "manager",
+      "agent",
+    ]);
+    expect(allAccounts.items.find(({ id }) => id === superadmin.id)).not.toHaveProperty(
+      "availableRoles",
     );
   });
 
@@ -566,6 +595,165 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("account status through UserModu
 
     await expect(change(actor, target, "DISABLED", "invalid-uuid")).rejects.toThrow();
     await expect(auth.getSession(login.token)).resolves.not.toBeNull();
+    await expect(
+      users.resetPassword({ token: resetToken, password, correlationId: randomUUID() }),
+    ).resolves.toBe("reset");
+  });
+
+  test("changes role once, revokes sessions and reset links, and keeps explicit denials", async () => {
+    const actor = await createUser("admin");
+    const target = await createUser("agent");
+    const { token: actorToken } = await auth.login({ email: actor.email, password });
+    const { token: targetToken } = await auth.login({ email: target.email, password });
+    const resetToken = await openResetLink(target);
+    await prisma.userGrant.createMany({
+      data: [
+        { userId: target.id, capabilityKey: USER_LIST_CAPABILITY, effect: "ALLOW" },
+        { userId: target.id, capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "DENY" },
+      ],
+    });
+
+    const page = await (await getUsers(actorToken, "?pageSize=100")).json();
+    expect(page.items.find(({ id }) => id === target.id)?.availableRoles).toEqual(["manager"]);
+    const responses = await Promise.all([
+      patchRole(target.id, actorToken, "manager"),
+      patchRole(target.id, actorToken, "manager"),
+    ]);
+    expect(responses.map(({ status }) => status)).toEqual([204, 204]);
+    await expect(auth.getSession(targetToken)).resolves.toBeNull();
+    await expect(
+      users.resetPassword({ token: resetToken, password, correlationId: randomUUID() }),
+    ).resolves.toBe("invalid-link");
+    const changed = await prisma.internalUser.findUniqueOrThrow({ where: { id: target.id } });
+    expect(changed).toMatchObject({ status: "ACTIVE", roleId: roleIds.manager });
+    expect(changed.updatedAt.getTime()).toBeGreaterThan(target.updatedAt.getTime());
+    expect(await prisma.userGrant.findMany({ where: { userId: target.id } })).toMatchObject([
+      { capabilityKey: ACCOUNT_STATUS_CAPABILITY, effect: "DENY" },
+    ]);
+    const history = await prisma.auditEvent.findMany({
+      where: { targetId: target.id, action: "user.role.changed" },
+    });
+    expect(history).toHaveLength(1);
+    expect(history[0]).toMatchObject({
+      capabilityKey: ACCOUNT_ROLE_CAPABILITY,
+      actorId: actor.id,
+      targetRoleKey: "agent",
+      safeChanges: { role: { from: "agent", to: "manager" } },
+    });
+    const auditPage = await (await getAuditEvents(actorToken)).json();
+    expect(auditPage.items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: history[0].id })]),
+    );
+  });
+
+  test.each(["INVITED", "DISABLED"])(
+    "preserves the %s status and closes old links on role change",
+    async (status) => {
+      const actor = await createUser("admin");
+      const target = await createUser("agent", status);
+      const { token } = await auth.login({ email: actor.email, password });
+      const link = await prisma.identityToken.create({
+        data: {
+          userId: target.id,
+          purpose: status === "INVITED" ? "INVITATION" : "PASSWORD_RESET",
+          tokenDigest: randomBytes(32),
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      expect((await patchRole(target.id, token, "manager")).status).toBe(204);
+      await expect(
+        prisma.internalUser.findUniqueOrThrow({ where: { id: target.id } }),
+      ).resolves.toMatchObject({
+        status,
+        roleId: roleIds.manager,
+      });
+      await expect(
+        prisma.identityToken.findUniqueOrThrow({ where: { id: link.id } }),
+      ).resolves.toMatchObject({
+        revokedAt: expect.any(Date),
+      });
+    },
+  );
+
+  test("checks session, capability and both role boundaries before changing a role", async () => {
+    const admin = await createUser("admin");
+    const superadmin = await createUser("superadmin");
+    const manager = await createUser("manager");
+    const agent = await createUser("agent");
+    const adminLogin = await auth.login({ email: admin.email, password });
+    const superadminLogin = await auth.login({ email: superadmin.email, password });
+    const managerLogin = await auth.login({ email: manager.email, password });
+    await prisma.userGrant.create({
+      data: { userId: manager.id, capabilityKey: ACCOUNT_ROLE_CAPABILITY, effect: "ALLOW" },
+    });
+    expect((await patchRole(agent.id, undefined, "manager")).status).toBe(401);
+    expect((await patchRole(agent.id, adminLogin.token, "superadmin")).status).toBe(400);
+    expect((await patchRole(agent.id, adminLogin.token, "admin")).status).toBe(403);
+    expect((await patchRole(admin.id, adminLogin.token, "manager")).status).toBe(403);
+    expect((await patchRole(superadmin.id, adminLogin.token, "manager")).status).toBe(403);
+    expect((await patchRole(superadmin.id, superadminLogin.token, "manager")).status).toBe(403);
+    expect((await patchRole(agent.id, managerLogin.token, "manager")).status).toBe(403);
+    expect((await patchRole(randomUUID(), adminLogin.token, "manager")).status).toBe(404);
+    await prisma.userGrant.create({
+      data: { userId: admin.id, capabilityKey: ACCOUNT_ROLE_CAPABILITY, effect: "DENY" },
+    });
+    expect((await patchRole(agent.id, adminLogin.token, "manager")).status).toBe(403);
+  });
+
+  test("keeps a previously privileged account's audit events restricted after demotion", async () => {
+    const superadmin = await createUser("superadmin");
+    const admin = await createUser("admin");
+    const { token: superadminToken } = await auth.login({ email: superadmin.email, password });
+    const { token: adminToken } = await auth.login({ email: admin.email, password });
+    const created = await postAccount(superadminToken, {
+      displayName: "Former administrator fixture",
+      email: `${randomUUID()}@example.test`,
+      role: "admin",
+    });
+    expect(created.status).toBe(201);
+    const { id } = await created.json();
+    expect((await patchRole(id, superadminToken, "manager")).status).toBe(204);
+    const limited = await (await getAuditEvents(adminToken)).json();
+    const full = await (await getAuditEvents(superadminToken)).json();
+    expect(limited.items.filter(({ targetId }) => targetId === id)).toEqual([]);
+    expect(
+      full.items
+        .filter(({ targetId }) => targetId === id)
+        .map(({ action }) => action)
+        .sort(),
+    ).toEqual(["user.account.created", "user.role.changed"]);
+  });
+
+  test("rolls back the role, grant and revocations if it cannot write the audit event", async () => {
+    const admin = await createUser("admin");
+    const target = await createUser("agent");
+    const { token: adminToken } = await auth.login({ email: admin.email, password });
+    const { token: targetToken } = await auth.login({ email: target.email, password });
+    const adminSession = await auth.getSession(adminToken);
+    const grant = await prisma.userGrant.create({
+      data: { userId: target.id, capabilityKey: USER_LIST_CAPABILITY, effect: "ALLOW" },
+    });
+    const resetToken = await openResetLink(target);
+    await expect(
+      users.changeAccountRole({
+        actorId: admin.id,
+        actorSessionId: adminSession.id,
+        userId: target.id,
+        role: "manager",
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.internalUser.findUniqueOrThrow({ where: { id: target.id } }),
+    ).resolves.toMatchObject({
+      roleId: roleIds.agent,
+    });
+    await expect(
+      prisma.userGrant.findUniqueOrThrow({
+        where: { userId_capabilityKey: { userId: target.id, capabilityKey: grant.capabilityKey } },
+      }),
+    ).resolves.toMatchObject({ effect: "ALLOW" });
+    await expect(auth.getSession(targetToken)).resolves.not.toBeNull();
     await expect(
       users.resetPassword({ token: resetToken, password, correlationId: randomUUID() }),
     ).resolves.toBe("reset");

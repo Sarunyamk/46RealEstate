@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { internalEmailSchema } from "#api/platform/identity/internal-email.schema";
-import { ACCOUNT_DISPLAY_NAME_MAX_LENGTH, MANAGED_ACCOUNT_ROLES } from "../user.constants.js";
-
-export const accountCreateRoleSchema = z.enum(MANAGED_ACCOUNT_ROLES);
+import { ACCOUNT_DISPLAY_NAME_MAX_LENGTH } from "../user.constants.js";
+import { managedAccountRoleSchema } from "./account-role.schema.js";
 
 export const accountCreateRequestSchema = z.strictObject({
   displayName: z.string().trim().min(1).max(ACCOUNT_DISPLAY_NAME_MAX_LENGTH),
   email: internalEmailSchema,
-  role: accountCreateRoleSchema,
+  role: managedAccountRoleSchema,
 });
 
 export const accountCreateResponseSchema = z.strictObject({ id: z.uuid() });

@@ -52,6 +52,8 @@ Exact resource naming is finalized with the OpenAPI design; action endpoints are
 
 The Back Office user list includes `availableStatus` on rows where the authenticated actor can deactivate or reactivate the account. Use that value as the requested status. The mutation rechecks the current session, permission and account state when submitted.
 
+The list includes `availableRoles` on rows the actor can change. `PATCH /api/v1/admin/users/{userId}/role` accepts `{ role }` and returns `204` when the account has that role, including repeated requests with the same role. Nest rechecks the session, capability and both roles at the write boundary. The [role-change effects](../product/roles-permissions.md#internal-user-lifecycle) and Audit Event are committed together.
+
 The list includes `canIssueInvitation: true` when the actor may issue an invitation for that row and the account has no usable invitation. The issue endpoint rechecks eligibility when submitted.
 
 `POST /api/v1/admin/users` accepts `displayName`, `email` and `role` and returns HTTP 201 with the new account ID. The account starts in `INVITED` status and invitation delivery is a separate operation. Use `creatableRoles` from the list endpoint for the form's role choices. The create endpoint rechecks permission and role scope.

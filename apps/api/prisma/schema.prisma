@@ -143,6 +143,7 @@ model AuditEvent {
   action        String        @db.VarChar(96)
   targetType    String        @map("target_type") @db.VarChar(64)
   targetId      String?       @map("target_id") @db.Uuid
+  targetRoleKey String?       @map("target_role_key") @db.VarChar(64)
   result        AuditResult
   safeChanges   Json?         @map("safe_changes") @db.JsonB
   correlationId String        @map("correlation_id") @db.Uuid

@@ -35,6 +35,7 @@ Public actors cannot create, edit or publish Property/Listing records.
 | Create ordinary Back Office accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | View Back Office account list | All roles | Manager, Agent | No | No |
 | Deactivate/reactivate accounts | Admin, Manager, Agent | Manager, Agent | No | No |
+| Change role of an existing account | Between Admin, Manager and Agent | Between Manager and Agent | No | No |
 | Issue invitations to ordinary accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Cancel invitations to ordinary accounts | Admin, Manager, Agent | Manager, Agent | No | No |
 | Create or grant Superadmin | Existing Superadmin only | No | No | No |
@@ -66,12 +67,13 @@ Public actors cannot create, edit or publish Property/Listing records.
 - Deactivation changes an `ACTIVE` account to `DISABLED` and revokes its sessions and outstanding password reset links in the same transaction as the Audit Event.
 - Reactivation changes a previously active `DISABLED` account to `ACTIVE`. The user signs in again with their existing password.
 - Account status changes require the account-status capability and the actor and target roles listed above. A Superadmin account is protected from this workflow. Invitation cancellation is a separate operation for `INVITED` accounts.
+- Changing an existing account role requires `user.role.manage`. The current and proposed roles must both match the actor's scope. The operation applies in every account status and preserves that status. A changed role revokes existing sessions and usable invitation and reset links, removes explicit `ALLOW` grants, keeps `DENY` grants and records the previous and new roles in an Audit Event. An account still in `INVITED` can receive a new invitation from the existing invitation workflow.
 
 ## Audit Event Visibility
 
 - Reading Internal User Audit Events requires an active session and the `audit.events.read` capability. Superadmin can review all Internal User events, including password resets.
-- Admin can review account creation, invitation issuance and cancellation, and deactivation and reactivation for Manager and Agent accounts within the account-management role scope.
-- Manager can review events attributed to their own account, except password-reset events. Agent has no access.
+- Admin can review account creation, invitation issuance and cancellation, deactivation and reactivation, and changes between Manager and Agent roles for accounts currently within that scope. Events involving the account as an Admin or Superadmin stay restricted even after a change to a staff role.
+- Manager can review their own events from actions taken as Manager, except password-reset events. Agent has no access.
 
 ## Resource Lifecycle
 
