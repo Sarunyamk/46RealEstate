@@ -9,16 +9,18 @@ export default async function SignInPage({
   searchParams,
 }: {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ invitation?: string | string[] }>;
+  searchParams: Promise<{ invitation?: string | string[]; passwordReset?: string | string[] }>;
 }) {
   const { locale } = await params;
   if (locale !== backOfficeLocale) notFound();
   const session = await readBackOfficeSession();
   if (session === "signed-in") redirect(backOfficePath);
-  return (
-    <SignInScreen
-      unavailable={session === "unavailable"}
-      invitationAccepted={(await searchParams).invitation === "accepted"}
-    />
-  );
+  const { invitation, passwordReset } = await searchParams;
+  const confirmation =
+    passwordReset === "complete"
+      ? "passwordResetComplete"
+      : invitation === "accepted"
+        ? "invitationAccepted"
+        : undefined;
+  return <SignInScreen unavailable={session === "unavailable"} confirmation={confirmation} />;
 }

@@ -5,7 +5,9 @@ import type { AccountStatus } from "./account-list-query";
 export const backOfficePath = `/${backOfficeLocale}/back-office`;
 
 export const signInPath = `${backOfficePath}/sign-in`;
+export const forgotPasswordPath = `${backOfficePath}/forgot-password`;
 export const invitationSuccessPath = `${signInPath}?invitation=accepted`;
+export const passwordResetSuccessPath = `${signInPath}?passwordReset=complete`;
 
 export function accountListPath({
   status,

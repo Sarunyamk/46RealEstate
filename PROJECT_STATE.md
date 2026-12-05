@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: ต่อหน้าขอรีเซ็ตและตั้งรหัสผ่านใหม่ของ Back Office ใน Next
+- Active objective: ต่อยกเลิกคำเชิญสำหรับบัญชี Back Office ที่รอรับคำเชิญใน Nest
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-เชื่อมหน้าลืมรหัสผ่านและหน้าตั้งรหัสผ่านใหม่ผ่าน Next BFF กับ Nest แล้วส่งพรีวิวให้ Product Owner ตรวจ
+ตรวจ Nest HTTP และ generated client สำหรับการยกเลิกคำเชิญตาม `ACCOUNT-Q02` ก่อนต่อปุ่มฝั่ง Next
 
 ## Phase 1 Review Order
 

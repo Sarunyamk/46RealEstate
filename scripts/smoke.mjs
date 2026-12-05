@@ -52,22 +52,41 @@ async function testBackOffice() {
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
   const password = randomBytes(24).toString("base64url");
   const email = `${randomUUID()}@example.test`;
+  const resetEmail = `${randomUUID()}@example.test`;
   const adminEmail = `${randomUUID()}@example.test`;
   const invitedEmail = `${randomUUID()}@example.test`;
   const invitationToken = randomBytes(32).toString("base64url");
+  const resetToken = randomBytes(32).toString("base64url");
   const statusTargetEmail = `${randomUUID()}@example.test`;
   let statusTargetId;
   let activeAccountCount;
   let invitationTargetId;
   try {
     const passwordHash = await new Argon2idPasswordHasher().hash(password);
-    await prisma.internalUser.create({
+    const smokeUser = await prisma.internalUser.create({
       data: {
         email,
         displayName: "Smoke fixture",
         status: "ACTIVE",
         passwordHash,
         role: { create: { key: randomUUID() } },
+      },
+    });
+    const resetUser = await prisma.internalUser.create({
+      data: {
+        email: resetEmail,
+        displayName: "Password reset smoke fixture",
+        status: "ACTIVE",
+        passwordHash,
+        roleId: smokeUser.roleId,
+      },
+    });
+    await prisma.identityToken.create({
+      data: {
+        userId: resetUser.id,
+        purpose: "PASSWORD_RESET",
+        tokenDigest: createHash("sha256").update(resetToken, "ascii").digest(),
+        expiresAt: new Date(Date.now() + 600_000),
       },
     });
     const adminCapabilities = [
@@ -417,6 +436,57 @@ async function testBackOffice() {
   assert.match(invitationSuccess, /ตั้งรหัสผ่านแล้ว/);
   assert.equal((await requestLogin(web, { email: invitedEmail, password })).status, 204);
   console.log("Back Office invitation acceptance smoke passed");
+
+  const requestReset = (address, origin = web) =>
+    fetch(web + "/api/auth/password-reset/request", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json" },
+      body: JSON.stringify({ email: address }),
+    });
+  assert.match(signInHtml, /href="\/th\/back-office\/forgot-password"/);
+  const forgotPage = await (await available(web + "/th/back-office/forgot-password")).text();
+  assert.match(forgotPage, /ลืมรหัสผ่าน/);
+  assert.equal((await requestReset(resetEmail, "https://cross-origin.invalid")).status, 403);
+  for (const address of [resetEmail, `${randomUUID()}@example.test`]) {
+    const requested = await requestReset(address);
+    assert.equal(requested.status, 202);
+    assert.equal(requested.headers.get("cache-control"), "no-store");
+    assert.equal(requested.headers.get("set-cookie"), null);
+    assert.equal(await requested.text(), "");
+  }
+
+  const resetPage = await (await available(web + "/th/back-office/reset-password")).text();
+  assert.match(resetPage, /ตั้งรหัสผ่านใหม่/);
+  assert.match(resetPage, /noindex, nofollow/);
+  assert.ok(!resetPage.includes(resetToken));
+  const sessionBeforeReset = await requestLogin(web, { email: resetEmail, password });
+  assert.equal(sessionBeforeReset.status, 204);
+  const resetCookie = sessionBeforeReset.headers.get("set-cookie").split(";", 1)[0];
+  const newPassword = randomBytes(24).toString("base64url");
+  const completeReset = (origin) =>
+    fetch(web + "/api/auth/password-reset/complete", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", cookie: resetCookie },
+      body: JSON.stringify({ token: resetToken, password: newPassword }),
+    });
+  assert.equal((await completeReset("https://cross-origin.invalid")).status, 403);
+  const completedReset = await completeReset(web);
+  assert.equal(completedReset.status, 204);
+  assert.match(completedReset.headers.get("set-cookie"), /Max-Age=0/i);
+  assert.equal((await completeReset(web)).status, 401);
+  assert.equal(
+    (await fetch(portal, { headers: { cookie: resetCookie }, redirect: "manual" })).headers.get(
+      "location",
+    ),
+    "/th/back-office/sign-in",
+  );
+  assert.equal((await requestLogin(web, { email: resetEmail, password })).status, 401);
+  assert.equal((await requestLogin(web, { email: resetEmail, password: newPassword })).status, 204);
+  assert.match(
+    await (await available(signIn + "?passwordReset=complete")).text(),
+    /เปลี่ยนรหัสผ่านแล้ว/,
+  );
+  console.log("Back Office password reset smoke passed");
 }
 
 try {

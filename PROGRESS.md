@@ -96,6 +96,8 @@
 
 - [x] ต่อ HTTP ขอรีเซ็ตและตั้งรหัสผ่านใหม่ใน Nest — `POST /api/v1/admin/users/password-reset/request` ตอบ 202 และไม่มี body เหมือนกันสำหรับอีเมลที่ใช้ได้ บัญชีปิดใช้งาน และอีเมลที่ไม่มีบัญชี ส่วน `POST /api/v1/admin/users/password-reset/complete` รับลิงก์ใช้ครั้งเดียวและเพิกถอน session เดิมเมื่อสำเร็จ จำกัดคำขอแยกตามขั้นและตรวจ OpenAPI freshness, lint, format, typecheck, Nest build, PostgreSQL 65/65 และ Back Office HTTP smoke
 
+- [x] ต่อหน้าลืมรหัสผ่านและตั้งรหัสผ่านใหม่ใน Next — ส่งคำขอผ่าน BFF เดียวกันกับหน้ารับคำเชิญ แสดงผลตอบกลับทั่วไป ส่งโทเคนจาก URL fragment ตอนยืนยัน และล้าง session cookie ฝั่งเว็บเมื่อสำเร็จ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 65/65 และ HTTP smoke ครอบคลุม origin, รหัสเดิมใช้ไม่ได้และ session เดิมถูกเพิกถอน ตรวจ Chrome ที่ 360px/desktop ตั้งแต่ขอลิงก์ใน inbox Demo จนล็อกอินด้วยรหัสใหม่ และตรวจหน้ารับคำเชิญซ้ำ
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

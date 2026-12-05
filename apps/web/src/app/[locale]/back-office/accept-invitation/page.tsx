@@ -1,5 +1,5 @@
-import { InvitationScreen } from "@/features/identity/components/invitation-screen";
+import { PasswordLinkScreen } from "@/features/identity/components/password-link-screen";
 
 export default function AcceptInvitationPage() {
-  return <InvitationScreen />;
+  return <PasswordLinkScreen mode="invitation" />;
 }

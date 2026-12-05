@@ -6,12 +6,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useSyncExternalStore } from "react";
 import { useForm } from "react-hook-form";
 import type { BackOfficeMessages } from "@/i18n/messages/back-office/th";
-import { invitationSuccessPath } from "../back-office-routes";
 import { useAuthAction } from "../hooks/use-auth-action";
 import { CredentialField } from "./credential-field";
-import { invitationFormSchema } from "./invitation.schema";
+import { passwordLinkFormSchema } from "./password-link.schema";
 
-const endpoint = "/api/auth/accept-invitation";
 const fieldNames = ["password", "confirmation"] as const;
 
 function observeFragment(onChange: () => void) {
@@ -19,19 +17,29 @@ function observeFragment(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
-function readInvitationToken() {
+function readPasswordLinkToken() {
   return new URLSearchParams(window.location.hash.slice(1)).get("token") ?? "";
 }
 
-export function InvitationForm({ labels }: { labels: BackOfficeMessages["invitation"] }) {
-  const token = useSyncExternalStore(observeFragment, readInvitationToken, () => null);
+export function PasswordLinkForm({
+  labels,
+  endpoint,
+  successPath,
+  fieldPrefix,
+}: {
+  labels: BackOfficeMessages["invitation"];
+  endpoint: string;
+  successPath: string;
+  fieldPrefix: string;
+}) {
+  const token = useSyncExternalStore(observeFragment, readPasswordLinkToken, () => null);
   const { pending, error, submit } = useAuthAction();
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm({
-    resolver: zodResolver(invitationFormSchema(labels)),
+    resolver: zodResolver(passwordLinkFormSchema(labels)),
     defaultValues: { password: "", confirmation: "" },
   });
 
@@ -52,7 +60,7 @@ export function InvitationForm({ labels }: { labels: BackOfficeMessages["invitat
       noValidate
       aria-busy={busy}
       onSubmit={handleSubmit(({ password }) =>
-        submit(endpoint, invitationSuccessPath, {
+        submit(endpoint, successPath, {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ token, password }),
         }),
@@ -61,7 +69,7 @@ export function InvitationForm({ labels }: { labels: BackOfficeMessages["invitat
       {fieldNames.map((name) => (
         <CredentialField
           key={name}
-          id={`invitation-${name}`}
+          id={`${fieldPrefix}-${name}`}
           label={labels[name]}
           type="password"
           autoComplete="new-password"

@@ -2,18 +2,30 @@ import "server-only";
 import {
   acceptInvitation,
   changeAccountStatus,
+  completePasswordReset,
   issueInvitation,
   listUsers,
+  requestPasswordReset,
   type ChangeAccountStatusData,
+  type CompletePasswordResetData,
   type AcceptInvitationData,
   type ListUsersData,
   type ListUsersResponse,
+  type RequestPasswordResetData,
 } from "@46/api-client";
 import { readBackOfficeSessionToken } from "@/server/auth/session";
 import { getNestApiOptions } from "./config";
 
 export function submitInvitationAcceptance(body: AcceptInvitationData["body"]) {
   return acceptInvitation({ ...getNestApiOptions(), body });
+}
+
+export function requestAccountPasswordReset(body: RequestPasswordResetData["body"]) {
+  return requestPasswordReset({ ...getNestApiOptions(), body });
+}
+
+export function completeAccountPasswordReset(body: CompletePasswordResetData["body"]) {
+  return completePasswordReset({ ...getNestApiOptions(), body });
 }
 
 export function sendAccountInvitation(userId: string, token: string) {

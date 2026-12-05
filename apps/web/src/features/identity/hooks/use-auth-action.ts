@@ -8,14 +8,20 @@ export function useAuthAction() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<AuthError>();
 
-  function submit(endpoint: string, destination: string, request: RequestInit) {
+  function submit(
+    endpoint: string,
+    destination: string | (() => void),
+    request: RequestInit,
+    successStatus: 202 | 204 = 204,
+  ) {
     if (pending) return;
     setError(undefined);
     startTransition(async () => {
       try {
         const result = await fetch(endpoint, { ...request, method: "POST" });
-        if (result.status === 204) {
-          window.location.replace(destination);
+        if (result.status === successStatus) {
+          if (typeof destination === "string") window.location.replace(destination);
+          else destination();
           return;
         }
         if (result.status === 429) setError("rateLimited");
