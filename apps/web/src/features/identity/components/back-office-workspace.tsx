@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { backOfficeLocale } from "@/i18n/locales";
 import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { siteName } from "@/site";
-import { accountListPath, backOfficePath } from "../back-office-routes";
+import { accountListPath, auditEventsPath, backOfficePath } from "../back-office-routes";
 import { SignOutButton } from "./sign-out-button";
 
 export function BackOfficeWorkspace({
@@ -12,13 +12,14 @@ export function BackOfficeWorkspace({
   showSignOut = true,
 }: {
   children: ReactNode;
-  active: "overview" | "users";
+  active: "overview" | "users" | "audit";
   showSignOut?: boolean;
 }) {
-  const { backOffice, accounts } = backOfficeMessages;
+  const { backOffice, accounts, audit } = backOfficeMessages;
   const menu = {
     overview: { label: backOffice.overview, href: backOfficePath },
     users: { label: accounts.heading, href: accountListPath() },
+    audit: { label: audit.heading, href: auditEventsPath },
   };
 
   return (

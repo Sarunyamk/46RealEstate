@@ -7,7 +7,7 @@ import { accountListQuerySchema } from "../account-list-query";
 import { accountListPath, createAccountPath, signInPath } from "../back-office-routes";
 import { AccountColumnFilterPreview } from "./account-column-filter-preview";
 import { AccountListControls } from "./account-list-controls";
-import { AccountListPagination } from "./account-list-pagination";
+import { BackOfficeTablePagination } from "./back-office-table-pagination";
 import { AccountListTable } from "./account-list-table";
 import { AccountActionFeedback } from "./account-action-feedback";
 import { BackOfficeWorkspace } from "./back-office-workspace";
@@ -80,13 +80,12 @@ export async function AccountListScreen({
             ) : (
               <p className="rounded-lg border border-border bg-card p-5">{accounts.empty}</p>
             )}
-            <AccountListPagination
-              labels={accounts}
-              status={query?.status}
+            <BackOfficeTablePagination
+              navigationLabel={accounts.pagination}
+              path={accountListPath({ status: query?.status })}
               page={result.data.page}
               pageSize={result.data.pageSize}
               totalPages={result.data.totalPages}
-              hasNextPage={result.data.hasNextPage}
             />
           </AccountActionFeedback>
         )}

@@ -110,7 +110,7 @@
 
 - [x] เพิ่มชื่อผู้ดำเนินการและชื่อบัญชีเป้าหมายใน Audit Event read response — Nest ส่งชื่อที่แสดงปัจจุบันของบัญชีในรายการตามสิทธิ์และรองรับเหตุการณ์ที่ไม่มีผู้ดำเนินการ ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 74/74 และ Back Office HTTP smoke แก้ fixture บทบาทที่ใช้ร่วมกันเพื่อให้ทดสอบพร้อมกันได้
 
-- [-] หน้า Audit Events ใน Next — Resume ที่ `audit-event-table.tsx` ใช้ชื่อที่แสดงแทนรหัสของทั้งผู้ดำเนินการและบัญชีที่เกี่ยวข้อง ตรวจด้วย HTTP และ Chrome แล้วเปิด Demo ใหม่
+- [x] Product Owner รับหน้า Audit Events ใน Next — แสดงชื่อผู้ดำเนินการพร้อมบทบาทและชื่อบัญชีที่เกี่ยวข้อง ใช้ข้อความภาษาไทยเมื่อไม่มีชื่อ ตารางใช้ตัวแบ่งหน้าร่วมกับรายชื่อบัญชีและมี skeleton ผ่าน Next production build, lint, format, typecheck, PostgreSQL 74/74 และ Back Office HTTP smoke ตรวจผลใน Chrome 360px และ 1440px ยืนยันชื่อและไม่มี UUID ในตาราง การเลื่อนด้วยคีย์บอร์ด เลขหน้า และเปลี่ยนจำนวนรายการต่อหน้า
 
 ## Phase Status
 

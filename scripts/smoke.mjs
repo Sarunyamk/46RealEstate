@@ -43,6 +43,8 @@ async function testBackOffice() {
   const { PrismaClient } = await import("../apps/api/dist/generated/prisma/client.js");
   const { Argon2idPasswordHasher } =
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
+  const { AUDIT_EVENTS_READ_CAPABILITY } =
+    await import("../apps/api/dist/modules/audit/audit.constants.js");
   const {
     ACCOUNT_CREATE_CAPABILITY,
     USER_LIST_CAPABILITY: capabilityKey,
@@ -97,6 +99,7 @@ async function testBackOffice() {
       ACCOUNT_STATUS_CAPABILITY,
       INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,
+      AUDIT_EVENTS_READ_CAPABILITY,
     ];
     await prisma.capability.createMany({
       data: adminCapabilities.map((key) => ({ key })),
@@ -557,6 +560,33 @@ async function testBackOffice() {
   assert.match(createdList, /เพิ่มบัญชีแล้ว บัญชีอยู่ในสถานะรอรับคำเชิญ/);
   assert.match(createdList, /aria-label="ออกคำเชิญ New account smoke fixture"/);
   console.log("Back Office account creation smoke passed");
+
+  const auditPath = "/th/back-office/audit-events";
+  const auditGuest = await fetch(web + auditPath, { redirect: "manual" });
+  assert.equal(auditGuest.headers.get("location"), "/th/back-office/sign-in");
+  const auditPage = await readAccounts(auditPath);
+  assert.equal(auditPage.status, 200);
+  assert.match(auditPage.headers.get("cache-control"), /no-store/);
+  const auditHtml = await auditPage.text();
+  assert.match(auditHtml, /<table[^>]*ประวัติการจัดการบัญชี/);
+  assert.match(auditHtml, /<time dateTime=/i);
+  assert.match(auditHtml, /ออกคำเชิญ/);
+  const auditCells = Array.from(auditHtml.matchAll(/<td\b[^>]*>(.*?)<\/td>/gs), ([, cell]) => cell);
+  assert.ok(auditCells.some((cell) => cell.includes("Account list administrator")));
+  assert.ok(auditCells.some((cell) => cell.includes("New account smoke fixture")));
+  assert.doesNotMatch(auditCells.join(" "), /[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}/i);
+  assert.doesNotMatch(auditHtml, /ตั้งรหัสผ่านใหม่/);
+  assert.ok(!auditHtml.includes(createEmail));
+  const auditForbidden = await fetch(web + auditPath, { headers: { cookie: viewerCookie } });
+  const auditForbiddenHtml = await auditForbidden.text();
+  assert.match(auditForbiddenHtml, /คุณไม่มีสิทธิ์ดูประวัติการจัดการบัญชี/);
+  assert.doesNotMatch(auditForbiddenHtml, /<table/);
+  const invalidAudit = await (await readAccounts(auditPath + "?page=1&page=2")).text();
+  assert.match(invalidAudit, /เลขหน้าหรือจำนวนรายการต่อหน้าไม่ถูกต้อง/);
+  const auditEnglish = await fetch(web + auditPath.replace("/th/", "/en/"), { redirect: "manual" });
+  assert.equal(auditEnglish.status, 308);
+  assert.equal(auditEnglish.headers.get("location"), auditPath);
+  console.log("Back Office Audit Events smoke passed");
 }
 
 try {

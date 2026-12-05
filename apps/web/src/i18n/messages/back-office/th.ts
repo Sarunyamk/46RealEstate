@@ -78,10 +78,6 @@ export const backOfficeMessages = {
     invalidQuery: "ลิงก์ตัวกรองหรือเลขหน้าไม่ถูกต้อง",
     clearFilters: "กลับไปดูรายชื่อทั้งหมด",
     pagination: "หน้ารายชื่อบัญชี",
-    rowsPerPage: "รายการต่อหน้า",
-    pageLink: "หน้า",
-    previous: "ก่อนหน้า",
-    next: "ถัดไป",
     create: {
       heading: "เพิ่มบัญชี",
       description: "บันทึกข้อมูลบัญชีไว้ก่อน แล้วออกคำเชิญเมื่อพร้อม",
@@ -148,11 +144,43 @@ export const backOfficeMessages = {
       unavailable: "ยกเลิกคำเชิญไม่ได้ กรุณาลองอีกครั้ง",
     },
   },
+  pagination: { rowsPerPage: "รายการต่อหน้า", pageLink: "หน้า", previous: "ก่อนหน้า", next: "ถัดไป" },
+  audit: {
+    heading: "ประวัติการจัดการบัญชี",
+    description: "ตรวจสอบรายการเปลี่ยนแปลงบัญชีตามสิทธิ์ของคุณ",
+    loading: "กำลังโหลดประวัติการจัดการบัญชี",
+    forbidden: "คุณไม่มีสิทธิ์ดูประวัติการจัดการบัญชี",
+    empty: "ยังไม่มีประวัติการจัดการบัญชีที่แสดงได้",
+    invalidQuery: "เลขหน้าหรือจำนวนรายการต่อหน้าไม่ถูกต้อง",
+    firstPage: "ไปหน้าแรกของประวัติ",
+    retry: "ลองโหลดอีกครั้ง",
+    pagination: "หน้าประวัติการจัดการบัญชี",
+    rowNumber: "ลำดับ",
+    action: "การดำเนินการ",
+    actor: "ผู้ดำเนินการ",
+    target: "บัญชีที่เกี่ยวข้อง",
+    occurredAt: "เวลาที่ดำเนินการ",
+    result: "ผลลัพธ์",
+    unknownAction: "การเปลี่ยนแปลงบัญชี",
+    unknownActor: "ไม่ระบุผู้ดำเนินการ",
+    unknownTarget: "ไม่ระบุบัญชี",
+    results: { SUCCEEDED: "สำเร็จ", DENIED: "ถูกปฏิเสธ", FAILED: "ไม่สำเร็จ" },
+    actions: {
+      "user.account.created": "เพิ่มบัญชี",
+      "user.invitation.issued": "ออกคำเชิญ",
+      "user.invitation.cancelled": "ยกเลิกคำเชิญ",
+      "user.invitation.accepted": "รับคำเชิญ",
+      "user.deactivated": "ปิดใช้งานบัญชี",
+      "user.reactivated": "เปิดใช้งานบัญชี",
+      "user.password.reset.requested": "ขอรีเซ็ตรหัสผ่าน",
+      "user.password.reset": "ตั้งรหัสผ่านใหม่",
+    },
+  },
 };
 
 export type BackOfficeMessages = typeof backOfficeMessages;
 
-export function formatAccountPageSummary(page: string, total: string): string {
+export function formatBackOfficePageSummary(page: string, total: string): string {
   return `หน้า ${page} จาก ${total}`;
 }
 
