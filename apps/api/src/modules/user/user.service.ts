@@ -78,8 +78,12 @@ export class UserService {
   ) {}
 
   async hasCapability(userId: string, capabilityKey: string): Promise<boolean> {
+    return (await this.roleWithCapability(userId, capabilityKey)) !== null;
+  }
+
+  async roleWithCapability(userId: string, capabilityKey: string): Promise<string | null> {
     const context = await this.users.findCapabilityContext(userId, capabilityKey);
-    return context !== null && this.permitsCapability(context);
+    return context && this.permitsCapability(context) ? context.actorRole : null;
   }
 
   async listUsers(actorId: string, query: UserListQuery) {

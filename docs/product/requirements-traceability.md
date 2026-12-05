@@ -32,7 +32,7 @@
 | FR-A10 Discovery Collections | Collection manager/Home/search | DiscoveryCollection | Rule validation, result preview, placement/schedule and publish gate |
 | I18N | Every public route/editor | Translation records | Locale switch, localized slug, fallback prohibition at publish |
 | SEO | Public pages | Server metadata + governed content | Canonical, hreflang, robots, sitemap, schema and CWV checks |
-| Security/Audit | All privileged flows | Capability policy, AuditEvent | API authorization matrix and append-oriented audit evidence |
+| Security/Audit | All privileged flows | Capability policy, AuditEvent | API authorization matrix and append-oriented audit evidence. [Audit Events HTTP tests](../../apps/api/test/audit-events.test.mjs) verify capability and role scope, safe response projection, pagination and read attribution. |
 
 ## Gate Rule
 

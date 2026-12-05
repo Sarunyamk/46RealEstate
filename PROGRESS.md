@@ -106,6 +106,8 @@
 
 - [x] ต่อฟอร์มเพิ่มบัญชีฝั่ง Next — Product Owner รับงานแล้ว หน้า `/th/back-office/users/new` ใช้ฟอร์ม React Hook Form, Zod และ shadcn พร้อมตัวเลือกบทบาทจาก Nest บันทึกผ่าน BFF `/api/users` แล้วกลับไปรายชื่อรอรับคำเชิญ ผ่าน lint, format, typecheck, OpenAPI freshness, Next production build, PostgreSQL 70/70 และ Back Office HTTP smoke ตรวจ Chrome ที่ 360px และ 1440px ครอบคลุมคีย์บอร์ด โฟกัสและข้อความเมื่อกรอกไม่ครบ อีเมลซ้ำ และบัญชีใหม่ในรายชื่อพร้อมปุ่มออกคำเชิญ
 
+- [x] Product Owner รับชุด Audit Event query ฝั่ง Nest ตาม [`AUDIT-Q01: A`](./docs/planning/open-items.md#phase-1--audit-event-visibility) — `GET /api/v1/admin/audit-events` กรองสิทธิ์ก่อนนับและแบ่งหน้า ส่งเฉพาะ metadata และบันทึกการเปิดดู ผ่าน Nest build, lint, format, typecheck, OpenAPI freshness, PostgreSQL 74/74 (Audit HTTP 4 เคส) และ Back Office smoke ชุดทดสอบตั้งค่า `audit.events.read` ในฐานชั่วคราว ส่วนฐานที่จะใช้งานต้องจัดสิทธิ์ตาม Role/Capability
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

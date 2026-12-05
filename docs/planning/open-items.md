@@ -96,6 +96,10 @@ Decision IDs:
 
 ยืนยันเมื่อ 2026-12-04 รายละเอียดอยู่ใน [Internal User lifecycle](../product/roles-permissions.md#internal-user-lifecycle)
 
+## Phase 1 — Audit Event Visibility
+
+- [x] `AUDIT-Q01: A` — ยืนยัน 2026-12-05 ดู [Audit Event Visibility](../product/roles-permissions.md#audit-event-visibility)
+
 ## Phase 1 — Back Office Sign-in Scope
 
 - [x] Product Owner ยกเลิก MFA และปิด `MFA-Q01–Q03` เมื่อ 2026-12-04 ข้อกำหนดปัจจุบันอยู่ใน [FR-A01](../product/feature-requirements.md#fr-a01-authentication-and-accounts)

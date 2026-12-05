@@ -6,7 +6,7 @@
 
 - Stage: Phase 1 — Identity, Access and Audit
 - Production implementation: Product Owner อนุมัติ Phase 1 เมื่อ 2026-12-03
-- Active objective: Audit Event query foundation ฝั่ง Nest ใน Phase 1
+- Active objective: หน้า Audit Events ใน Back Office ฝั่ง Next ตาม `AUDIT-Q01: A`
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-เตรียม Audit Event query foundation ตาม [Implementation Plan](./docs/planning/implementation-plan.md#phase-1--identity-access-and-audit-foundation) และ [Roles and Permissions](./docs/product/roles-permissions.md) ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+ต่อหน้า Audit Events ฝั่ง Next ด้วย generated OpenAPI client แล้วส่งพรีวิวให้ตรวจ ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 1 Review Order
 

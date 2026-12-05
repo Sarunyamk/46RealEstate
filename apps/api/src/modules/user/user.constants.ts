@@ -19,3 +19,14 @@ export const STAFF_ACCOUNT_ROLES = ["manager", "agent"] as const;
 export const MANAGED_ACCOUNT_ROLES = ["admin", ...STAFF_ACCOUNT_ROLES] as const;
 export const ACCOUNT_DISPLAY_NAME_MAX_LENGTH = 160;
 export const USER_LIST_MAX_PAGE = 1000;
+export const ACCOUNT_MANAGEMENT_AUDIT_ACTIONS = {
+  created: "user.account.created",
+  invitationIssued: "user.invitation.issued",
+  invitationCancelled: "user.invitation.cancelled",
+  deactivated: "user.deactivated",
+  reactivated: "user.reactivated",
+} as const;
+export const PASSWORD_RESET_AUDIT_ACTIONS = {
+  requested: "user.password.reset.requested",
+  completed: "user.password.reset",
+} as const;

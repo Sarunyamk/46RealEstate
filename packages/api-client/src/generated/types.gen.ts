@@ -732,3 +732,69 @@ export type ChangeAccountStatusResponses = {
 };
 
 export type ChangeAccountStatusResponse = ChangeAccountStatusResponses[keyof ChangeAccountStatusResponses];
+
+export type ListAuditEventsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/admin/audit-events';
+};
+
+export type ListAuditEventsErrors = {
+    /**
+     * Invalid query
+     */
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Invalid session
+     */
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Insufficient permission
+     */
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListAuditEventsError = ListAuditEventsErrors[keyof ListAuditEventsErrors];
+
+export type ListAuditEventsResponses = {
+    200: {
+        items: Array<{
+            id: string;
+            actorId: string | null;
+            actorRoleKey: string | null;
+            targetId: string | null;
+            action: string;
+            result: 'SUCCEEDED' | 'DENIED' | 'FAILED';
+            occurredAt: string;
+            createdAt: string;
+        }>;
+        page: number;
+        pageSize: number;
+        totalItems: number;
+        totalPages: number;
+    };
+};
+
+export type ListAuditEventsResponse = ListAuditEventsResponses[keyof ListAuditEventsResponses];

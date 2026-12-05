@@ -67,6 +67,12 @@ Public actors cannot create, edit or publish Property/Listing records.
 - Reactivation changes a previously active `DISABLED` account to `ACTIVE`. The user signs in again with their existing password.
 - Account status changes require the account-status capability and the actor and target roles listed above. A Superadmin account is protected from this workflow. Invitation cancellation is a separate operation for `INVITED` accounts.
 
+## Audit Event Visibility
+
+- Reading Internal User Audit Events requires an active session and the `audit.events.read` capability. Superadmin can review all Internal User events, including password resets.
+- Admin can review account creation, invitation issuance and cancellation, and deactivation and reactivation for Manager and Agent accounts within the account-management role scope.
+- Manager can review events attributed to their own account, except password-reset events. Agent has no access.
+
 ## Resource Lifecycle
 
 - Published Property/Listing cannot be hard-deleted; use Archive.

@@ -24,10 +24,12 @@ import type {
   UserRepositoryPort,
 } from "./interfaces/user-repository.interface.js";
 import {
+  ACCOUNT_MANAGEMENT_AUDIT_ACTIONS,
   ACCOUNT_CREATE_CAPABILITY,
   ACCOUNT_STATUS_CAPABILITY,
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
+  PASSWORD_RESET_AUDIT_ACTIONS,
 } from "./user.constants.js";
 
 const userStatusFor = {
@@ -75,7 +77,7 @@ export class UserRepository implements UserRepositoryPort {
             actorId,
             actorRoleKey: actor.actorRole,
             capabilityKey: ACCOUNT_CREATE_CAPABILITY,
-            action: "user.account.created",
+            action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.created,
             targetType: "InternalUser",
             targetId: account.id,
             result: "SUCCEEDED",
@@ -194,7 +196,10 @@ export class UserRepository implements UserRepositoryPort {
             actorId,
             actorRoleKey: actor.actorRole,
             capabilityKey: ACCOUNT_STATUS_CAPABILITY,
-            action: status === "DISABLED" ? "user.deactivated" : "user.reactivated",
+            action:
+              status === "DISABLED"
+                ? ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.deactivated
+                : ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.reactivated,
             targetType: "InternalUser",
             targetId: userId,
             result: "SUCCEEDED",
@@ -283,7 +288,7 @@ export class UserRepository implements UserRepositoryPort {
             actorId,
             actorRoleKey: actorRole,
             capabilityKey: INVITATION_ISSUE_CAPABILITY,
-            action: "user.invitation.issued",
+            action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.invitationIssued,
             targetType: "InternalUser",
             targetId: userId,
             result: "SUCCEEDED",
@@ -322,7 +327,7 @@ export class UserRepository implements UserRepositoryPort {
             actorId,
             actorRoleKey: actorRole,
             capabilityKey: INVITATION_CANCEL_CAPABILITY,
-            action: "user.invitation.cancelled",
+            action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.invitationCancelled,
             targetType: "InternalUser",
             targetId: userId,
             result: "SUCCEEDED",
@@ -383,7 +388,7 @@ export class UserRepository implements UserRepositoryPort {
         if (!expiresAt) return null;
         await tx.auditEvent.create({
           data: {
-            action: "user.password.reset.requested",
+            action: PASSWORD_RESET_AUDIT_ACTIONS.requested,
             targetType: "InternalUser",
             targetId: user.id,
             result: "SUCCEEDED",
@@ -447,7 +452,7 @@ export class UserRepository implements UserRepositoryPort {
           data: {
             actorId: user.id,
             actorRoleKey: updated.role.key,
-            action: isReset ? "user.password.reset" : "user.invitation.accepted",
+            action: isReset ? PASSWORD_RESET_AUDIT_ACTIONS.completed : "user.invitation.accepted",
             targetType: "InternalUser",
             targetId: user.id,
             result: "SUCCEEDED",
