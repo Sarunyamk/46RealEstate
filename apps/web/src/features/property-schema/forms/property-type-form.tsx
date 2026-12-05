@@ -1,0 +1,114 @@
+"use client";
+
+import { Button } from "@46/ui/button";
+import { Field } from "@46/ui/field";
+import { FieldLabel } from "@46/ui/field-label";
+import { FieldError } from "@46/ui/field-error";
+import { Input } from "@46/ui/input";
+import { NativeSelect } from "@46/ui/native-select";
+import { NativeSelectOption } from "@46/ui/native-select-option";
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useForm } from "react-hook-form";
+import { useAuthAction } from "@/features/identity/hooks/use-auth-action";
+import { propertySchemaMessages as labels } from "@/i18n/messages/back-office/property-schema.th";
+import { propertyTypesPath } from "../property-type-routes";
+import { propertyTypeFormSchema, propertyTypeGroups } from "./property-type.schema";
+
+const textFields = ["key", "nameTh", "nameEn"] as const;
+function mapError(status: number) {
+  if (status === 409) return "conflict";
+  if (status === 403) return "forbidden";
+}
+
+export function PropertyTypeForm() {
+  const { pending, error, submit } = useAuthAction(mapError);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(propertyTypeFormSchema),
+    defaultValues: { key: "", nameTh: "", nameEn: "", group: "" },
+  });
+  return (
+    <form
+      action="/api/property-types"
+      method="post"
+      noValidate
+      aria-busy={pending}
+      className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6"
+      onSubmit={handleSubmit((body) =>
+        submit(
+          "/api/property-types",
+          `${propertyTypesPath}?created=1`,
+          {
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body),
+          },
+          201,
+        ),
+      )}
+    >
+      {textFields.map((name) => {
+        const id = `property-type-${name}`;
+        return (
+          <Field key={name} data-invalid={errors[name] ? true : undefined}>
+            <FieldLabel htmlFor={id}>{labels[name]}</FieldLabel>
+            <Input
+              className="min-h-11 px-3 md:text-base"
+              id={id}
+              autoComplete="off"
+              required
+              aria-invalid={Boolean(errors[name])}
+              aria-describedby={
+                errors[name] ? `${id}-error` : name === "key" ? `${id}-hint` : undefined
+              }
+              {...register(name)}
+            />
+            {name === "key" && (
+              <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+                {labels.keyHint}
+              </p>
+            )}
+            {errors[name] && <FieldError id={`${id}-error`} errors={[errors[name]]} />}
+          </Field>
+        );
+      })}
+      <Field data-invalid={errors.group ? true : undefined}>
+        <FieldLabel htmlFor="property-type-group">{labels.group}</FieldLabel>
+        <NativeSelect
+          id="property-type-group"
+          className="w-full"
+          required
+          aria-invalid={Boolean(errors.group)}
+          aria-describedby={errors.group ? "property-type-group-error" : undefined}
+          {...register("group")}
+        >
+          <NativeSelectOption value="" disabled>
+            {labels.chooseGroup}
+          </NativeSelectOption>
+          {propertyTypeGroups.map((group) => (
+            <NativeSelectOption key={group} value={group}>
+              {labels.groups[group]}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {errors.group && <FieldError id="property-type-group-error" errors={[errors.group]} />}
+      </Field>
+      {error && <FieldError>{labels[error]}</FieldError>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          {pending ? labels.pending : labels.submit}
+        </Button>
+        <Link
+          href={propertyTypesPath}
+          prefetch={false}
+          className="inline-flex min-h-11 items-center text-sm underline"
+        >
+          {labels.back}
+        </Link>
+      </div>
+    </form>
+  );
+}

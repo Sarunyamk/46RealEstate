@@ -126,6 +126,9 @@
   - Product Owner รับงานแล้ว เตรียมเปิดหน้า Next โดยใช้ฐานพัฒนาเดียวกับ Prisma Studio
 - [x] คืน Demo เพิ่มบัญชีที่พอร์ต `56529` — process เดิมส่งหน้าเว็บพร้อมไฟล์ static ของ build ก่อนหน้า เปิด preview ด้วย build ปัจจุบันแล้ว หน้าเพิ่มบัญชีตอบ HTTP 200 และโหลดไฟล์ครบ 9/9 ทดสอบ Chrome บนมือถือ/เดสก์ท็อป ทั้งกรอกข้อมูล ตรวจอีเมลซ้ำ สร้างบัญชี และเห็นปุ่มออกคำเชิญ หลัง build Next รอบใหม่ให้รีสตาร์ต Demo ที่ใช้ build directory เดียวกันก่อนแชร์ลิงก์
 
+- [x] Product Owner รับหน้าสร้างและดูรายการ Property Type ฝั่ง Next — `features/property-schema` และ BFF `/api/property-types` ใช้ React Hook Form/Zod และ shadcn มี pagination, skeleton, inline validation และข้อผิดพลาดคีย์ซ้ำ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 86/86 และ Back Office smoke รวม Property Types ใหม่ ตรวจ Chrome 360px/1440px การกรอก การคืนโฟกัสเมื่อ validation ล้มเหลว คีย์ซ้ำ และผลหลังสร้าง
+  - ตรวจรับแล้ว [หน้ารีวิว](http://127.0.0.1:56532/th/back-office/property-types) ใช้ฐาน `46_realestate` พอร์ต 5432 ตาราง `property_types` มีรายการที่สร้างผ่าน Chrome ชื่อ `Demo ที่ดินตรวจระบบ` คีย์ `demo-land-review-1796485077153` ตรวจอ่านจาก DB ตรงกัน เปิด [Prisma Studio](http://localhost:51212/#schema=public&table=property_types&view=table) ให้ดูฐานเดียวกันแล้ว อัปเดต Shared Catalog และ traceability ตามชุดที่รับแล้ว
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

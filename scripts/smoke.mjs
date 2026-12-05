@@ -45,6 +45,8 @@ async function testBackOffice() {
     await import("../apps/api/dist/platform/password-hasher/adapters/argon2id-password-hasher.js");
   const { AUDIT_EVENTS_READ_CAPABILITY } =
     await import("../apps/api/dist/modules/audit/audit.constants.js");
+  const { PROPERTY_SCHEMA_MANAGE_CAPABILITY } =
+    await import("../apps/api/dist/modules/property-schema/property-schema.constants.js");
   const {
     ACCOUNT_CREATE_CAPABILITY,
     ACCOUNT_ROLE_CAPABILITY,
@@ -102,6 +104,7 @@ async function testBackOffice() {
       INVITATION_CANCEL_CAPABILITY,
       INVITATION_ISSUE_CAPABILITY,
       AUDIT_EVENTS_READ_CAPABILITY,
+      PROPERTY_SCHEMA_MANAGE_CAPABILITY,
     ];
     await prisma.capability.createMany({
       data: adminCapabilities.map((key) => ({ key })),
@@ -633,6 +636,44 @@ async function testBackOffice() {
   assert.equal(changedAccount.canIssueInvitation, true);
   assert.equal(changedAccount.cancellableInvitationId, undefined);
   console.log("Back Office role change smoke passed");
+
+  const typePath = "/th/back-office/property-types";
+  const guestTypes = await fetch(web + typePath, { redirect: "manual" });
+  assert.equal(guestTypes.headers.get("location"), "/th/back-office/sign-in");
+  const typeForm = await (await readAccounts(typePath + "/new")).text();
+  assert.match(typeForm, /id="property-type-nameTh"/);
+  assert.match(typeForm, /id="property-type-nameEn"/);
+  assert.match(typeForm, /id="property-type-group"/);
+  const forbiddenTypes = await (
+    await fetch(web + typePath, { headers: { cookie: viewerCookie } })
+  ).text();
+  assert.match(forbiddenTypes, /คุณไม่มีสิทธิ์จัดการประเภททรัพย์/);
+  const typeKey = `smoke-${randomUUID()}`;
+  const typeName = `ประเภททดสอบ ${randomUUID()}`;
+  const postType = (origin, session) =>
+    fetch(web + "/api/property-types", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", ...(session && { cookie: session }) },
+      body: JSON.stringify({
+        key: typeKey,
+        group: "LAND",
+        nameTh: typeName,
+        nameEn: "Land smoke fixture",
+      }),
+    });
+  assert.equal((await postType("https://invalid-origin.test", adminCookie)).status, 403);
+  assert.equal((await postType(web)).status, 401);
+  assert.equal((await postType(web, viewerCookie)).status, 403);
+  const savedType = await postType(web, adminCookie);
+  assert.equal(savedType.status, 201);
+  assert.equal(savedType.headers.get("cache-control"), "no-store");
+  assert.equal((await postType(web, adminCookie)).status, 409);
+  const typeList = await (await readAccounts(typePath + "?created=1")).text();
+  assert.ok(typeList.includes(typeName));
+  assert.ok(typeList.includes(typeKey));
+  assert.match(typeList, /เพิ่มประเภททรัพย์แล้ว/);
+  assert.match(typeList, /ที่ดิน/);
+  console.log("Back Office Property Types smoke passed");
 }
 
 try {

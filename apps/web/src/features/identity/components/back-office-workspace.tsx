@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { backOfficeLocale } from "@/i18n/locales";
 import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { siteName } from "@/site";
+import { propertyTypesPath } from "@/features/property-schema/property-type-routes";
+import { propertySchemaMessages } from "@/i18n/messages/back-office/property-schema.th";
 import { accountListPath, auditEventsPath, backOfficePath } from "../back-office-routes";
 import { SignOutButton } from "./sign-out-button";
 
@@ -12,7 +14,7 @@ export function BackOfficeWorkspace({
   showSignOut = true,
 }: {
   children: ReactNode;
-  active: "overview" | "users" | "audit";
+  active: "overview" | "users" | "audit" | "propertyTypes";
   showSignOut?: boolean;
 }) {
   const { backOffice, accounts, audit } = backOfficeMessages;
@@ -20,6 +22,7 @@ export function BackOfficeWorkspace({
     overview: { label: backOffice.overview, href: backOfficePath },
     users: { label: accounts.heading, href: accountListPath() },
     audit: { label: audit.heading, href: auditEventsPath },
+    propertyTypes: { label: propertySchemaMessages.heading, href: propertyTypesPath },
   };
 
   return (
