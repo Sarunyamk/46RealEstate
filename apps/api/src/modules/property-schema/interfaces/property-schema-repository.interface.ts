@@ -21,14 +21,32 @@ export interface PropertyTypePage {
   pageSize: number;
 }
 
+export interface PropertyTypeMutationActor {
+  actorId: string;
+  actorSessionId: string;
+  correlationId: string;
+}
+
+export interface PropertyTypeUpdate {
+  nameTh?: string;
+  nameEn?: string;
+  group?: PropertyTypeInput["group"];
+}
+
 export interface PropertySchemaRepositoryPort {
   createType(
-    input: PropertyTypeInput & { actorId: string; actorSessionId: string; correlationId: string },
+    input: PropertyTypeInput & PropertyTypeMutationActor,
     authorize: () => Promise<string | null>,
   ): Promise<
     | { status: "created"; id: string }
     | { status: "invalid-session" | "forbidden" | "duplicate-key" }
   >;
+  updateType(
+    input: PropertyTypeMutationActor & { typeId: string; changes: PropertyTypeUpdate },
+    authorize: () => Promise<string | null>,
+  ): Promise<{
+    status: "updated" | "unchanged" | "invalid-session" | "forbidden" | "not-found" | "archived";
+  }>;
   listTypes(
     query: PropertyTypePage,
   ): Promise<{ records: PropertyTypeRecord[]; totalItems: number }>;

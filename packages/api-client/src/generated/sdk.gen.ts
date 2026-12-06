@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -173,6 +173,19 @@ export const listPropertyTypes = <ThrowOnError extends boolean = false>(options?
 export const createPropertyType = <ThrowOnError extends boolean = false>(options: Options<CreatePropertyTypeData, ThrowOnError>): RequestResult<CreatePropertyTypeResponses, CreatePropertyTypeErrors, ThrowOnError> => (options.client ?? client).post<CreatePropertyTypeResponses, CreatePropertyTypeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/property-types',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Update the bilingual names or group of an active Property Type.
+ */
+export const updatePropertyType = <ThrowOnError extends boolean = false>(options: Options<UpdatePropertyTypeData, ThrowOnError>): RequestResult<UpdatePropertyTypeResponses, UpdatePropertyTypeErrors, ThrowOnError> => (options.client ?? client).patch<UpdatePropertyTypeResponses, UpdatePropertyTypeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/property-types/{typeId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

@@ -129,6 +129,10 @@
 - [x] Product Owner รับหน้าสร้างและดูรายการ Property Type ฝั่ง Next — `features/property-schema` และ BFF `/api/property-types` ใช้ React Hook Form/Zod และ shadcn มี pagination, skeleton, inline validation และข้อผิดพลาดคีย์ซ้ำ ผ่าน lint, format, typecheck, Next production build, PostgreSQL 86/86 และ Back Office smoke รวม Property Types ใหม่ ตรวจ Chrome 360px/1440px การกรอก การคืนโฟกัสเมื่อ validation ล้มเหลว คีย์ซ้ำ และผลหลังสร้าง
   - ตรวจรับแล้ว [หน้ารีวิว](http://127.0.0.1:56532/th/back-office/property-types) ใช้ฐาน `46_realestate` พอร์ต 5432 ตาราง `property_types` มีรายการที่สร้างผ่าน Chrome ชื่อ `Demo ที่ดินตรวจระบบ` คีย์ `demo-land-review-1796485077153` ตรวจอ่านจาก DB ตรงกัน เปิด [Prisma Studio](http://localhost:51212/#schema=public&table=property_types&view=table) ให้ดูฐานเดียวกันแล้ว อัปเดต Shared Catalog และ traceability ตามชุดที่รับแล้ว
 
+- [x] Product Owner รับ API แก้ไข Property Type ฝั่ง Nest — `PATCH /api/v1/admin/property-types/{typeId}` รับชื่อไทย/อังกฤษหรือกลุ่มอย่างน้อยหนึ่งค่า เก็บคีย์ ผู้สร้าง และเวลาสร้างเดิม ตรวจ session, role/capability และสถานะ archive ล็อกแถวก่อนแก้และบันทึก Audit Event ใน transaction เดียวกัน การส่งค่าเดิมไม่เขียน timestamp หรือ audit ซ้ำ
+  - Evidence: Nest build, OpenAPI freshness, lint, format, workspace typecheck, PostgreSQL 90/90 และ Back Office smoke ผ่าน ทดสอบ partial updates พร้อมกัน การส่งซ้ำ สิทธิ์ที่ถูกปฏิเสธ payload/UUID ผิด แถว archive และ rollback
+  - Product Owner รับชุด Nest แล้ว ซ่อม dependency ตาม frozen lockfile และใช้ virtual store ใน `node_modules/.pnpm-property-edit` ของโปรเจกต์แล้ว
+
 ## Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)

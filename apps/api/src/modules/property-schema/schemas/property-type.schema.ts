@@ -11,6 +11,10 @@ export const propertyTypeInputSchema = z.strictObject({
   nameEn: z.string().trim().min(1).max(160),
 });
 export const propertyTypeCreatedSchema = z.object({ id: z.uuid() });
+export const propertyTypeUpdateSchema = propertyTypeInputSchema
+  .omit({ key: true })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, { message: "Provide at least one change" });
 export const propertyTypePageSchema = z
   .number()
   .int()

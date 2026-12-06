@@ -72,6 +72,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Types HTTP", () => {
     });
   }
 
+  function patchType(id, role, changes, contentType = "application/json") {
+    return fetch(`${url}/${id}`, {
+      method: "PATCH",
+      headers: {
+        "content-type": contentType,
+        ...(role && { authorization: `Bearer ${tokens[role]}` }),
+      },
+      body: JSON.stringify(changes),
+    });
+  }
+
   test("creates once under concurrent requests and attributes the write and audit to the session", async () => {
     const input = body();
     const responses = await Promise.all([request("manager", input), request("manager", input)]);
@@ -169,5 +180,116 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Types HTTP", () => {
     await expect(service.createType({ ...input, correlationId: randomUUID() })).resolves.toEqual({
       status: "invalid-session",
     });
+  });
+
+  test("updates names and group with one audit event, preserves identity and makes retries harmless", async () => {
+    const input = body();
+    const { id } = await (await request("manager", input)).json();
+    const original = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    const initial = new Date("2020-01-01T00:00:00Z");
+    await db.propertyType.update({ where: { id }, data: { updatedAt: initial } });
+    const changes = { nameTh: " ที่ดินแก้ไข ", group: "LAND" };
+    const responses = await Promise.all([
+      patchType(id, "manager", changes),
+      patchType(id, "superadmin", changes),
+    ]);
+    expect(responses.map(({ status }) => status)).toEqual([204, 204]);
+    expect(responses[0].headers.get("cache-control")).toBe("no-store");
+    const updated = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    expect(updated).toMatchObject({
+      key: original.key,
+      createdAt: original.createdAt,
+      createdById: original.createdById,
+      nameTh: "ที่ดินแก้ไข",
+      nameEn: original.nameEn,
+      group: "LAND",
+    });
+    expect(updated.updatedAt.getTime()).toBeGreaterThan(initial.getTime());
+    const audits = await db.auditEvent.findMany({
+      where: { targetId: id, action: "property.type.updated" },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({
+      capabilityKey,
+      safeChanges: {
+        before: { nameTh: original.nameTh, nameEn: original.nameEn, group: original.group },
+        after: { nameTh: "ที่ดินแก้ไข", nameEn: original.nameEn, group: "LAND" },
+      },
+    });
+    expect(responses.map((response) => response.headers.get("x-correlation-id"))).toContain(
+      audits[0].correlationId,
+    );
+    expect((await patchType(id, "manager", changes)).status).toBe(204);
+    const retried = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    expect(retried.updatedAt).toEqual(updated.updatedAt);
+  });
+
+  test("serializes partial changes without overwriting another field", async () => {
+    const { id } = await (await request("manager", body())).json();
+    const responses = await Promise.all([
+      patchType(id, "manager", { nameTh: "ชื่อใหม่" }),
+      patchType(id, "superadmin", { nameEn: "New English name" }),
+    ]);
+    expect(responses.map(({ status }) => status)).toEqual([204, 204]);
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toMatchObject({
+      nameTh: "ชื่อใหม่",
+      nameEn: "New English name",
+    });
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.updated" } }),
+    ).toBe(2);
+  });
+
+  test("enforces update session, scope, payload and archive protections", async () => {
+    const { id } = await (await request("manager", body())).json();
+    expect((await patchType(id, undefined, { nameTh: "ทดสอบ" })).status).toBe(401);
+    expect((await patchType(id, "agent", { nameTh: "ทดสอบ" })).status).toBe(403);
+    expect((await patchType(id, "admin", { nameTh: "ทดสอบ" })).status).toBe(401);
+    for (const changes of [
+      {},
+      { nameEn: " " },
+      { key: "new-key" },
+      { createdById: actors.agent.id },
+      { archivedAt: new Date().toISOString() },
+      { group: "UNKNOWN" },
+    ]) {
+      expect((await patchType(id, "manager", changes)).status).toBe(400);
+    }
+    expect((await patchType("invalid", "manager", { nameTh: "ทดสอบ" })).status).toBe(400);
+    expect((await patchType(randomUUID(), "manager", { nameTh: "ทดสอบ" })).status).toBe(404);
+    expect((await patchType(id, "manager", { nameTh: "ทดสอบ" }, "text/plain")).status).toBe(415);
+    await db.userGrant.create({
+      data: { userId: actors.manager.id, capabilityKey, effect: "DENY" },
+    });
+    try {
+      expect((await patchType(id, "manager", { nameTh: "ทดสอบ" })).status).toBe(403);
+    } finally {
+      await db.userGrant.deleteMany({ where: { userId: actors.manager.id, capabilityKey } });
+    }
+    const archivedAt = new Date();
+    await db.propertyType.update({ where: { id }, data: { archivedAt } });
+    expect((await patchType(id, "manager", { nameTh: "ทดสอบ" })).status).toBe(409);
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.updated" } }),
+    ).toBe(0);
+  });
+
+  test("rolls back an update when audit persistence fails", async () => {
+    const { id } = await (await request("manager", body())).json();
+    const original = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    const session = await auth.getSession(tokens.manager);
+    await expect(
+      service.updateType({
+        typeId: id,
+        changes: { nameTh: "ห้ามบันทึก" },
+        actorId: actors.manager.id,
+        actorSessionId: session.id,
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toEqual(original);
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.updated" } }),
+    ).toBe(0);
   });
 });

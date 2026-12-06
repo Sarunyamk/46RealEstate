@@ -3,6 +3,7 @@ import {
   ApiBearerAuth,
   ApiBody,
   ApiOperation,
+  ApiParam,
   ApiQuery,
   ApiResponse,
   ApiTags,
@@ -19,6 +20,7 @@ import {
   propertyTypeListSchema,
   propertyTypePageSchema,
   propertyTypePageSizeSchema,
+  propertyTypeUpdateSchema,
 } from "../schemas/property-type.schema.js";
 
 function propertyTypeSecurity() {
@@ -55,5 +57,24 @@ export function ApiListPropertyTypes() {
       schema: openApiOutput(propertyTypePageSizeSchema),
     }),
     ApiResponse({ status: 200, schema: openApiOutput(propertyTypeListSchema) }),
+  );
+}
+
+export function ApiUpdatePropertyType() {
+  return applyDecorators(
+    propertyTypeSecurity(),
+    ApiOperation({
+      description: "Update the bilingual names or group of an active Property Type.",
+    }),
+    ApiParam({ name: "typeId", schema: { type: "string", format: "uuid" } }),
+    ApiBody({ schema: openApiInput(propertyTypeUpdateSchema) }),
+    ApiResponse({ status: 204, description: "The Property Type has the requested values" }),
+    ApiResponse({ status: 404, content: problemDetailsContent }),
+    ApiResponse({
+      status: 409,
+      description: "The Property Type is archived",
+      content: problemDetailsContent,
+    }),
+    ApiResponse({ status: 415, content: problemDetailsContent }),
   );
 }

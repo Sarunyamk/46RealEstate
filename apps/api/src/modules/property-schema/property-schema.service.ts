@@ -26,6 +26,10 @@ export class PropertySchemaService {
     return this.types.createType(input, () => this.authorizedRole(input.actorId));
   }
 
+  updateType(input: Parameters<PropertySchemaRepositoryPort["updateType"]>[0]) {
+    return this.types.updateType(input, () => this.authorizedRole(input.actorId));
+  }
+
   async listTypes(actorId: string, query: PropertyTypePage) {
     if (!(await this.authorizedRole(actorId))) return null;
     const { records, totalItems } = await this.types.listTypes(query);

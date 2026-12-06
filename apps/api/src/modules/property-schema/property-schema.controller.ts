@@ -4,6 +4,11 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Patch,
+  Param,
+  ParseUUIDPipe,
+  HttpCode,
+  NotFoundException,
   Post,
   Query,
   SerializeOptions,
@@ -17,14 +22,20 @@ import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import type {
   PropertyTypeInput,
   PropertyTypePage,
+  PropertyTypeUpdate,
 } from "./interfaces/property-schema-repository.interface.js";
-import { ApiCreatePropertyType, ApiListPropertyTypes } from "./openapi/property-type.openapi.js";
+import {
+  ApiCreatePropertyType,
+  ApiListPropertyTypes,
+  ApiUpdatePropertyType,
+} from "./openapi/property-type.openapi.js";
 import { PropertySchemaService } from "./property-schema.service.js";
 import {
   propertyTypeCreatedSchema,
   propertyTypeInputSchema,
   propertyTypeListSchema,
   propertyTypeQuerySchema,
+  propertyTypeUpdateSchema,
 } from "./schemas/property-type.schema.js";
 
 @Controller("api/v1/admin/property-types")
@@ -55,6 +66,38 @@ export class PropertySchemaController {
       case "forbidden":
         throw new ForbiddenException();
       case "duplicate-key":
+        throw new ConflictException();
+    }
+  }
+
+  @Patch(":typeId")
+  @UseGuards(JsonBodyGuard)
+  @HttpCode(204)
+  @ApiUpdatePropertyType()
+  async updatePropertyType(
+    @Param("typeId", ParseUUIDPipe) typeId: string,
+    @Body({ schema: propertyTypeUpdateSchema }) changes: PropertyTypeUpdate,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.schema.updateType({
+      typeId: typeId.toLowerCase(),
+      changes,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "updated":
+      case "unchanged":
+        return;
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+      case "archived":
         throw new ConflictException();
     }
   }

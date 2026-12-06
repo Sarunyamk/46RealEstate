@@ -118,6 +118,8 @@ Do not expose stack traces, SQL, provider errors, secrets or private data. Adapt
 
 ## Security
 
+`PATCH /api/v1/admin/property-types/{typeId}` updates at least one of `nameTh`, `nameEn` or `group`. The key and creator stay fixed. It requires the same authorization as Property Type creation and rejects archived records. Changed values and their Audit Event commit together. Repeating the current values returns 204 without a new audit record or timestamp write.
+
 - Rate-limit public Inquiry/search-suggestion and authentication endpoints separately.
 - Verify session and capability for every admin operation.
 - CSRF/origin protection at BFF; final authorization in NestJS.
