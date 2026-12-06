@@ -36,6 +36,24 @@ On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner
 
 ## Back Office sign-in
 
+### Fixed review preview
+
+Run from the repository root after building Nest and Next:
+
+```sh
+pnpm --filter @46/api build
+pnpm --filter @46/web exec next build --webpack
+pnpm preview
+```
+
+The review preview always uses Web `http://127.0.0.1:56532` and Nest `http://127.0.0.1:56531`. Open `http://127.0.0.1:56532/th/back-office/property-types`. It loads the development database settings from `apps/api/.env`; it does not create or seed a temporary database. Keep the terminal running; Ctrl+C stops both apps. If a port is occupied, stop the previous preview and retry. Do not select a different review port. After code changes, stop the preview, rebuild, then restart it at the same address. Automated tests use separate ports/databases.
+
+### Prisma Studio (fixed port)
+
+From the repository root, run `pnpm db:studio` and open `http://localhost:51212`. Keep that terminal running. The command runs in `apps/api`, where `prisma.config.ts` loads `apps/api/.env` for the development database connection. Studio's web port `51212` is separate from PostgreSQL's database port `5432`. Keep the Studio URL unchanged between review sessions; stop the previous Studio process before starting another instance. This command does not migrate or seed the database.
+
+### Development sign-in
+
 Open `http://localhost:3000/th/back-office/sign-in`. Interactive login requires an active Internal User in the migrated development database. The smoke runner below creates its own user and database for the duration of the test.
 
 Copy `apps/web/.env.example` to `apps/web/.env.local` when changing `NEST_API_URL` from its loopback default. For a non-loopback web host, set `WEB_ORIGIN` to the exact HTTPS origin without a trailing slash.

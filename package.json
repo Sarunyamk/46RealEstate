@@ -6,6 +6,8 @@
   "engines": { "node": "24.21.0" },
   "scripts": {
     "dev": "turbo dev",
+    "preview": "node scripts/preview.mjs",
+    "db:studio": "pnpm --filter @46/api exec prisma studio --port 51212 --browser none",
     "build": "turbo build",
     "typecheck": "turbo typecheck",
     "test": "turbo test",
