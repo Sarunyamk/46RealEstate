@@ -2,6 +2,8 @@ import "server-only";
 import {
   createPropertyType,
   listPropertyTypes,
+  updatePropertyType,
+  type UpdatePropertyTypeData,
   type CreatePropertyTypeData,
   type ListPropertyTypesData,
   type ListPropertyTypesResponse,
@@ -17,4 +19,12 @@ export function readPropertyTypes(query: NonNullable<ListPropertyTypesData["quer
 
 export function createPropertyTypeRecord(body: CreatePropertyTypeData["body"], token: string) {
   return createPropertyType({ ...getNestApiOptions(), auth: token, body });
+}
+
+export function updatePropertyTypeRecord(
+  typeId: string,
+  body: UpdatePropertyTypeData["body"],
+  token: string,
+) {
+  return updatePropertyType({ ...getNestApiOptions(), auth: token, path: { typeId }, body });
 }

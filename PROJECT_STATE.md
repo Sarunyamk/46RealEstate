@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: หน้าแก้ไข Property Type ฝั่ง Next
+- Active objective: เตรียม API Archive Property Type ฝั่ง Nest
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-ตรวจ API สร้างและดูรายการ Property Type ฝั่ง Nest ก่อนเริ่มหน้าจัดการ Next ฐานพัฒนา `46_realestate` มีตาราง `property_types` แล้ว ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+Product Owner รับหน้าแก้ไข Property Type แล้ว งานถัดไปคือ API Archive Property Type ฝั่ง Nest พร้อม OpenAPI และ tests ก่อนส่งตรวจและเริ่มปุ่ม Next หน้าตรวจใช้ฐานพัฒนา `46_realestate` ตาราง `property_types` เดียวกับ Prisma Studio ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 2 Review Order
 

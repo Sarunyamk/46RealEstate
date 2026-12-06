@@ -133,12 +133,19 @@
   - Evidence: Nest build, OpenAPI freshness, lint, format, workspace typecheck, PostgreSQL 90/90 และ Back Office smoke ผ่าน ทดสอบ partial updates พร้อมกัน การส่งซ้ำ สิทธิ์ที่ถูกปฏิเสธ payload/UUID ผิด แถว archive และ rollback
   - Product Owner รับชุด Nest แล้ว ซ่อม dependency ตาม frozen lockfile และใช้ virtual store ใน `node_modules/.pnpm-property-edit` ของโปรเจกต์แล้ว
 
-- [?] รอ Product Owner ตรวจหน้าแก้ไข Property Type ฝั่ง Next — ฟอร์มร่วม create/edit และ BFF PATCH โหลดข้อมูลเดิม แก้ชื่อไทย/อังกฤษและกลุ่ม เก็บคีย์เดิม และส่งเฉพาะฟิลด์ที่เปลี่ยน
+- [x] Product Owner รับหน้าแก้ไข Property Type ฝั่ง Next — ฟอร์มร่วม create/edit และ BFF PATCH โหลดข้อมูลเดิม แก้ชื่อไทย/อังกฤษและกลุ่ม เก็บคีย์เดิม และส่งเฉพาะฟิลด์ที่เปลี่ยน
   - Evidence: lint, format, workspace typecheck, Next production build, PostgreSQL 90/90 และ Back Office HTTP smoke รวม edit ผ่าน ตรวจ Chrome 360px/1440px ทั้ง validation, Escape/คืนโฟกัส, ยกเลิกแล้วเปิดใหม่ และบันทึก ตรวจอ่านจากฐาน `46_realestate` ตาราง `property_types` พบ Demo คีย์ `demo-land-review-1796485077153` เปลี่ยนเป็น `Demo ที่ดินตรวจระบบ (แก้ไข)` / `Demo Land review edited` / `COMMERCIAL` ตรงกับ UI
-  - Resume: เปิด [หน้าตรวจ](http://127.0.0.1:56532/th/back-office/property-types) และ [Prisma Studio](http://localhost:51212/#schema=public&table=property_types&view=table) รอรับงานก่อนปิดเอกสาร อัปเดต SHARED/traceability และ commit ชุด Next ห้ามเริ่มชุดถัดไปก่อนรับงาน หาก preview หยุดให้รัน `pnpm preview` จาก root หลัง build ล่าสุด และเปิด Studio ด้วย `pnpm db:studio`
+  - ตรวจรับแล้ว อัปเดต SHARED และ traceability ตาม behavior ที่ผ่านการตรวจ เปิด [หน้าตรวจ](http://127.0.0.1:56532/th/back-office/property-types) ด้วย `pnpm preview` จาก root หลัง build ล่าสุด และเปิด [Prisma Studio](http://localhost:51212/#schema=public&table=property_types&view=table) ด้วย `pnpm db:studio`
 
 - [x] Product Owner รับชุดพอร์ตพรีวิวคงที่ — เพิ่ม `pnpm preview` จาก root ใน [README](./README.md#fixed-review-preview) ใช้ Web `56532` และ Nest `56531` ทุกครั้ง อ่านฐานจาก `apps/api/.env` เมื่อพอร์ตชนให้หยุด process เดิมแล้วรันใหม่ ห้ามเปลี่ยนเลขพอร์ตหนี ทดสอบ syntax, lint, format และกรณีพอร์ตชนผ่าน เปิดจริงแล้วหน้า sign-in กับ API readiness ตอบ 200 ที่พอร์ตเดิม
   - ตามคำขอให้ Studio ใช้พอร์ตเดิม เพิ่ม `pnpm db:studio` จาก root ที่ `http://localhost:51212` อ่าน Prisma config/ฐานพัฒนาจาก `apps/api/.env` ตรวจ CLI ที่ติดตั้งรองรับ `--port`/`--browser` แล้ว เปิดคำสั่งจริงและตรวจ HTML, studio.js, studio.css ตอบ HTTP 200 ครบ ไม่เปลี่ยนพอร์ต PostgreSQL `5432`
+
+### Next Phase 2 Work Package
+
+- [ ] Nest API Archive Property Type — Resume ที่ `apps/api/src/modules/property-schema/`: อ่าน lifecycle/ข้อจำกัดใน data model แล้วต่อ Controller → Service → Repository/Interface พร้อม OpenAPI/generated client ทดสอบสิทธิ์, เก็บแถวและคีย์เดิม, รายการ active ไม่แสดงแถว archive, audit แบบ atomic และคำขอซ้ำ ส่งชุด Nest ให้ Product Owner รับก่อนทำปุ่ม Next
+- [ ] Next Archive Property Type — หลังรับ Nest เท่านั้น เพิ่มกล่องยืนยัน แจ้งผล และรีเฟรชรายการ ตรวจ browser/ฐานพัฒนาเดียวกับ Studio
+- [ ] Attribute Definition และ User Grant — ต่อจาก lifecycle ของประเภททรัพย์ตาม Phase 2 review order
+- [ ] Project/Building/Draft Property/Unit และ Attribute Value — ตาม Implementation Plan แล้วตรวจรับ Phase 2
 
 ## Phase Status
 

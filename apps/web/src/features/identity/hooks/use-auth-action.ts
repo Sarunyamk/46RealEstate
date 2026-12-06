@@ -20,7 +20,7 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
     setError(undefined);
     startTransition(async () => {
       try {
-        const result = await fetch(endpoint, { ...request, method: "POST" });
+        const result = await fetch(endpoint, { ...request, method: request.method ?? "POST" });
         if (result.status === successStatus) {
           if (typeof destination === "string") window.location.replace(destination);
           else destination();

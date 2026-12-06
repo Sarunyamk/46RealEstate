@@ -674,6 +674,37 @@ async function testBackOffice() {
   assert.match(typeList, /เพิ่มประเภททรัพย์แล้ว/);
   assert.match(typeList, /ที่ดิน/);
   console.log("Back Office Property Types smoke passed");
+  const readTypes = async () =>
+    (
+      await fetch(api + "/api/v1/admin/property-types?pageSize=100", {
+        headers: { authorization: `Bearer ${adminCookie.slice(adminCookie.indexOf("=") + 1)}` },
+      })
+    ).json();
+  const typeRecord = (await readTypes()).items.find(({ key }) => key === typeKey);
+  assert.ok(typeRecord);
+  assert.ok(typeList.includes(`aria-label="แก้ไขประเภททรัพย์ ${typeName}"`));
+  const patchType = (origin, cookie, changes) =>
+    fetch(web + `/api/property-types/${typeRecord.id}`, {
+      method: "PATCH",
+      headers: { origin, "content-type": "application/json", ...(cookie && { cookie }) },
+      body: JSON.stringify(changes),
+    });
+  assert.equal(
+    (await patchType("https://invalid-origin.test", adminCookie, { nameEn: "Updated" })).status,
+    403,
+  );
+  assert.equal((await patchType(web, undefined, { nameEn: "Updated" })).status, 401);
+  assert.equal((await patchType(web, viewerCookie, { nameEn: "Updated" })).status, 403);
+  assert.equal((await patchType(web, adminCookie, { key: "changed-key" })).status, 400);
+  const typeUpdated = await patchType(web, adminCookie, { nameEn: "Updated Land smoke" });
+  assert.equal(typeUpdated.status, 204);
+  assert.equal(typeUpdated.headers.get("cache-control"), "no-store");
+  const finalType = (await readTypes()).items.find(({ id }) => id === typeRecord.id);
+  assert.equal(finalType.key, typeKey);
+  assert.equal(finalType.nameTh, typeName);
+  assert.equal(finalType.nameEn, "Updated Land smoke");
+  assert.ok((await (await readAccounts(typePath)).text()).includes("Updated Land smoke"));
+  console.log("Back Office Property Type editing smoke passed");
 }
 
 try {

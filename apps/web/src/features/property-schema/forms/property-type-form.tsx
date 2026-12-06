@@ -10,26 +10,41 @@ import { NativeSelectOption } from "@46/ui/native-select-option";
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
+import { useEffect } from "react";
+import type { ListPropertyTypesResponse } from "@46/api-client";
 import { useAuthAction } from "@/features/identity/hooks/use-auth-action";
 import { propertySchemaMessages as labels } from "@/i18n/messages/back-office/property-schema.th";
 import { propertyTypesPath } from "../property-type-routes";
 import { propertyTypeFormSchema, propertyTypeGroups } from "./property-type.schema";
 
 const textFields = ["key", "nameTh", "nameEn"] as const;
-function mapError(status: number) {
-  if (status === 409) return "conflict";
-  if (status === 403) return "forbidden";
-}
-
-export function PropertyTypeForm() {
-  const { pending, error, submit } = useAuthAction(mapError);
+export function PropertyTypeForm({
+  initial,
+  onSaved,
+  onCancel,
+  onBusyChange,
+}: {
+  initial?: ListPropertyTypesResponse["items"][number];
+  onSaved?: () => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const { pending, error, submit } = useAuthAction((status) => {
+    if (status === 404 || status === 409) return initial ? "editConflict" : "conflict";
+    if (status === 403) return "forbidden";
+  });
+  useEffect(() => {
+    onBusyChange?.(pending);
+  }, [pending, onBusyChange]);
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm({
     resolver: zodResolver(propertyTypeFormSchema),
-    defaultValues: { key: "", nameTh: "", nameEn: "", group: "" },
+    defaultValues: initial
+      ? { key: initial.key, nameTh: initial.nameTh, nameEn: initial.nameEn, group: initial.group }
+      : { key: "", nameTh: "", nameEn: "", group: "" },
   });
   return (
     <form
@@ -38,17 +53,30 @@ export function PropertyTypeForm() {
       noValidate
       aria-busy={pending}
       className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6"
-      onSubmit={handleSubmit((body) =>
-        submit(
-          "/api/property-types",
-          `${propertyTypesPath}?created=1`,
+      onSubmit={handleSubmit((body) => {
+        const { key, ...values } = body;
+        const changes = initial
+          ? Object.fromEntries(
+              Object.entries(values).filter(
+                ([field, value]) => value !== initial[field as keyof typeof values],
+              ),
+            )
+          : { key, ...values };
+        if (initial && Object.keys(changes).length === 0) {
+          onSaved?.();
+          return;
+        }
+        return submit(
+          initial ? `/api/property-types/${encodeURIComponent(initial.id)}` : "/api/property-types",
+          onSaved ?? `${propertyTypesPath}?created=1`,
           {
+            method: initial ? "PATCH" : "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify(body),
+            body: JSON.stringify(changes),
           },
-          201,
-        ),
-      )}
+          initial ? 204 : 201,
+        );
+      })}
     >
       {textFields.map((name) => {
         const id = `property-type-${name}`;
@@ -58,6 +86,8 @@ export function PropertyTypeForm() {
             <Input
               className="min-h-11 px-3 md:text-base"
               id={id}
+              readOnly={Boolean(initial && name === "key")}
+              tabIndex={initial && name === "key" ? -1 : undefined}
               autoComplete="off"
               required
               aria-invalid={Boolean(errors[name])}
@@ -68,7 +98,7 @@ export function PropertyTypeForm() {
             />
             {name === "key" && (
               <p id={`${id}-hint`} className="text-sm text-muted-foreground">
-                {labels.keyHint}
+                {initial ? labels.keyFixed : labels.keyHint}
               </p>
             )}
             {errors[name] && <FieldError id={`${id}-error`} errors={[errors[name]]} />}
@@ -101,13 +131,19 @@ export function PropertyTypeForm() {
         <Button type="submit" disabled={pending}>
           {pending ? labels.pending : labels.submit}
         </Button>
-        <Link
-          href={propertyTypesPath}
-          prefetch={false}
-          className="inline-flex min-h-11 items-center text-sm underline"
-        >
-          {labels.back}
-        </Link>
+        {onCancel ? (
+          <Button type="button" variant="outline" disabled={pending} onClick={onCancel}>
+            {labels.cancel}
+          </Button>
+        ) : (
+          <Link
+            href={propertyTypesPath}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center text-sm underline"
+          >
+            {labels.back}
+          </Link>
+        )}
       </div>
     </form>
   );
