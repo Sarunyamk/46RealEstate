@@ -145,6 +145,8 @@ Next forwards Attribute Definition edits through its private same-origin `PUT /a
 
 `GET /api/v1/admin/users/{userId}/property-schema-grant` returns the Manager's role default, override, effective permission and account/grant timestamps. Inactive accounts remain ineffective. `PUT` accepts only `mode: DENY | DEFAULT` and `expectedOverride: DEFAULT | ALLOW | DENY`, returning empty `204` for a change or an already satisfied mode. Conflicting changes return `409`. Nest rechecks the live session and actor/target scope under ordered account locks and commits the grant change with its Audit Event. Sessions and identity links remain valid. The user list exposes optional `canManagePropertySchemaGrant` for eligible Manager rows; this is UI eligibility, not authorization. Exact schemas and generated operations remain owned by OpenAPI. See [Roles and Permissions](../product/roles-permissions.md) for policy.
 
+Next exposes private `GET`/`PUT /api/users/{userId}/property-schema-grant` through the generated client. The GET projection includes only display name, email, account status, role default, override and effective permission. PUT uses the shared account mutation boundary with same-origin/session checks, a 256-byte JSON limit and empty no-store responses preserving approved Nest statuses. The dialog loads current data when opened; stale conflicts reload the record and clear the selection before another confirmation. Next does not decide eligibility or effective permission.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

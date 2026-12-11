@@ -11,6 +11,7 @@ import { AccountInvitationCancellationDialog } from "./account-invitation-cancel
 import { AccountInvitationDialog } from "./account-invitation-dialog";
 import { AccountRoleDialog } from "./account-role-dialog";
 import { AccountStatusDialog } from "./account-status-dialog";
+import { AccountSchemaGrantDialog } from "./account-schema-grant-dialog";
 
 const statusStyles = {
   ACTIVE: "bg-success/10 text-success",
@@ -29,10 +30,17 @@ export function AccountListTable({
 }) {
   const roles = new Map(Object.entries(labels.roles));
   const hasActions = items.some(
-    ({ availableStatus, availableRoles, canIssueInvitation, cancellableInvitationId }) =>
+    ({
+      availableStatus,
+      availableRoles,
+      canIssueInvitation,
+      cancellableInvitationId,
+      canManagePropertySchemaGrant,
+    }) =>
       availableStatus !== undefined ||
       Boolean(availableRoles?.length) ||
       canIssueInvitation ||
+      canManagePropertySchemaGrant ||
       cancellableInvitationId !== undefined,
   );
   const numbers = new Intl.NumberFormat(backOfficeLocale);
@@ -85,6 +93,7 @@ export function AccountListTable({
                 availableStatus,
                 availableRoles,
                 canIssueInvitation,
+                canManagePropertySchemaGrant,
                 cancellableInvitationId,
               },
               index,
@@ -114,6 +123,13 @@ export function AccountListTable({
                 {hasActions && (
                   <TableCell className="sticky end-0 border-s border-border bg-card px-4 lg:static lg:border-s-0">
                     <div className="grid justify-items-start gap-2">
+                      {canManagePropertySchemaGrant && (
+                        <AccountSchemaGrantDialog
+                          userId={id}
+                          displayName={displayName}
+                          email={email}
+                        />
+                      )}
                       {availableRoles?.length ? (
                         <AccountRoleDialog
                           userId={id}

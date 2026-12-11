@@ -20,12 +20,14 @@ export function AccountActionDialog({
   destructive = false,
   children,
   onOpen,
+  onConflict,
 }: {
   displayName: string;
   requestPath: string;
   request: RequestInit | null;
   labels: {
     button: string;
+    confirm?: string;
     title: string;
     description: string;
     success: string;
@@ -38,6 +40,7 @@ export function AccountActionDialog({
   destructive?: boolean;
   children?: ReactNode;
   onOpen?: () => void;
+  onConflict?: () => void;
 }) {
   const router = useRouter();
   const feedback = useContext(AccountActionFeedbackContext);
@@ -68,6 +71,7 @@ export function AccountActionDialog({
           setError(labels.forbidden);
         } else if (response.status === 404 || response.status === 409) {
           setError(labels.conflict);
+          onConflict?.();
         } else {
           setError(labels.unavailable);
         }
@@ -122,7 +126,7 @@ export function AccountActionDialog({
             disabled={pending || !request}
             onClick={confirm}
           >
-            {pending ? labels.pending : labels.button}
+            {pending ? labels.pending : (labels.confirm ?? labels.button)}
           </Button>
         </div>
       </AlertDialogContent>

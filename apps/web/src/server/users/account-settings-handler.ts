@@ -1,6 +1,6 @@
 import "server-only";
 import type { NextRequest } from "next/server";
-import { patchAccountRole, patchAccountStatus } from "@/server/api/users";
+import { patchAccountRole, patchAccountStatus, putAccountSchemaGrant } from "@/server/api/users";
 import { isSameOrigin, privateResponse, readJsonMutation } from "@/server/auth/bff";
 import { requestSessionToken } from "@/server/auth/session";
 
@@ -32,3 +32,4 @@ function accountPatchHandler<Body extends object>(
 
 export const patchUserStatus = accountPatchHandler(patchAccountStatus);
 export const patchUserRole = accountPatchHandler(patchAccountRole);
+export const putUserSchemaGrant = accountPatchHandler(putAccountSchemaGrant);

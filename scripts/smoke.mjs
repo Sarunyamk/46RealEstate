@@ -49,6 +49,7 @@ async function testBackOffice() {
     await import("../apps/api/dist/modules/property-schema/property-schema.constants.js");
   const {
     ACCOUNT_CREATE_CAPABILITY,
+    USER_GRANT_MANAGE_CAPABILITY,
     ACCOUNT_ROLE_CAPABILITY,
     USER_LIST_CAPABILITY: capabilityKey,
     ACCOUNT_STATUS_CAPABILITY,
@@ -105,6 +106,7 @@ async function testBackOffice() {
       INVITATION_ISSUE_CAPABILITY,
       AUDIT_EVENTS_READ_CAPABILITY,
       PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+      USER_GRANT_MANAGE_CAPABILITY,
     ];
     await prisma.capability.createMany({
       data: adminCapabilities.map((key) => ({ key })),
@@ -636,6 +638,60 @@ async function testBackOffice() {
   assert.equal(changedAccount.canIssueInvitation, true);
   assert.equal(changedAccount.cancellableInvitationId, undefined);
   console.log("Back Office role change smoke passed");
+
+  const grantPath = `/api/users/${invitationTargetId}/property-schema-grant`;
+  const grantHeaders = { origin: web, cookie: adminCookie, "content-type": "application/json" };
+  const grantBody = { mode: "DENY", expectedOverride: "DEFAULT" };
+  const getGrant = (cookie) => fetch(web + grantPath, { headers: cookie ? { cookie } : {} });
+  const putGrant = (body, headers = grantHeaders) =>
+    fetch(web + grantPath, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify(body),
+    });
+  assert.equal((await getGrant()).status, 401);
+  assert.equal((await getGrant(viewerCookie)).status, 403);
+  assert.equal(
+    (await putGrant(grantBody, { ...grantHeaders, origin: "https://cross-origin.invalid" })).status,
+    403,
+  );
+  assert.equal(
+    (await putGrant(grantBody, { origin: web, "content-type": "application/json" })).status,
+    401,
+  );
+  assert.equal((await putGrant(grantBody, { ...grantHeaders, cookie: viewerCookie })).status, 403);
+  assert.equal((await putGrant(grantBody, { origin: web, cookie: adminCookie })).status, 415);
+  assert.equal((await putGrant({ ...grantBody, padding: "x".repeat(300) })).status, 413);
+  assert.equal((await putGrant({ ...grantBody, capabilityKey: "user.role.manage" })).status, 400);
+  assert.equal((await putGrant({ ...grantBody, mode: "ALLOW" })).status, 400);
+  const grantBefore = await getGrant(adminCookie);
+  assert.equal(grantBefore.status, 200);
+  assert.equal(grantBefore.headers.get("cache-control"), "no-store");
+  const grantView = await grantBefore.json();
+  assert.deepEqual(Object.keys(grantView).sort(), [
+    "displayName",
+    "effective",
+    "email",
+    "override",
+    "roleDefault",
+    "status",
+  ]);
+  assert.equal(grantView.override, "DEFAULT");
+  assert.ok(
+    (
+      await (await readAccounts("/th/back-office/users?status=INVITED&pageSize=100")).text()
+    ).includes("สิทธิ์โครงสร้างทรัพย์"),
+  );
+  const deniedGrant = await putGrant(grantBody);
+  assert.equal(deniedGrant.status, 204);
+  assert.equal(await deniedGrant.text(), "");
+  assert.equal(deniedGrant.headers.get("cache-control"), "no-store");
+  assert.equal((await (await getGrant(adminCookie)).json()).override, "DENY");
+  assert.equal((await putGrant({ mode: "DEFAULT", expectedOverride: "DEFAULT" })).status, 409);
+  assert.equal((await putGrant({ mode: "DEFAULT", expectedOverride: "DENY" })).status, 204);
+  assert.equal((await (await getGrant(adminCookie)).json()).override, "DEFAULT");
+  assert.ok((await (await readAccounts(auditPath)).text()).includes("เปลี่ยนสิทธิ์โครงสร้างทรัพย์"));
+  console.log("Back Office Property Schema User Grant smoke passed");
 
   const typePath = "/th/back-office/property-types";
   const guestTypes = await fetch(web + typePath, { redirect: "manual" });

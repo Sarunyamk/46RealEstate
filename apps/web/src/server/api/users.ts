@@ -8,6 +8,9 @@ import {
   createBackOfficeAccount,
   issueInvitation,
   listUsers,
+  readPropertySchemaGrant,
+  changePropertySchemaGrant,
+  type ChangePropertySchemaGrantData,
   requestPasswordReset,
   type ChangeAccountStatusData,
   type ChangeAccountRoleData,
@@ -65,4 +68,16 @@ export function readBackOfficeUsers(query: ListUsersData["query"]) {
   return readBackOfficeList<ListUsersResponse>((token) =>
     listUsers({ ...getNestApiOptions(), auth: token, query }),
   );
+}
+
+export function readAccountSchemaGrant(userId: string, token: string) {
+  return readPropertySchemaGrant({ ...getNestApiOptions(), auth: token, path: { userId } });
+}
+
+export function putAccountSchemaGrant(
+  userId: string,
+  body: ChangePropertySchemaGrantData["body"],
+  token: string,
+) {
+  return changePropertySchemaGrant({ ...getNestApiOptions(), auth: token, path: { userId }, body });
 }
