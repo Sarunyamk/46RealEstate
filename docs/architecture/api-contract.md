@@ -128,6 +128,8 @@ Do not expose stack traces, SQL, provider errors, secrets or private data. Adapt
 
 The Attribute Definition list includes `propertyTypes` with current Thai/English names and archive flags for each assigned type, including types archived after assignment. The existing `propertyTypeIds` is derived from the same relation and retained for write compatibility; no persistence metadata is exposed in these nested summaries.
 
+Next forwards Attribute Definition edits through its private same-origin `PUT /api/attribute-definitions/{definitionId}` BFF using the generated client. It checks origin/session and bounded JSON payloads, returns an empty no-store success response, and preserves Nest status codes for authorization, validation and stale-version feedback. Nest remains authoritative for identity/type immutability and revision behavior.
+
 ## Cache Semantics
 
 `PUT /api/v1/admin/attribute-definitions/{definitionId}` replaces the complete editable snapshot using `{ expectedVersion, snapshot }`. Key and data type are immutable under `ATTR-Q02: A`; Nest resolves them from the locked definition. Omitted optional metadata is cleared and defaultable fields take schema defaults. Changes append a version with options/applicability and an Audit Event atomically; identical content at the current version returns the existing version without another audit. Stale or deprecated definitions return `409`; missing definitions return `404`. New applicability must reference active Property Types; existing archived assignments may be retained. Historical snapshots remain unchanged. OpenAPI owns the exact payload and generated client.

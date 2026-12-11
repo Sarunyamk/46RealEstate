@@ -2,12 +2,27 @@ import "server-only";
 import {
   listAttributeDefinitions,
   createAttributeDefinition,
+  updateAttributeDefinition,
+  type UpdateAttributeDefinitionData,
   type CreateAttributeDefinitionData,
   type ListAttributeDefinitionsData,
   type ListAttributeDefinitionsResponse,
 } from "@46/api-client";
 import { getNestApiOptions } from "./config";
 import { readBackOfficeList } from "./read-back-office-list";
+
+export function updateAttributeDefinitionRecord(
+  definitionId: string,
+  body: UpdateAttributeDefinitionData["body"],
+  token: string,
+) {
+  return updateAttributeDefinition({
+    ...getNestApiOptions(),
+    auth: token,
+    path: { definitionId },
+    body,
+  });
+}
 
 export function readAttributeDefinitions(
   query: NonNullable<ListAttributeDefinitionsData["query"]> | null,

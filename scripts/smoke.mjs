@@ -869,6 +869,58 @@ async function testBackOffice() {
     /เพิ่มฟิลด์เฉพาะทรัพย์แล้ว/,
   );
   console.log("Back Office Attribute Definition creation smoke passed");
+
+  const forRevision = (
+    await (
+      await fetch(api + "/api/v1/admin/attribute-definitions?pageSize=100", {
+        headers: { authorization: `Bearer ${adminCookie.slice(adminCookie.indexOf("=") + 1)}` },
+      })
+    ).json()
+  ).items.find((item) => item.key === attributeBody.key);
+  assert.ok(forRevision);
+  const { key: _attributeKey, dataType: _attributeType, ...revisionSnapshot } = attributeBody;
+  const revisionInput = {
+    expectedVersion: forRevision.version,
+    snapshot: { ...revisionSnapshot, labelEn: "Updated through Next BFF" },
+  };
+  const revisionPath = `/api/attribute-definitions/${forRevision.id}`;
+  const revise = (
+    cookie = adminCookie,
+    body = revisionInput,
+    origin = web,
+    contentType = "application/json",
+  ) =>
+    fetch(web + revisionPath, {
+      method: "PUT",
+      headers: { origin, "content-type": contentType, ...(cookie && { cookie }) },
+      body: JSON.stringify(body),
+    });
+  assert.equal(
+    (await revise(undefined, revisionInput, "https://untrusted.example.test")).status,
+    403,
+  );
+  assert.equal((await revise("")).status, 401);
+  assert.equal((await revise(viewerCookie)).status, 403);
+  assert.equal(
+    (
+      await revise(adminCookie, {
+        ...revisionInput,
+        snapshot: { ...revisionInput.snapshot, dataType: "TEXT" },
+      })
+    ).status,
+    400,
+  );
+  assert.equal((await revise(adminCookie, revisionInput, web, "text/plain")).status, 415);
+  assert.equal((await revise(adminCookie, { payload: "x".repeat(100000) })).status, 413);
+  const revised = await revise();
+  assert.equal(revised.status, 200);
+  assert.equal(revised.headers.get("cache-control"), "no-store");
+  assert.equal(await revised.text(), "");
+  assert.equal((await revise()).status, 409);
+  const revisionList = await (await readAccounts(attributesPath)).text();
+  assert.match(revisionList, /Updated through Next BFF/);
+  assert.match(revisionList, /แก้ไขฟิลด์/);
+  console.log("Back Office Attribute Definition editing smoke passed");
   assert.ok(
     (await (await readAccounts(typePath)).text()).includes(
       `aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`,

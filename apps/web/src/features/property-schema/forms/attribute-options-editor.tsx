@@ -17,14 +17,17 @@ export function AttributeOptionsEditor() {
   } = useFormContext<AttributeDefinitionFormValues>();
   const { fields, append, remove, move } = useFieldArray({ control, name: "options" });
   return (
-    <section className="grid gap-4">
+    <section className="grid grid-cols-1 gap-4">
       <div>
         <h3 className="font-semibold">{labels.options}</h3>
         <p className="mt-1 text-sm text-muted-foreground">{labels.optionsHint}</p>
       </div>
       {fields.map((field, index) => (
-        <div key={field.id} className="grid gap-4 rounded-lg border border-border bg-muted/30 p-4">
-          <div className="grid gap-4 md:grid-cols-3">
+        <div
+          key={field.id}
+          className="grid grid-cols-1 gap-4 rounded-lg border border-border bg-muted/30 p-4"
+        >
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <AttributeInputField name={`options.${index}.key`} label={labels.optionKey} required />
             <AttributeInputField
               name={`options.${index}.labelTh`}

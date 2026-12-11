@@ -14,51 +14,72 @@ import {
 import { AttributeInputField } from "./attribute-input-field";
 import { AttributeCheckboxField } from "./attribute-checkbox-field";
 
-export function AttributeGeneralFields() {
+export function AttributeGeneralFields({ editing = false }: { editing?: boolean }) {
   const { control, getValues, setValue } = useFormContext<AttributeDefinitionFormValues>();
   const isPublic = useWatch({ control, name: "isPublic" });
   return (
     <>
-      <section className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <section className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
         <h2 className="text-xl font-semibold">{labels.information}</h2>
-        <AttributeInputField name="key" label={labels.key} hint={labels.keyHint} required />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <AttributeInputField
+          name="key"
+          label={labels.key}
+          hint={editing ? labels.immutable : labels.keyHint}
+          required
+          readOnly={editing}
+        />
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <AttributeInputField name="labelTh" label={labels.labelTh} required />
           <AttributeInputField name="labelEn" label={labels.labelEn} required />
         </div>
-        <Controller
-          name="dataType"
-          control={control}
-          render={({ field }) => (
-            <Field>
-              <FieldLabel htmlFor="attribute-dataType">{labels.dataType}</FieldLabel>
-              <NativeSelect
-                {...field}
-                id="attribute-dataType"
-                className="w-full"
-                onChange={(event) => {
-                  field.onChange(event);
-                  if (event.target.value.endsWith("SELECT") && getValues("options").length === 0)
-                    setValue("options", [emptyAttributeOption()], { shouldDirty: true });
-                }}
-              >
-                {attributeDataTypes.map((type) => (
-                  <NativeSelectOption key={type} value={type}>
-                    {labels.dataTypes[type]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              <p className="text-sm text-muted-foreground">{labels.typeHint}</p>
-            </Field>
-          )}
-        />
+        {editing ? (
+          <Field aria-labelledby="attribute-dataType-label">
+            <p id="attribute-dataType-label" className="text-sm font-medium">
+              {labels.dataType}
+            </p>
+            <p
+              id="attribute-dataType-readonly"
+              className="rounded-lg border border-border bg-muted p-3"
+            >
+              {labels.dataTypes[getValues("dataType")]}
+            </p>
+            <p className="text-sm text-muted-foreground">{labels.immutable}</p>
+          </Field>
+        ) : (
+          <Controller
+            name="dataType"
+            control={control}
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="attribute-dataType">{labels.dataType}</FieldLabel>
+                <NativeSelect
+                  {...field}
+                  id="attribute-dataType"
+                  className="w-full"
+                  onChange={(event) => {
+                    field.onChange(event);
+                    if (event.target.value.endsWith("SELECT") && getValues("options").length === 0)
+                      setValue("options", [emptyAttributeOption()], { shouldDirty: true });
+                  }}
+                >
+                  {attributeDataTypes.map((type) => (
+                    <NativeSelectOption key={type} value={type}>
+                      {labels.dataTypes[type]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+                <p className="text-sm text-muted-foreground">{labels.typeHint}</p>
+              </Field>
+            )}
+          />
+        )}
         <AttributeCheckboxField name="isRequired" label={labels.required} />
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <AttributeInputField name="helpTh" label={labels.helpTh} multiline />
           <AttributeInputField name="helpEn" label={labels.helpEn} multiline />
         </div>
       </section>
-      <section className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+      <section className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
         <h2 className="text-xl font-semibold">{labels.settings}</h2>
         <AttributeCheckboxField
           name="isPublic"
@@ -71,7 +92,7 @@ export function AttributeGeneralFields() {
         />
         <p className="text-sm text-muted-foreground">{labels.visibilityHint}</p>
         {isPublic && (
-          <div className="grid gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {(["isFilterable", "isSearchable", "isComparable"] as const).map((name, index) => (
               <AttributeCheckboxField
                 key={name}

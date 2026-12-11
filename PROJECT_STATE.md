@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Next editor สำหรับแก้ไข Attribute Definition โดยใช้ฟอร์มเดิมร่วมกัน
+- Active objective: ปิดชุด Next edit ที่รับแล้ว และต่อ Nest deprecation ของ Attribute Definition
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-Product Owner รับหน้า Next รายการ รายละเอียด และฟอร์มสร้าง Attribute Definition ครบชนิดข้อมูลที่ยืนยันแล้ว ชุดถัดไปคือ Nest update/version lifecycle ตามคำตอบ `ATTR-Q02: A` ใน [Open Items](./docs/planning/open-items.md#phase-2--attribute-definition) คีย์และชนิดข้อมูลคงที่ตั้งแต่สร้าง Product Owner รับชุด Nest PUT/versioning แล้ว (commit `237884c`) Product Owner รับส่วนเสริมชื่อ/สถานะของประเภทที่ผูกไว้แล้ว เริ่ม Next editor ส่วน deprecation และ User Grant ทำต่อภายหลัง ดูหลักฐานและจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+Product Owner รับหน้า Next รายการ รายละเอียด และฟอร์มสร้าง Attribute Definition ครบชนิดข้อมูลที่ยืนยันแล้ว ชุดถัดไปคือ Nest update/version lifecycle ตามคำตอบ `ATTR-Q02: A` ใน [Open Items](./docs/planning/open-items.md#phase-2--attribute-definition) คีย์และชนิดข้อมูลคงที่ตั้งแต่สร้าง Product Owner รับชุด Nest PUT/versioning แล้ว (commit `237884c`) Product Owner รับส่วนเสริมชื่อ/สถานะของประเภทที่ผูกไว้แล้ว Product Owner รับ Next editor แล้ว ส่วน deprecation และ User Grant ทำต่อภายหลัง ดูหลักฐานและจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 2 Review Order
 

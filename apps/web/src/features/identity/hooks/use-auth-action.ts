@@ -14,7 +14,7 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
     endpoint: string,
     destination: string | (() => void),
     request: RequestInit,
-    successStatus: 201 | 202 | 204 = 204,
+    successStatus: 200 | 201 | 202 | 204 = 204,
   ) {
     if (pending) return;
     setError(undefined);

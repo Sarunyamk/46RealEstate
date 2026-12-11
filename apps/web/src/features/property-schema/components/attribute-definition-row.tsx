@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 import { attributeDefinitionMessages as labels } from "@/i18n/messages/back-office/attribute-definition.th";
 import { formatPropertySchemaDate } from "../property-schema-presentation";
 import { AttributeDefinitionDetails } from "./attribute-definition-details";
+import { AttributeDefinitionEditDialog } from "./attribute-definition-edit-dialog";
 
 export function AttributeDefinitionRow({
   item,
@@ -43,16 +44,19 @@ export function AttributeDefinitionRow({
           </TableCell>
         ))}
         <TableCell className="sticky end-0 border-s border-border bg-card px-2">
-          <Button
-            variant="outline"
-            className="whitespace-nowrap"
-            aria-label={`${open ? labels.hideDetails : labels.details} ${item.labelTh}`}
-            aria-expanded={open}
-            aria-controls={detailsId}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? labels.hideDetails : labels.details}
-          </Button>
+          <div className="grid gap-2">
+            <Button
+              variant="outline"
+              className="whitespace-nowrap"
+              aria-label={`${open ? labels.hideDetails : labels.details} ${item.labelTh}`}
+              aria-expanded={open}
+              aria-controls={detailsId}
+              onClick={() => setOpen(!open)}
+            >
+              {open ? labels.hideDetails : labels.details}
+            </Button>
+            <AttributeDefinitionEditDialog item={item} />
+          </div>
         </TableCell>
       </TableRow>
       <TableRow hidden={!open}>

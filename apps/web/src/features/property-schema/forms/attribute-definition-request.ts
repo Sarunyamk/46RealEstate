@@ -1,5 +1,37 @@
-import type { CreateAttributeDefinitionData } from "@46/api-client";
+import type {
+  CreateAttributeDefinitionData,
+  UpdateAttributeDefinitionData,
+  ListAttributeDefinitionsResponse,
+} from "@46/api-client";
 import type { AttributeDefinitionFormValues } from "./attribute-definition-form.schema";
+
+export function toAttributeDefinitionUpdate(
+  value: AttributeDefinitionFormValues,
+  initial: ListAttributeDefinitionsResponse["items"][number],
+): UpdateAttributeDefinitionData["body"] {
+  const { key: _key, dataType: _dataType, ...requested } = toAttributeDefinitionRequest(value);
+  const snapshot: UpdateAttributeDefinitionData["body"]["snapshot"] = requested;
+  // Preserve stored configuration when the visible values/order have not changed.
+  if (
+    snapshot.options?.length === initial.options.length &&
+    snapshot.options?.every((option, index) => option.key === initial.options[index]?.key)
+  ) {
+    snapshot.options = snapshot.options.map((option, index) => ({
+      ...option,
+      sortOrder: initial.options[index]!.sortOrder,
+    }));
+  }
+  if (
+    initial.dataType === "NUMBER" &&
+    initial.validation.integer === undefined &&
+    snapshot.validation &&
+    "integer" in snapshot.validation &&
+    snapshot.validation.integer === false
+  ) {
+    delete snapshot.validation.integer;
+  }
+  return { expectedVersion: initial.version, snapshot };
+}
 
 export function toAttributeDefinitionRequest(
   value: AttributeDefinitionFormValues,

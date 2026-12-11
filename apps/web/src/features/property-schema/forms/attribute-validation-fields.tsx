@@ -11,12 +11,12 @@ export function AttributeValidationFields() {
   const { control } = useFormContext<AttributeDefinitionFormValues>();
   const type = useWatch({ control, name: "dataType" });
   return (
-    <section className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
+    <section className="grid grid-cols-1 gap-5 rounded-xl border border-border bg-card p-5 sm:p-6">
       <h2 className="text-xl font-semibold">{labels.validation}</h2>
       {type === "TEXT" && (
         <>
           <AttributeCheckboxField name="multiline" label={labels.multiline} />
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <AttributeInputField
               name="validation.minLength"
               label={labels.validationLabels.minLength}
@@ -33,7 +33,7 @@ export function AttributeValidationFields() {
       {type === "NUMBER" && (
         <>
           <p className="text-sm text-muted-foreground">{labels.numericHint}</p>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <AttributeInputField name="validation.min" label={labels.validationLabels.min} />
             <AttributeInputField name="validation.max" label={labels.validationLabels.max} />
             <AttributeInputField name="unitTh" label={labels.unitTh} />
@@ -46,7 +46,7 @@ export function AttributeValidationFields() {
         </>
       )}
       {type === "DATE" && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <AttributeInputField
             name="validation.min"
             label={labels.validationLabels.min}
@@ -61,7 +61,7 @@ export function AttributeValidationFields() {
       )}
       {type.endsWith("SELECT") && <AttributeOptionsEditor />}
       {type === "MULTI_SELECT" && (
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <AttributeInputField
             name="validation.minSelected"
             label={labels.validationLabels.minSelected}

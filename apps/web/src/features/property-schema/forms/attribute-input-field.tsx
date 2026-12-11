@@ -15,6 +15,7 @@ export function AttributeInputField({
   hint,
   multiline = false,
   required = false,
+  readOnly = false,
 }: {
   name: FieldPathByValue<AttributeDefinitionFormValues, string>;
   label: string;
@@ -22,6 +23,7 @@ export function AttributeInputField({
   hint?: string;
   multiline?: boolean;
   required?: boolean;
+  readOnly?: boolean;
 }) {
   const { register, getFieldState, formState } = useFormContext<AttributeDefinitionFormValues>();
   const { error } = getFieldState(name, formState);
@@ -29,6 +31,7 @@ export function AttributeInputField({
   const props = {
     id,
     required,
+    readOnly,
     autoComplete: "off",
     "aria-invalid": Boolean(error),
     "aria-describedby": error ? `${id}-error` : hint ? `${id}-hint` : undefined,

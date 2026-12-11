@@ -23,7 +23,7 @@ export function AttributeDefinitionTable({
     labels.visibility,
     labels.createdAt,
     labels.updatedAt,
-    labels.details,
+    labels.manage,
   ];
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">

@@ -1,6 +1,7 @@
 "use client";
 
 import { Checkbox } from "@46/ui/checkbox";
+import type { ListAttributeDefinitionsResponse } from "@46/api-client";
 import { Button } from "@46/ui/button";
 import { FieldLabel } from "@46/ui/field-label";
 import { FieldError } from "@46/ui/field-error";
@@ -14,12 +15,24 @@ import {
   type PropertyTypeChoicePage,
 } from "./property-type-choice.schema";
 
-export function AttributeTypePicker({ initial }: { initial: PropertyTypeChoicePage }) {
+export function AttributeTypePicker({
+  initial,
+  assigned = [],
+}: {
+  initial: PropertyTypeChoicePage;
+  assigned?: ListAttributeDefinitionsResponse["items"][number]["propertyTypes"];
+}) {
   const { control } = useFormContext<AttributeDefinitionFormValues>();
   const { field, fieldState } = useController({ control, name: "propertyTypeIds" });
   const [page, setPage] = useState(initial);
   const [names, setNames] = useState<Record<string, string>>(() =>
-    Object.fromEntries(initial.items.map((item) => [item.id, item.nameTh])),
+    Object.fromEntries([
+      ...initial.items.map((item) => [item.id, item.nameTh]),
+      ...assigned.map((item) => [
+        item.id,
+        `${item.nameTh}${item.archived ? ` (${labels.archivedType})` : ""}`,
+      ]),
+    ]),
   );
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
@@ -77,7 +90,7 @@ export function AttributeTypePicker({ initial }: { initial: PropertyTypeChoicePa
   }
   return (
     <section
-      className="grid gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
+      className="grid grid-cols-1 gap-4 rounded-xl border border-border bg-card p-5 sm:p-6"
       aria-labelledby="attribute-types-heading"
       aria-busy={pending}
     >
@@ -90,6 +103,12 @@ export function AttributeTypePicker({ initial }: { initial: PropertyTypeChoicePa
       <p>
         {labels.selected} {field.value.length} / 50
       </p>
+      {assigned.some((item) => item.archived) && (
+        <p className="text-sm text-muted-foreground">{labels.archivedTypeHint}</p>
+      )}
+      {!page.items.length && (
+        <p className="text-sm text-muted-foreground">{labels.noActiveTypes}</p>
+      )}
       {field.value.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {field.value.map((id) => (
@@ -97,17 +116,18 @@ export function AttributeTypePicker({ initial }: { initial: PropertyTypeChoicePa
               key={id}
               type="button"
               variant="outline"
+              className="max-w-full"
               disabled={field.disabled || pending}
               onClick={() => field.onChange(field.value.filter((value) => value !== id))}
               aria-label={`${labels.removeSelection} ${names[id] ?? labels.typeUnit}`}
             >
-              <span className="max-w-52 truncate">{names[id] ?? labels.typeUnit}</span>
+              <span className="min-w-0 max-w-52 truncate">{names[id] ?? labels.typeUnit}</span>
               <span aria-hidden="true">×</span>
             </Button>
           ))}
         </div>
       )}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {page.items.map((item, index) => (
           <div
             key={item.id}
@@ -136,7 +156,7 @@ export function AttributeTypePicker({ initial }: { initial: PropertyTypeChoicePa
             />
             <FieldLabel
               htmlFor={`attribute-type-${item.id}`}
-              className="grid min-h-11 min-w-0 flex-1 cursor-pointer gap-1 py-1 wrap-anywhere"
+              className="grid grid-cols-1 min-h-11 min-w-0 flex-1 cursor-pointer gap-1 py-1 wrap-anywhere"
             >
               <span>{item.nameTh}</span>
               <span className="text-sm font-normal text-muted-foreground">{item.nameEn}</span>
