@@ -1301,6 +1301,12 @@ export type ListAttributeDefinitionsResponses = {
                 labelEn: string;
                 sortOrder: number;
             }>;
+            propertyTypes: Array<{
+                id: string;
+                nameTh: string;
+                nameEn: string;
+                archived: boolean;
+            }>;
             dataType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'SINGLE_SELECT' | 'MULTI_SELECT' | 'DATE';
             validation: {
                 [key: string]: unknown;

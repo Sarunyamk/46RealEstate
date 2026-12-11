@@ -35,7 +35,9 @@ export const attributeDefinitionSelect = {
         orderBy: [{ sortOrder: "asc" }, { key: "asc" }],
       },
       propertyTypes: {
-        select: { propertyTypeId: true },
+        select: {
+          propertyType: { select: { id: true, nameTh: true, nameEn: true, archivedAt: true } },
+        },
         orderBy: { propertyTypeId: "asc" },
       },
     },
@@ -65,7 +67,11 @@ export function toAttributeDefinitionRecord(
     ...(unitTh !== null && { unitTh }),
     ...(unitEn !== null && { unitEn }),
     validation: validation as Record<string, unknown>,
-    propertyTypeIds: propertyTypes.map((type) => type.propertyTypeId),
+    propertyTypeIds: propertyTypes.map(({ propertyType }) => propertyType.id),
+    propertyTypes: propertyTypes.map(({ propertyType: { archivedAt, ...type } }) => ({
+      ...type,
+      archived: archivedAt !== null,
+    })),
     id: definition.id,
     key: definition.key,
     createdById: definition.createdById,

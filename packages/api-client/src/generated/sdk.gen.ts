@@ -216,7 +216,7 @@ export const updateAttributeDefinition = <ThrowOnError extends boolean = false>(
 });
 
 /**
- * List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later.
+ * List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later. propertyTypes supplies current bilingual names and archive flags for assigned types, including archived types; propertyTypeIds is retained for write compatibility.
  */
 export const listAttributeDefinitions = <ThrowOnError extends boolean = false>(options?: Options<ListAttributeDefinitionsData, ThrowOnError>): RequestResult<ListAttributeDefinitionsResponses, ListAttributeDefinitionsErrors, ThrowOnError> => (options?.client ?? client).get<ListAttributeDefinitionsResponses, ListAttributeDefinitionsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

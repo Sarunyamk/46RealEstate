@@ -61,7 +61,7 @@ export function ApiListAttributeDefinitions() {
     ApiPropertySchemaAccess(),
     ApiOperation({
       description:
-        "List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later.",
+        "List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later. propertyTypes supplies current bilingual names and archive flags for assigned types, including archived types; propertyTypeIds is retained for write compatibility.",
     }),
     ApiQuery({ name: "page", required: false, schema: openApiOutput(schemaPageSchema) }),
     ApiQuery({ name: "pageSize", required: false, schema: openApiOutput(schemaPageSizeSchema) }),

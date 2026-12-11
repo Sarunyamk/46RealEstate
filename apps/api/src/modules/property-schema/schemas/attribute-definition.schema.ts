@@ -158,6 +158,14 @@ export const attributeDefinitionCreatedSchema = z.object({
 });
 export const attributeDefinitionRecordSchema = z.object({
   ...fields.shape,
+  propertyTypes: z.array(
+    z.object({
+      id: z.uuid(),
+      nameTh: schemaLabelSchema,
+      nameEn: schemaLabelSchema,
+      archived: z.boolean(),
+    }),
+  ),
   dataType: z.enum(ATTRIBUTE_DATA_TYPES),
   validation: z.record(z.string(), z.unknown()),
   id: z.uuid(),

@@ -330,6 +330,56 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
       expect((await request("admin", undefined, query)).status).toBe(400);
   });
 
+  test("names assigned Property Types including archived types without exposing persistence rows", async () => {
+    const assigned = [];
+    for (const name of ["Active", "Archived"])
+      assigned.push(
+        await db.propertyType.create({
+          data: {
+            key: `fixture-${randomUUID()}`,
+            nameTh: `ประเภท ${name}`,
+            nameEn: name,
+            group: "OTHER",
+            createdById: actors.admin.id,
+          },
+        }),
+      );
+    const original = await (
+      await request("admin", body({ propertyTypeIds: assigned.map((type) => type.id) }))
+    ).json();
+    await db.propertyType.update({
+      where: { id: assigned[1].id },
+      data: { nameTh: "ชื่อแก้ไข เก็บเข้าคลัง", nameEn: "Renamed archived type", archivedAt: new Date() },
+    });
+    await db.attributeDefinition.update({
+      where: { id: original.id },
+      data: { createdAt: new Date("2104-01-01T00:00:00Z") },
+    });
+    const response = await request("admin", undefined, "?pageSize=1");
+    expect(response.status).toBe(200);
+    const record = (await response.json()).items[0];
+    expect(record.id).toBe(original.id);
+    expect(record.propertyTypes).toEqual(
+      expect.arrayContaining([
+        { id: assigned[0].id, nameTh: "ประเภท Active", nameEn: "Active", archived: false },
+        {
+          id: assigned[1].id,
+          nameTh: "ชื่อแก้ไข เก็บเข้าคลัง",
+          nameEn: "Renamed archived type",
+          archived: true,
+        },
+      ]),
+    );
+    expect(record.propertyTypes).toHaveLength(2);
+    expect(record.propertyTypeIds).toEqual(record.propertyTypes.map((type) => type.id));
+    for (const type of record.propertyTypes)
+      expect(Object.keys(type).sort()).toEqual(["archived", "id", "nameEn", "nameTh"]);
+    await db.attributeDefinition.update({
+      where: { id: original.id },
+      data: { deprecatedAt: new Date() },
+    });
+  });
+
   test("revises every approved type atomically and preserves the original snapshot and creator", async () => {
     for (const dataType of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"]) {
       const raw = body({

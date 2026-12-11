@@ -5832,7 +5832,7 @@
         ]
       },
       "get": {
-        "description": "List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later.",
+        "description": "List active definitions with their latest snapshot and stable pagination. Deprecated definitions are excluded; existing applicability references remain historical even when a Property Type is archived later. propertyTypes supplies current bilingual names and archive flags for assigned types, including archived types; propertyTypeIds is retained for write compatibility.",
         "operationId": "listAttributeDefinitions",
         "parameters": [
           {
@@ -5983,6 +5983,39 @@
                               "additionalProperties": false
                             }
                           },
+                          "propertyTypes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "nameTh": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "nameEn": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 160
+                                },
+                                "archived": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "nameTh",
+                                "nameEn",
+                                "archived"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "dataType": {
                             "type": "string",
                             "enum": [
@@ -6053,6 +6086,7 @@
                           "sortOrder",
                           "propertyTypeIds",
                           "options",
+                          "propertyTypes",
                           "dataType",
                           "validation",
                           "id",
