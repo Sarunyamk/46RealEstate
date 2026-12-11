@@ -13,6 +13,7 @@ import {
   createAttributeDefinitionPath,
 } from "../attribute-definition-routes";
 import { AttributeDefinitionTable } from "./attribute-definition-table";
+import { PropertySchemaMutationNotice } from "./property-schema-mutation-notice";
 
 const querySchema = z.object(backOfficePageQuery);
 export async function AttributeDefinitionScreen({
@@ -26,10 +27,15 @@ export async function AttributeDefinitionScreen({
   const data = result.status === "ok" ? result.data : undefined;
   if (data && data.page > Math.max(1, data.totalPages))
     redirect(
-      backOfficeTablePath(attributeDefinitionsPath, {
-        page: Math.max(1, data.totalPages),
-        pageSize: data.pageSize,
-      }),
+      backOfficeTablePath(
+        searchParams.deprecated === "1"
+          ? `${attributeDefinitionsPath}?deprecated=1`
+          : attributeDefinitionsPath,
+        {
+          page: Math.max(1, data.totalPages),
+          pageSize: data.pageSize,
+        },
+      ),
     );
   const error =
     result.status === "forbidden"
@@ -60,6 +66,9 @@ export async function AttributeDefinitionScreen({
           </p>
         ) : (
           <>
+            {searchParams.deprecated === "1" && (
+              <PropertySchemaMutationNotice message={labels.deprecationSuccess} />
+            )}
             {searchParams.created === "1" && (
               <p
                 role="status"

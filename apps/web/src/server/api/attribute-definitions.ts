@@ -3,6 +3,8 @@ import {
   listAttributeDefinitions,
   createAttributeDefinition,
   updateAttributeDefinition,
+  deprecateAttributeDefinition,
+  type DeprecateAttributeDefinitionData,
   type UpdateAttributeDefinitionData,
   type CreateAttributeDefinitionData,
   type ListAttributeDefinitionsData,
@@ -10,6 +12,19 @@ import {
 } from "@46/api-client";
 import { getNestApiOptions } from "./config";
 import { readBackOfficeList } from "./read-back-office-list";
+
+export function deprecateAttributeDefinitionRecord(
+  definitionId: string,
+  body: DeprecateAttributeDefinitionData["body"],
+  token: string,
+) {
+  return deprecateAttributeDefinition({
+    ...getNestApiOptions(),
+    auth: token,
+    path: { definitionId },
+    body,
+  });
+}
 
 export function updateAttributeDefinitionRecord(
   definitionId: string,

@@ -921,6 +921,90 @@ async function testBackOffice() {
   assert.match(revisionList, /Updated through Next BFF/);
   assert.match(revisionList, /แก้ไขฟิลด์/);
   console.log("Back Office Attribute Definition editing smoke passed");
+  const deprecationPath = `/api/attribute-definitions/${forRevision.id}/deprecate`;
+  const deprecationBody = { expectedVersion: forRevision.version + 1 };
+  const retireAttribute = (
+    origin = web,
+    cookie = adminCookie,
+    body = deprecationBody,
+    path = deprecationPath,
+    contentType = "application/json",
+  ) =>
+    fetch(web + path, {
+      method: "POST",
+      headers: { origin, "content-type": contentType, ...(cookie && { cookie }) },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await retireAttribute("https://cross-origin.invalid")).status, 403);
+  assert.equal((await retireAttribute(web, "")).status, 401);
+  assert.equal((await retireAttribute(web, viewerCookie)).status, 403);
+  assert.equal((await retireAttribute(web, adminCookie, {})).status, 400);
+  assert.equal(
+    (await retireAttribute(web, adminCookie, { ...deprecationBody, actorId: randomUUID() })).status,
+    400,
+  );
+  assert.equal((await retireAttribute(web, adminCookie, { expectedVersion: 1 })).status, 409);
+  assert.equal(
+    (await retireAttribute(web, adminCookie, { payload: "x".repeat(5000) })).status,
+    413,
+  );
+  assert.equal(
+    (await retireAttribute(web, adminCookie, deprecationBody, deprecationPath, "text/plain"))
+      .status,
+    415,
+  );
+  assert.equal(
+    (
+      await retireAttribute(
+        web,
+        adminCookie,
+        deprecationBody,
+        `/api/attribute-definitions/${randomUUID()}/deprecate`,
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await retireAttribute(
+        web,
+        adminCookie,
+        deprecationBody,
+        "/api/attribute-definitions/invalid-uuid/deprecate",
+      )
+    ).status,
+    400,
+  );
+  const retiredAttribute = await retireAttribute();
+  assert.equal(retiredAttribute.status, 204);
+  assert.equal(retiredAttribute.headers.get("cache-control"), "no-store");
+  assert.equal(await retiredAttribute.text(), "");
+  assert.equal((await retireAttribute()).status, 204);
+  const retirementHtml = await (await readAccounts(attributesPath + "?deprecated=1")).text();
+  assert.match(retirementHtml, /เลิกใช้ฟิลด์แล้ว ประวัติเวอร์ชันเดิมยังถูกเก็บไว้/);
+  assert.ok(!retirementHtml.includes(attributeBody.key));
+  const retirementPastEnd = await fetch(
+    web + attributesPath + "?deprecated=1&page=1000&pageSize=10",
+    { redirect: "manual", headers: { cookie: adminCookie } },
+  );
+  let retirementLocation;
+  if (retirementPastEnd.status === 307)
+    retirementLocation = retirementPastEnd.headers.get("location");
+  else {
+    assert.equal(retirementPastEnd.status, 200);
+    const html = await retirementPastEnd.text();
+    retirementLocation = html
+      .match(/id="__next-page-redirect"[^>]*content="[^;]*;url=([^"]+)"/)?.[1]
+      ?.replaceAll("&amp;", "&");
+  }
+  assert.ok(retirementLocation);
+  assert.match(retirementLocation, /deprecated=1/);
+  assert.match(retirementLocation, /pageSize=10/);
+  assert.match(
+    await (await readAccounts(retirementLocation)).text(),
+    /เลิกใช้ฟิลด์แล้ว ประวัติเวอร์ชันเดิมยังถูกเก็บไว้/,
+  );
+  console.log("Back Office Attribute Definition deprecation smoke passed");
   assert.ok(
     (await (await readAccounts(typePath)).text()).includes(
       `aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`,

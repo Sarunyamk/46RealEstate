@@ -9,6 +9,7 @@ import { attributeDefinitionMessages as labels } from "@/i18n/messages/back-offi
 import { formatPropertySchemaDate } from "../property-schema-presentation";
 import { AttributeDefinitionDetails } from "./attribute-definition-details";
 import { AttributeDefinitionEditDialog } from "./attribute-definition-edit-dialog";
+import { AttributeDefinitionDeprecateDialog } from "./attribute-definition-deprecate-dialog";
 
 export function AttributeDefinitionRow({
   item,
@@ -56,6 +57,11 @@ export function AttributeDefinitionRow({
               {open ? labels.hideDetails : labels.details}
             </Button>
             <AttributeDefinitionEditDialog item={item} />
+            <AttributeDefinitionDeprecateDialog
+              definitionId={item.id}
+              name={item.labelTh}
+              version={item.version}
+            />
           </div>
         </TableCell>
       </TableRow>

@@ -37,5 +37,5 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
     });
   }
 
-  return { pending, error, submit };
+  return { pending, error, submit, clearError: () => setError(undefined) };
 }
