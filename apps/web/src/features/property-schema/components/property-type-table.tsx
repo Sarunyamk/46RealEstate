@@ -7,6 +7,7 @@ import { TableRow } from "@46/ui/table-row";
 import { TableCell } from "@46/ui/table-cell";
 import { propertySchemaMessages as labels } from "@/i18n/messages/back-office/property-schema.th";
 import { PropertyTypeEditDialog } from "./property-type-edit-dialog";
+import { PropertyTypeArchiveDialog } from "./property-type-archive-dialog";
 
 const dates = new Intl.DateTimeFormat("th", {
   dateStyle: "medium",
@@ -63,7 +64,10 @@ export function PropertyTypeTable({
                 </TableCell>
               ))}
               <TableCell className="sticky end-0 border-s border-border bg-card px-4 lg:static lg:border-s-0">
-                <PropertyTypeEditDialog type={type} />
+                <div className="grid justify-items-start gap-2">
+                  <PropertyTypeEditDialog type={type} />
+                  <PropertyTypeArchiveDialog typeId={type.id} name={type.nameTh} />
+                </div>
               </TableCell>
             </TableRow>
           ))}

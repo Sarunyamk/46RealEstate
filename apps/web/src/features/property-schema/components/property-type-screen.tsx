@@ -11,6 +11,7 @@ import { readPropertyTypes } from "@/server/api/property-types";
 import { createPropertyTypePath, propertyTypesPath } from "../property-type-routes";
 import { PropertyTypeForm } from "../forms/property-type-form";
 import { PropertyTypeTable } from "./property-type-table";
+import { PropertyTypeArchiveNotice } from "./property-type-archive-notice";
 
 const querySchema = z.object(backOfficePageQuery);
 
@@ -27,10 +28,13 @@ export async function PropertyTypeScreen({
   const data = result.status === "ok" ? result.data : undefined;
   if (!create && data && data.page > Math.max(1, data.totalPages)) {
     redirect(
-      backOfficeTablePath(propertyTypesPath, {
-        page: Math.max(1, data.totalPages),
-        pageSize: data.pageSize,
-      }),
+      backOfficeTablePath(
+        searchParams.archived === "1" ? `${propertyTypesPath}?archived=1` : propertyTypesPath,
+        {
+          page: Math.max(1, data.totalPages),
+          pageSize: data.pageSize,
+        },
+      ),
     );
   }
   const error =
@@ -66,6 +70,7 @@ export async function PropertyTypeScreen({
           <PropertyTypeForm />
         ) : (
           <>
+            {searchParams.archived === "1" && <PropertyTypeArchiveNotice />}
             {searchParams.created === "1" && (
               <p
                 role="status"

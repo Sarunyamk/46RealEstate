@@ -3,6 +3,7 @@ import {
   createPropertyType,
   listPropertyTypes,
   updatePropertyType,
+  archivePropertyType,
   type UpdatePropertyTypeData,
   type CreatePropertyTypeData,
   type ListPropertyTypesData,
@@ -27,4 +28,8 @@ export function updatePropertyTypeRecord(
   token: string,
 ) {
   return updatePropertyType({ ...getNestApiOptions(), auth: token, path: { typeId }, body });
+}
+
+export function archivePropertyTypeRecord(typeId: string, token: string) {
+  return archivePropertyType({ ...getNestApiOptions(), auth: token, path: { typeId } });
 }

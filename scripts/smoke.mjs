@@ -705,6 +705,53 @@ async function testBackOffice() {
   assert.equal(finalType.nameEn, "Updated Land smoke");
   assert.ok((await (await readAccounts(typePath)).text()).includes("Updated Land smoke"));
   console.log("Back Office Property Type editing smoke passed");
+  assert.ok(
+    (await (await readAccounts(typePath)).text()).includes(
+      `aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`,
+    ),
+  );
+  const archiveType = (origin, cookie, id = typeRecord.id) =>
+    fetch(web + `/api/property-types/${id}/archive`, {
+      method: "POST",
+      headers: { origin, ...(cookie && { cookie }) },
+    });
+  assert.equal((await archiveType("https://invalid-origin.test", adminCookie)).status, 403);
+  assert.equal((await archiveType(web, undefined)).status, 401);
+  assert.equal((await archiveType(web, viewerCookie)).status, 403);
+  assert.equal((await archiveType(web, adminCookie, "invalid")).status, 400);
+  assert.equal((await archiveType(web, adminCookie, randomUUID())).status, 404);
+  const countBeforeArchive = (await readTypes()).totalItems;
+  const typeArchived = await archiveType(web, adminCookie);
+  assert.equal(typeArchived.status, 204);
+  assert.equal(typeArchived.headers.get("cache-control"), "no-store");
+  assert.equal(await typeArchived.text(), "");
+  assert.equal((await archiveType(web, adminCookie)).status, 204);
+  const afterArchive = await readTypes();
+  assert.equal(afterArchive.totalItems, countBeforeArchive - 1);
+  assert.equal(
+    afterArchive.items.some(({ id }) => id === typeRecord.id),
+    false,
+  );
+  const archivedList = await readAccounts(typePath + "?archived=1");
+  const archivedHtml = await archivedList.text();
+  assert.ok(archivedHtml.includes("เก็บประเภททรัพย์เข้าคลังแล้ว"));
+  assert.ok(!archivedHtml.includes(`aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`));
+  const archiveLastPagePath = `${typePath}?archived=1${afterArchive.totalItems > 10 ? `&page=${Math.ceil(afterArchive.totalItems / 10)}` : ""}&pageSize=10`;
+  const lastPage = await fetch(web + typePath + "?page=1000&pageSize=10&archived=1", {
+    redirect: "manual",
+    headers: { cookie: adminCookie },
+  });
+  if (lastPage.status === 307) {
+    assert.equal(lastPage.headers.get("location"), archiveLastPagePath);
+  } else {
+    assert.equal(lastPage.status, 200);
+    const refresh = (await lastPage.text()).match(/<meta\b[^>]*http-equiv="refresh"[^>]*>/i)?.[0];
+    assert.ok(refresh?.replaceAll("&amp;", "&").includes(archiveLastPagePath));
+  }
+  assert.ok(
+    (await (await readAccounts(archiveLastPagePath)).text()).includes("เก็บประเภททรัพย์เข้าคลังแล้ว"),
+  );
+  console.log("Back Office Property Type archive smoke passed");
 }
 
 try {

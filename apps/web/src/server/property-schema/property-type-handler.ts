@@ -1,7 +1,11 @@
 import "server-only";
 import type { CreatePropertyTypeData, UpdatePropertyTypeData } from "@46/api-client";
 import type { NextRequest } from "next/server";
-import { createPropertyTypeRecord, updatePropertyTypeRecord } from "@/server/api/property-types";
+import {
+  archivePropertyTypeRecord,
+  createPropertyTypeRecord,
+  updatePropertyTypeRecord,
+} from "@/server/api/property-types";
 import { isSameOrigin, privateResponse, readJsonMutation } from "@/server/auth/bff";
 import { requestSessionToken } from "@/server/auth/session";
 
@@ -11,11 +15,15 @@ const allowedStatuses = new Set([201, 204, 400, 401, 403, 404, 409, 415]);
 async function propertyTypeMutation(
   request: NextRequest,
   send: (body: object, token: string) => Promise<{ response?: Response | undefined }>,
+  bodyMode: "json" | "none" = "json",
 ) {
   if (!isSameOrigin(request)) return privateResponse(403);
   const token = requestSessionToken(request);
   if (!token) return privateResponse(401);
-  const parsed = await readJsonMutation(request, MAX_BODY_BYTES);
+  const parsed =
+    bodyMode === "json"
+      ? await readJsonMutation(request, MAX_BODY_BYTES)
+      : { ok: true as const, body: {} };
   if (!parsed.ok) return privateResponse(parsed.status);
   try {
     const result = await send(parsed.body, token);
@@ -39,5 +47,17 @@ export async function patchPropertyType(
   const { typeId } = await params;
   return propertyTypeMutation(request, (body, token) =>
     updatePropertyTypeRecord(typeId, body as UpdatePropertyTypeData["body"], token),
+  );
+}
+
+export async function postPropertyTypeArchive(
+  request: NextRequest,
+  { params }: { params: Promise<{ typeId: string }> },
+) {
+  const { typeId } = await params;
+  return propertyTypeMutation(
+    request,
+    (_body, token) => archivePropertyTypeRecord(typeId, token),
+    "none",
   );
 }
