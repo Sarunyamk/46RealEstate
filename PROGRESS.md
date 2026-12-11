@@ -156,6 +156,7 @@
   - ตรวจรับแล้ว อัปเดต traceability ตามผลตรวจ ชุดถัดไปเป็น Nest application package; DB foundation ยังไม่ใช่ editor ที่ใช้งานได้ ถ้า preview/Studio หยุดใช้ `pnpm preview`/`pnpm db:studio` จาก root ห้ามเปลี่ยนพอร์ต
 - [ ] Nest สร้าง/ดูรายการ Attribute Definition — Resume ที่ `apps/api/src/modules/property-schema/` เพิ่ม schemas/validation แยกไฟล์, Controller → Service → Repository/Interface และ OpenAPI/generated client ตรวจ active-type eligibility, core-field protection, type-specific validation, authorization, bounded pagination และ atomic creation/audit ส่งตรวจชุด Nest ก่อนเริ่ม Next; edit/version lifecycle และ User Grant แบ่งเป็นชุดตรวจถัดไป
 - [ ] Project/Building/Draft Property/Unit และ Attribute Value — ตาม Implementation Plan แล้วตรวจรับ Phase 2
+- [ ] เมื่อปิดงาน `feature/phase-2-property-catalog` แล้ว push ทุก commit ของ branch นี้ขึ้น `origin` และตรวจ local/remote HEAD ตรงกัน Product Owner อนุญาตไว้แล้วตาม [Documentation Governance](./docs/engineering/documentation-governance.md#7-documentation-review-cadence)
 
 ## Phase Status
 

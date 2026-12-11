@@ -112,6 +112,7 @@ Feature หนึ่งรายการถือว่า Documentation Comple
 ## 7. Documentation Review Cadence
 
 - Commit แยกตามหัวข้องานที่ตรวจสอบได้ แต่ละ Phase มีหลาย commits ได้ เก็บ code, tests และเอกสารที่ทำให้ checkpoint นั้นเป็นจริงไว้ด้วยกัน
+- Product Owner อนุญาตให้ push ทุก commit ของ `feature/phase-2-property-catalog` ขึ้น `origin` เมื่อปิดงาน branch นี้แล้ว หลังผ่าน quality gates และตรวจรับตามขั้นตอนข้างต้น ให้ push branch นี้และตรวจว่า remote HEAD ตรงกับ local HEAD ไม่ต้องถามอนุญาต push ซ้ำ คำสั่งนี้ไม่ใช่การอนุมัติ merge หรือ deploy
 
 - ทุก bounded task: Progress/Resume accuracy
 - ทุก Feature completion: Feature/traceability/API/shared evidence
