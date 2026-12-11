@@ -18,6 +18,13 @@ export function readPropertyTypes(query: NonNullable<ListPropertyTypesData["quer
   );
 }
 
+export function fetchPropertyTypeChoices(
+  query: NonNullable<ListPropertyTypesData["query"]>,
+  token: string,
+) {
+  return listPropertyTypes({ ...getNestApiOptions(), auth: token, query });
+}
+
 export function createPropertyTypeRecord(body: CreatePropertyTypeData["body"], token: string) {
   return createPropertyType({ ...getNestApiOptions(), auth: token, body });
 }

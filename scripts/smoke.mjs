@@ -783,6 +783,92 @@ async function testBackOffice() {
   }
   assert.ok(!(await (await fetch(web + "/th")).text()).includes("Attribute UI smoke"));
   console.log("Back Office Attribute Definition list smoke passed");
+  const createAttributePath = attributesPath + "/new";
+  assert.equal(
+    (await fetch(web + createAttributePath, { redirect: "manual" })).headers.get("location"),
+    "/th/back-office/sign-in",
+  );
+  const forbiddenCreate = await (
+    await fetch(web + createAttributePath, { headers: { cookie: viewerCookie } })
+  ).text();
+  assert.match(forbiddenCreate, /คุณไม่มีสิทธิ์จัดการฟิลด์เฉพาะทรัพย์/);
+  assert.ok(!forbiddenCreate.includes('id="attribute-key"'));
+  const createAttributePage = await readAccounts(createAttributePath);
+  assert.match(createAttributePage.headers.get("cache-control"), /no-store/);
+  const createAttributeHtml = await createAttributePage.text();
+  assert.match(createAttributeHtml, /เพิ่มฟิลด์เฉพาะทรัพย์/);
+  assert.match(createAttributeHtml, /id="attribute-key"/);
+  assert.match(createAttributeHtml, /data-slot="checkbox"/);
+  assert.match(createAttributeHtml, /noindex, nofollow/);
+  for (const [cookie, status] of [
+    [undefined, 401],
+    [viewerCookie, 403],
+  ]) {
+    assert.equal(
+      (await fetch(web + "/api/property-types?pageSize=25", { headers: cookie ? { cookie } : {} }))
+        .status,
+      status,
+    );
+  }
+  for (const query of ["?page=1&page=2", "?pageSize=3", "?extra=1"])
+    assert.equal(
+      (await fetch(web + "/api/property-types" + query, { headers: { cookie: adminCookie } }))
+        .status,
+      400,
+    );
+  const pickerResult = await fetch(web + "/api/property-types?pageSize=25", {
+    headers: { cookie: adminCookie },
+  });
+  assert.equal(pickerResult.status, 200);
+  assert.equal(pickerResult.headers.get("cache-control"), "no-store");
+  const pickerData = await pickerResult.json();
+  assert.ok(pickerData.items.length > 0);
+  assert.deepEqual(Object.keys(pickerData.items[0]).sort(), ["id", "nameEn", "nameTh"]);
+  const attributeBody = {
+    key: `smoke-${randomUUID()}`,
+    labelTh: "ฟิลด์สร้างจาก BFF",
+    labelEn: "BFF Attribute",
+    dataType: "MULTI_SELECT",
+    propertyTypeIds: [typeRecord.id],
+    options: [{ key: "garden", labelTh: "สวน", labelEn: "Garden" }],
+  };
+  const postAttribute = (origin, cookie, body = attributeBody, contentType = "application/json") =>
+    fetch(web + "/api/attribute-definitions", {
+      method: "POST",
+      headers: { origin, "content-type": contentType, ...(cookie && { cookie }) },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await postAttribute("https://invalid-origin.test", adminCookie)).status, 403);
+  assert.equal((await postAttribute(web, undefined)).status, 401);
+  assert.equal((await postAttribute(web, viewerCookie)).status, 403);
+  assert.equal((await postAttribute(web, adminCookie, attributeBody, "text/plain")).status, 415);
+  assert.equal(
+    (await postAttribute(web, adminCookie, { ...attributeBody, key: "status" })).status,
+    400,
+  );
+  assert.equal(
+    (await postAttribute(web, adminCookie, { ...attributeBody, createdById: randomUUID() })).status,
+    400,
+  );
+  assert.equal(
+    (await postAttribute(web, adminCookie, { ...attributeBody, sortOrder: 2147483648 })).status,
+    400,
+  );
+  assert.equal(
+    (await postAttribute(web, adminCookie, { ...attributeBody, labelTh: "a".repeat(100000) }))
+      .status,
+    413,
+  );
+  const createdAttribute = await postAttribute(web, adminCookie);
+  assert.equal(createdAttribute.status, 201);
+  assert.equal(createdAttribute.headers.get("cache-control"), "no-store");
+  assert.equal(await createdAttribute.text(), "");
+  assert.equal((await postAttribute(web, adminCookie)).status, 409);
+  assert.match(
+    await (await readAccounts(attributesPath + "?created=1")).text(),
+    /เพิ่มฟิลด์เฉพาะทรัพย์แล้ว/,
+  );
+  console.log("Back Office Attribute Definition creation smoke passed");
   assert.ok(
     (await (await readAccounts(typePath)).text()).includes(
       `aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`,

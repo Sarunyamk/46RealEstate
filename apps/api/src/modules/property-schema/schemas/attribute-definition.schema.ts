@@ -14,11 +14,12 @@ import {
   schemaPageSizeSchema,
 } from "./property-schema-fields.schema.js";
 
+const sortOrderSchema = z.int().nonnegative().max(2147483647);
 const optionSchema = z.strictObject({
   key: schemaKeySchema,
   labelTh: schemaLabelSchema,
   labelEn: schemaLabelSchema,
-  sortOrder: z.int().nonnegative().default(0),
+  sortOrder: sortOrderSchema.default(0),
 });
 const fields = z.strictObject({
   key: schemaKeySchema,
@@ -34,7 +35,7 @@ const fields = z.strictObject({
   isFilterable: z.boolean().default(false),
   isSearchable: z.boolean().default(false),
   isComparable: z.boolean().default(false),
-  sortOrder: z.int().nonnegative().default(0),
+  sortOrder: sortOrderSchema.default(0),
   propertyTypeIds: z.array(z.uuid()).max(ATTRIBUTE_MAX_TYPES),
   options: z.array(optionSchema).max(ATTRIBUTE_MAX_OPTIONS).default([]),
 });

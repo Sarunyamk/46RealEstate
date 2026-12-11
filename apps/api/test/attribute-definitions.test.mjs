@@ -160,6 +160,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
       { key: "price" },
       { key: "session" },
       { key: "Bad_Key" },
+      { sortOrder: 2147483648 },
       { createdById: actors.agent.id },
       { version: 2 },
       { labelEn: " " },
@@ -185,6 +186,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
       { dataType: "DATE", validation: { min: "2026-12-31", max: "2026-01-01" } },
       { dataType: "DATE", validation: { min: "2026-02-30" } },
       { dataType: "SINGLE_SELECT" },
+      { dataType: "SINGLE_SELECT", options: [{ ...option(), sortOrder: 2147483648 }] },
       { dataType: "SINGLE_SELECT", options: [option(), option()] },
       { dataType: "MULTI_SELECT", options: [option()], validation: { maxSelected: 2 } },
       {

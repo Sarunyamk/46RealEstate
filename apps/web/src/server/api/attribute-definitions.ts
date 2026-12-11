@@ -1,6 +1,8 @@
 import "server-only";
 import {
   listAttributeDefinitions,
+  createAttributeDefinition,
+  type CreateAttributeDefinitionData,
   type ListAttributeDefinitionsData,
   type ListAttributeDefinitionsResponse,
 } from "@46/api-client";
@@ -15,4 +17,11 @@ export function readAttributeDefinitions(
       ? (token) => listAttributeDefinitions({ ...getNestApiOptions(), auth: token, query })
       : null,
   );
+}
+
+export function createAttributeDefinitionRecord(
+  body: CreateAttributeDefinitionData["body"],
+  token: string,
+) {
+  return createAttributeDefinition({ ...getNestApiOptions(), auth: token, body });
 }

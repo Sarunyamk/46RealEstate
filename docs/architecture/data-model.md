@@ -77,6 +77,8 @@ Version-owned options (`attribute_options`) have canonical keys, bilingual label
 
 The HTTP create contract uses decimal strings for NUMBER bounds, strict per-type validation objects and public visibility before enabling discovery flags. Limits and reserved keys are owned by [the module constants](../../apps/api/src/modules/property-schema/attribute-definition.constants.ts); the exact HTTP shape is owned by Nest/OpenAPI. The management list returns each active definition's latest snapshot and preserves historical applicability references when an associated Property Type is later archived.
 
+Definition and option sort orders are bounded to nonnegative PostgreSQL Int32 values by the HTTP schema, so overflow is rejected before persistence. The Next create editor uses the generated contract through its BFF and supports all six approved types; snapshot editing and deprecation remain separate work packages.
+
 Public/filterable/searchable/comparable and required flags default to false. Validation configuration is a bounded JSON object, not executable rules. Referenced definitions, snapshots, options and types use restricted deletion to preserve historical identity. The supported data types follow [FR-A03](../product/feature-requirements.md#fr-a03-dynamic-property-schema); short/long text is a presentation flag on the text type.
 
 ### AttributeValue

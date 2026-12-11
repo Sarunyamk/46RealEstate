@@ -214,6 +214,10 @@ Docker is not required for Local Development or Business/Application code. Local
 
 ## Pending Decision
 
+Installed UI primitives include Checkbox and Textarea from shadcn CLI `4.23.1` (Base UI variant). Checkbox uses `lucide-react` as its registry dependency; this does not confirm a product-wide icon policy. Keep exact dependency versions in manifests and the lockfile. With Base UI `1.9.0`, sibling checkbox labels use the [documented native-button composition](https://base-ui.com/react/components/checkbox) and horizontal Field orientation.
+
+The `@hey-api/shared>cross-spawn` override is patched to `7.1.2` for [GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f), which affects Windows command escaping before `7.1.1`. The installed dependency tree passes the audit; `pnpm-workspace.yaml` and `pnpm-lock.yaml` own the exact resolution.
+
 `TECH-Q01` ถึง `TECH-Q07` ยืนยันครบแล้ว และ `PHASE0-Q01: A` อนุมัติการเริ่ม Foundation เมื่อ 2026-12-03 ดูเวอร์ชันที่ติดตั้งจริงจาก manifests และ `pnpm-lock.yaml` ส่วนการตัดสินใจด้าน Hosting อยู่ใน [Open Items](../planning/open-items.md)
 
 ## Official References Reviewed

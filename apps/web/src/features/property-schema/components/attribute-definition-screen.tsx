@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Button } from "@46/ui/button";
 import { z } from "zod";
 import { backOfficeTablePath, signInPath } from "@/features/identity/back-office-routes";
 import { backOfficePageQuery } from "@/features/identity/back-office-table-query";
@@ -6,7 +8,10 @@ import { BackOfficeWorkspace } from "@/features/identity/components/back-office-
 import { BackOfficeTablePagination } from "@/features/identity/components/back-office-table-pagination";
 import { attributeDefinitionMessages as labels } from "@/i18n/messages/back-office/attribute-definition.th";
 import { readAttributeDefinitions } from "@/server/api/attribute-definitions";
-import { attributeDefinitionsPath } from "../attribute-definition-routes";
+import {
+  attributeDefinitionsPath,
+  createAttributeDefinitionPath,
+} from "../attribute-definition-routes";
 import { AttributeDefinitionTable } from "./attribute-definition-table";
 
 const querySchema = z.object(backOfficePageQuery);
@@ -35,9 +40,19 @@ export async function AttributeDefinitionScreen({
   return (
     <BackOfficeWorkspace active="attributes">
       <section className="grid min-w-0 gap-6">
-        <header>
-          <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{labels.heading}</h1>
-          <p className="mt-2 text-muted-foreground">{labels.description}</p>
+        <header className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl leading-tight font-semibold sm:text-4xl">{labels.heading}</h1>
+            <p className="mt-2 text-muted-foreground">{labels.description}</p>
+          </div>
+          {data && (
+            <Button
+              nativeButton={false}
+              render={<Link href={createAttributeDefinitionPath} prefetch={false} />}
+            >
+              {labels.create}
+            </Button>
+          )}
         </header>
         {!data ? (
           <p role="alert" className="rounded-lg border border-border bg-card p-5">
@@ -45,6 +60,14 @@ export async function AttributeDefinitionScreen({
           </p>
         ) : (
           <>
+            {searchParams.created === "1" && (
+              <p
+                role="status"
+                className="rounded-lg border border-success/30 bg-success/10 p-4 text-success"
+              >
+                {labels.created}
+              </p>
+            )}
             {data.items.length ? (
               <AttributeDefinitionTable
                 items={data.items}

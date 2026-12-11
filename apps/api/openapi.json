@@ -4235,7 +4235,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4272,7 +4272,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -4382,7 +4382,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4419,7 +4419,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -4530,7 +4530,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4567,7 +4567,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -4666,7 +4666,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4703,7 +4703,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -4802,7 +4802,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4839,7 +4839,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -4949,7 +4949,7 @@
                         "default": 0,
                         "type": "integer",
                         "minimum": 0,
-                        "maximum": 9007199254740991
+                        "maximum": 2147483647
                       },
                       "propertyTypeIds": {
                         "maxItems": 50,
@@ -4986,7 +4986,7 @@
                               "default": 0,
                               "type": "integer",
                               "minimum": 0,
-                              "maximum": 9007199254740991
+                              "maximum": 2147483647
                             }
                           },
                           "required": [
@@ -5395,7 +5395,7 @@
                             "default": 0,
                             "type": "integer",
                             "minimum": 0,
-                            "maximum": 9007199254740991
+                            "maximum": 2147483647
                           },
                           "propertyTypeIds": {
                             "maxItems": 50,
@@ -5432,7 +5432,7 @@
                                   "default": 0,
                                   "type": "integer",
                                   "minimum": 0,
-                                  "maximum": 9007199254740991
+                                  "maximum": 2147483647
                                 }
                               },
                               "required": [

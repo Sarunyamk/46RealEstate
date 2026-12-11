@@ -11,6 +11,8 @@
     "./alert-dialog-description": "./src/components/shadcn/alert-dialog-description.tsx",
     "./alert-dialog-cancel": "./src/components/shadcn/alert-dialog-cancel.tsx",
     "./button": "./src/components/shadcn/button.tsx",
+    "./checkbox": "./src/components/shadcn/checkbox.tsx",
+    "./textarea": "./src/components/shadcn/textarea.tsx",
     "./field": "./src/components/shadcn/field.tsx",
     "./field-label": "./src/components/shadcn/field-label.tsx",
     "./field-error": "./src/components/shadcn/field-error.tsx",
@@ -39,7 +41,8 @@
   "dependencies": {
     "@base-ui/react": "1.9.0",
     "class-variance-authority": "0.7.1",
-    "cn": "0.5.2"
+    "cn": "0.5.2",
+    "lucide-react": "1.89.0"
   },
   "devDependencies": {
     "@46/config": "workspace:*",
