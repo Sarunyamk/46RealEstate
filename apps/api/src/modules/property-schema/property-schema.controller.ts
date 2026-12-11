@@ -21,7 +21,7 @@ import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
 import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import type {
   PropertyTypeInput,
-  PropertyTypePage,
+  PropertySchemaPage,
   PropertyTypeUpdate,
 } from "./interfaces/property-schema-repository.interface.js";
 import {
@@ -134,7 +134,7 @@ export class PropertySchemaController {
   @ApiListPropertyTypes()
   @SerializeOptions({ schema: propertyTypeListSchema })
   async listPropertyTypes(
-    @Query({ schema: propertyTypeQuerySchema }) query: PropertyTypePage,
+    @Query({ schema: propertyTypeQuerySchema }) query: PropertySchemaPage,
     @CurrentSession() session: CurrentSessionData,
   ) {
     const result = await this.schema.listTypes(session.userId, query);

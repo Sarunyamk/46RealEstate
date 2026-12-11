@@ -1129,3 +1129,306 @@ export type ArchivePropertyTypeResponses = {
 };
 
 export type ArchivePropertyTypeResponse = ArchivePropertyTypeResponses[keyof ArchivePropertyTypeResponses];
+
+export type ListAttributeDefinitionsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: number;
+    };
+    url: '/api/v1/admin/attribute-definitions';
+};
+
+export type ListAttributeDefinitionsErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListAttributeDefinitionsError = ListAttributeDefinitionsErrors[keyof ListAttributeDefinitionsErrors];
+
+export type ListAttributeDefinitionsResponses = {
+    200: {
+        items: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            helpTh?: string;
+            helpEn?: string;
+            unitTh?: string;
+            unitEn?: string;
+            multiline: boolean;
+            isRequired: boolean;
+            isPublic: boolean;
+            isFilterable: boolean;
+            isSearchable: boolean;
+            isComparable: boolean;
+            sortOrder: number;
+            propertyTypeIds: Array<string>;
+            options: Array<{
+                key: string;
+                labelTh: string;
+                labelEn: string;
+                sortOrder: number;
+            }>;
+            dataType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'SINGLE_SELECT' | 'MULTI_SELECT' | 'DATE';
+            validation: {
+                [key: string]: unknown;
+            };
+            id: string;
+            versionId: string;
+            version: number;
+            createdById: string;
+            createdAt: string;
+            updatedAt: string;
+            versionCreatedAt: string;
+            versionCreatedById: string;
+        }>;
+        page: number;
+        pageSize: number;
+        totalItems: number;
+        totalPages: number;
+    };
+};
+
+export type ListAttributeDefinitionsResponse = ListAttributeDefinitionsResponses[keyof ListAttributeDefinitionsResponses];
+
+export type CreateAttributeDefinitionData = {
+    body: {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'TEXT';
+        validation?: {
+            minLength?: number;
+            maxLength?: number;
+        };
+    } | {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'NUMBER';
+        validation?: {
+            min?: string;
+            max?: string;
+            integer?: boolean;
+        };
+    } | {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'BOOLEAN';
+        validation?: {
+            [key: string]: never;
+        };
+    } | {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'SINGLE_SELECT';
+        validation?: {
+            [key: string]: never;
+        };
+    } | {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'MULTI_SELECT';
+        validation?: {
+            minSelected?: number;
+            maxSelected?: number;
+        };
+    } | {
+        key: string;
+        labelTh: string;
+        labelEn: string;
+        helpTh?: string;
+        helpEn?: string;
+        unitTh?: string;
+        unitEn?: string;
+        multiline?: boolean;
+        isRequired?: boolean;
+        isPublic?: boolean;
+        isFilterable?: boolean;
+        isSearchable?: boolean;
+        isComparable?: boolean;
+        sortOrder?: number;
+        propertyTypeIds: Array<string>;
+        options?: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            sortOrder?: number;
+        }>;
+        dataType: 'DATE';
+        validation?: {
+            min?: string;
+            max?: string;
+        };
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/attribute-definitions';
+};
+
+export type CreateAttributeDefinitionErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * The attribute key is reserved
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CreateAttributeDefinitionError = CreateAttributeDefinitionErrors[keyof CreateAttributeDefinitionErrors];
+
+export type CreateAttributeDefinitionResponses = {
+    201: {
+        id: string;
+        versionId: string;
+        version: 1;
+    };
+};
+
+export type CreateAttributeDefinitionResponse = CreateAttributeDefinitionResponses[keyof CreateAttributeDefinitionResponses];

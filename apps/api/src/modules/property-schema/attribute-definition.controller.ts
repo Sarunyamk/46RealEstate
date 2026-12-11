@@ -1,0 +1,78 @@
+import {
+  Body,
+  BadRequestException,
+  ConflictException,
+  Controller,
+  ForbiddenException,
+  Get,
+  Post,
+  Query,
+  SerializeOptions,
+  UnauthorizedException,
+  UseGuards,
+} from "@nestjs/common";
+import { CurrentSession } from "#api/modules/auth/decorators/session.decorator";
+import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
+import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
+import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
+import type { PropertySchemaPage } from "./interfaces/property-schema-repository.interface.js";
+import { PropertySchemaService } from "./property-schema.service.js";
+import {
+  attributeDefinitionInputSchema,
+  attributeDefinitionCreatedSchema,
+  attributeDefinitionListSchema,
+  type AttributeDefinitionInput,
+} from "./schemas/attribute-definition.schema.js";
+import { schemaQuerySchema } from "./schemas/property-schema-fields.schema.js";
+import {
+  ApiCreateAttributeDefinition,
+  ApiListAttributeDefinitions,
+} from "./openapi/attribute-definition.openapi.js";
+
+@Controller("api/v1/admin/attribute-definitions")
+@UseGuards(SessionGuard)
+export class AttributeDefinitionController {
+  constructor(private readonly schema: PropertySchemaService) {}
+
+  @Post()
+  @UseGuards(JsonBodyGuard)
+  @ApiCreateAttributeDefinition()
+  @SerializeOptions({ schema: attributeDefinitionCreatedSchema })
+  async createAttributeDefinition(
+    @Body({ schema: attributeDefinitionInputSchema }) body: AttributeDefinitionInput,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.schema.createAttribute({
+      ...body,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "created":
+        return { id: result.id, versionId: result.versionId, version: result.version };
+      case "invalid-input":
+      case "invalid-types":
+        throw new BadRequestException();
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "duplicate-key":
+        throw new ConflictException();
+    }
+  }
+
+  @Get()
+  @ApiListAttributeDefinitions()
+  @SerializeOptions({ schema: attributeDefinitionListSchema })
+  async listAttributeDefinitions(
+    @Query({ schema: schemaQuerySchema }) query: PropertySchemaPage,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.schema.listAttributes(session.userId, query);
+    if (!result) throw new ForbiddenException();
+    return result;
+  }
+}

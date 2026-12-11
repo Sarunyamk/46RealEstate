@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: เตรียม Nest สร้าง/ดูรายการ Attribute Definition
+- Active objective: หน้า Next แสดงรายการและรายละเอียด Attribute Definition
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-Product Owner รับฐานข้อมูล Attribute Definition แล้ว ผ่าน PostgreSQL 99/99, contract check และ smoke ใช้ migration ในฐานพัฒนา `46_realestate` โดยข้อมูลเดิมอยู่ครบ ชุดถัดไปคือ Nest สร้าง/ดูรายการพร้อม validation และ OpenAPI ส่งตรวจ Nest ก่อนเริ่ม Next ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+Product Owner รับ Nest สร้าง/ดูรายการ Attribute Definition แล้ว ชุด Next แรกแสดงรายการและรายละเอียด snapshot พร้อม pagination/loading ก่อนทำฟอร์มสร้างแยกชุด ส่วน update/version lifecycle และ User Grant ทำต่อภายหลัง ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 2 Review Order
 

@@ -8,4 +8,4 @@ export const PROPERTY_TYPE_GROUPS = [
   "LAND",
   "OTHER",
 ] as const;
-export const PROPERTY_TYPE_MAX_PAGE = 1000;
+export const PROPERTY_SCHEMA_MAX_PAGE = 1000;

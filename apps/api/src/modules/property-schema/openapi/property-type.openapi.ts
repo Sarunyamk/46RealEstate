@@ -1,14 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiResponse,
-  ApiTags,
-} from "@nestjs/swagger";
-import { BACK_OFFICE_SESSION_SCHEME } from "#api/platform/openapi/openapi.constants";
+import { ApiBody, ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiPropertySchemaAccess } from "./property-schema.openapi.js";
 import {
   openApiInput,
   openApiOutput,
@@ -23,17 +15,9 @@ import {
   propertyTypeUpdateSchema,
 } from "../schemas/property-type.schema.js";
 
-function propertyTypeSecurity() {
-  return applyDecorators(
-    ApiTags("Property Schema"),
-    ApiBearerAuth(BACK_OFFICE_SESSION_SCHEME),
-    ...[400, 401, 403].map((status) => ApiResponse({ status, content: problemDetailsContent })),
-  );
-}
-
 export function ApiCreatePropertyType() {
   return applyDecorators(
-    propertyTypeSecurity(),
+    ApiPropertySchemaAccess(),
     ApiOperation({ description: "Create a bilingual Property Type." }),
     ApiBody({ schema: openApiInput(propertyTypeInputSchema) }),
     ApiResponse({ status: 201, schema: openApiOutput(propertyTypeCreatedSchema) }),
@@ -48,7 +32,7 @@ export function ApiCreatePropertyType() {
 
 export function ApiListPropertyTypes() {
   return applyDecorators(
-    propertyTypeSecurity(),
+    ApiPropertySchemaAccess(),
     ApiOperation({ description: "List active Property Types for Back Office schema management." }),
     ApiQuery({ name: "page", required: false, schema: openApiOutput(propertyTypePageSchema) }),
     ApiQuery({
@@ -62,7 +46,7 @@ export function ApiListPropertyTypes() {
 
 export function ApiUpdatePropertyType() {
   return applyDecorators(
-    propertyTypeSecurity(),
+    ApiPropertySchemaAccess(),
     ApiOperation({
       description: "Update the bilingual names or group of an active Property Type.",
     }),
@@ -81,7 +65,7 @@ export function ApiUpdatePropertyType() {
 
 export function ApiArchivePropertyType() {
   return applyDecorators(
-    propertyTypeSecurity(),
+    ApiPropertySchemaAccess(),
     ApiOperation({
       description:
         "Archive a Property Type without deleting its data or releasing its key. Repeated requests are harmless.",

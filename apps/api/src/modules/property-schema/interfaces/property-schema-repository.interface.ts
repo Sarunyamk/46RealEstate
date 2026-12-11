@@ -1,4 +1,8 @@
 import type { PROPERTY_TYPE_GROUPS } from "../property-schema.constants.js";
+import type {
+  AttributeDefinitionInput,
+  AttributeDefinitionRecord,
+} from "../schemas/attribute-definition.schema.js";
 
 export const PROPERTY_SCHEMA_REPOSITORY = Symbol("PROPERTY_SCHEMA_REPOSITORY");
 
@@ -16,12 +20,12 @@ export interface PropertyTypeRecord extends PropertyTypeInput {
   updatedAt: Date;
 }
 
-export interface PropertyTypePage {
+export interface PropertySchemaPage {
   page: number;
   pageSize: number;
 }
 
-export interface PropertyTypeMutationActor {
+export interface PropertySchemaMutationActor {
   actorId: string;
   actorSessionId: string;
   correlationId: string;
@@ -34,26 +38,36 @@ export interface PropertyTypeUpdate {
 }
 
 export interface PropertySchemaRepositoryPort {
+  createAttribute(
+    input: AttributeDefinitionInput & PropertySchemaMutationActor,
+    authorize: () => Promise<string | null>,
+  ): Promise<
+    | { status: "created"; id: string; versionId: string; version: 1 }
+    | { status: "invalid-session" | "forbidden" | "duplicate-key" | "invalid-types" }
+  >;
+  listAttributes(
+    query: PropertySchemaPage,
+  ): Promise<{ records: AttributeDefinitionRecord[]; totalItems: number }>;
   createType(
-    input: PropertyTypeInput & PropertyTypeMutationActor,
+    input: PropertyTypeInput & PropertySchemaMutationActor,
     authorize: () => Promise<string | null>,
   ): Promise<
     | { status: "created"; id: string }
     | { status: "invalid-session" | "forbidden" | "duplicate-key" }
   >;
   updateType(
-    input: PropertyTypeMutationActor & { typeId: string; changes: PropertyTypeUpdate },
+    input: PropertySchemaMutationActor & { typeId: string; changes: PropertyTypeUpdate },
     authorize: () => Promise<string | null>,
   ): Promise<{
     status: "updated" | "unchanged" | "invalid-session" | "forbidden" | "not-found" | "archived";
   }>;
   archiveType(
-    input: PropertyTypeMutationActor & { typeId: string },
+    input: PropertySchemaMutationActor & { typeId: string },
     authorize: () => Promise<string | null>,
   ): Promise<{
     status: "archived" | "unchanged" | "invalid-session" | "forbidden" | "not-found";
   }>;
   listTypes(
-    query: PropertyTypePage,
+    query: PropertySchemaPage,
   ): Promise<{ records: PropertyTypeRecord[]; totalItems: number }>;
 }

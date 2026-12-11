@@ -1,16 +1,175 @@
 import { Injectable } from "@nestjs/common";
-import type { Prisma } from "#api/generated/prisma/client";
+import { Prisma } from "#api/generated/prisma/client";
 import { PrismaService } from "#api/platform/database/prisma.service";
 import type {
   PropertySchemaRepositoryPort,
-  PropertyTypePage,
-  PropertyTypeMutationActor,
+  PropertySchemaPage,
+  PropertySchemaMutationActor,
 } from "./interfaces/property-schema-repository.interface.js";
 import { PROPERTY_SCHEMA_MANAGE_CAPABILITY } from "./property-schema.constants.js";
 
 @Injectable()
 export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  createAttribute(
+    {
+      actorId,
+      actorSessionId,
+      correlationId,
+      propertyTypeIds,
+      options,
+      key,
+      ...snapshot
+    }: Parameters<PropertySchemaRepositoryPort["createAttribute"]>[0],
+    authorize: () => Promise<string | null>,
+  ): ReturnType<PropertySchemaRepositoryPort["createAttribute"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const now = new Date();
+        const access = await this.authorizeWrite(tx, { actorId, actorSessionId }, authorize, now);
+        if (access.status !== "authorized") return access;
+        // Share-lock applicability in deterministic order against concurrent type archive.
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM property_types WHERE id IN (${Prisma.join(propertyTypeIds.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id FOR SHARE`,
+        );
+        const active = await tx.propertyType.count({
+          where: { id: { in: propertyTypeIds }, archivedAt: null },
+        });
+        if (active !== propertyTypeIds.length) return { status: "invalid-types" };
+        const [definition] = await tx.attributeDefinition.createManyAndReturn({
+          data: { key, createdById: actorId },
+          skipDuplicates: true,
+          select: { id: true },
+        });
+        if (!definition) return { status: "duplicate-key" };
+        const version = await tx.attributeDefinitionVersion.create({
+          data: { ...snapshot, definitionId: definition.id, version: 1, createdById: actorId },
+          select: { id: true },
+        });
+        if (options.length)
+          await tx.attributeOption.createMany({
+            data: options.map((option) => ({ ...option, versionId: version.id })),
+          });
+        await tx.attributeTypeAssignment.createMany({
+          data: propertyTypeIds.map((propertyTypeId) => ({
+            propertyTypeId,
+            versionId: version.id,
+          })),
+        });
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: access.actorRole,
+            capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+            action: "property.attribute.created",
+            targetType: "AttributeDefinition",
+            targetId: definition.id,
+            result: "SUCCEEDED",
+            correlationId,
+            occurredAt: now,
+            safeChanges: { key, version: 1, dataType: snapshot.dataType, propertyTypeIds },
+          },
+        });
+        return { status: "created", id: definition.id, versionId: version.id, version: 1 };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  async listAttributes({
+    page,
+    pageSize,
+  }: PropertySchemaPage): ReturnType<PropertySchemaRepositoryPort["listAttributes"]> {
+    const where = { deprecatedAt: null, versions: { some: {} } };
+    const [definitions, totalItems] = await this.prisma.client.$transaction(
+      [
+        this.prisma.client.attributeDefinition.findMany({
+          where,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: {
+            id: true,
+            key: true,
+            createdById: true,
+            createdAt: true,
+            updatedAt: true,
+            versions: {
+              orderBy: { version: "desc" },
+              take: 1,
+              select: {
+                id: true,
+                version: true,
+                dataType: true,
+                multiline: true,
+                labelTh: true,
+                labelEn: true,
+                helpTh: true,
+                helpEn: true,
+                unitTh: true,
+                unitEn: true,
+                isRequired: true,
+                isPublic: true,
+                isFilterable: true,
+                isSearchable: true,
+                isComparable: true,
+                sortOrder: true,
+                validation: true,
+                createdAt: true,
+                createdById: true,
+                options: {
+                  select: { key: true, labelTh: true, labelEn: true, sortOrder: true },
+                  orderBy: [{ sortOrder: "asc" }, { key: "asc" }],
+                },
+                propertyTypes: {
+                  select: { propertyTypeId: true },
+                  orderBy: { propertyTypeId: "asc" },
+                },
+              },
+            },
+          },
+        }),
+        this.prisma.client.attributeDefinition.count({ where }),
+      ],
+      { isolationLevel: "RepeatableRead" },
+    );
+    return {
+      totalItems,
+      records: definitions.map((definition) => {
+        const version = definition.versions[0]!;
+        const {
+          id: versionId,
+          createdAt,
+          createdById,
+          helpTh,
+          helpEn,
+          unitTh,
+          unitEn,
+          propertyTypes,
+          validation,
+          ...fields
+        } = version;
+        return {
+          ...fields,
+          ...(helpTh !== null && { helpTh }),
+          ...(helpEn !== null && { helpEn }),
+          ...(unitTh !== null && { unitTh }),
+          ...(unitEn !== null && { unitEn }),
+          validation: validation as Record<string, unknown>,
+          propertyTypeIds: propertyTypes.map((type) => type.propertyTypeId),
+          id: definition.id,
+          key: definition.key,
+          createdById: definition.createdById,
+          createdAt: definition.createdAt.toISOString(),
+          updatedAt: definition.updatedAt.toISOString(),
+          versionId,
+          versionCreatedAt: createdAt.toISOString(),
+          versionCreatedById: createdById,
+        };
+      }),
+    };
+  }
 
   createType(
     {
@@ -141,7 +300,7 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
 
   private async authorizeWrite(
     tx: Prisma.TransactionClient,
-    { actorId, actorSessionId }: Pick<PropertyTypeMutationActor, "actorId" | "actorSessionId">,
+    { actorId, actorSessionId }: Pick<PropertySchemaMutationActor, "actorId" | "actorSessionId">,
     authorize: () => Promise<string | null>,
     now: Date,
   ) {
@@ -163,7 +322,7 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
     return { status: "authorized", actorRole } as const;
   }
 
-  async listTypes({ page, pageSize }: PropertyTypePage) {
+  async listTypes({ page, pageSize }: PropertySchemaPage) {
     const where = { archivedAt: null };
     const [records, totalItems] = await this.prisma.client.$transaction(
       [

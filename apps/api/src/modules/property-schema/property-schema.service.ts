@@ -3,18 +3,23 @@ import { UserService } from "#api/modules/user/user.service";
 import {
   PROPERTY_SCHEMA_REPOSITORY,
   type PropertySchemaRepositoryPort,
-  type PropertyTypePage,
+  type PropertySchemaPage,
 } from "./interfaces/property-schema-repository.interface.js";
 import {
   PROPERTY_SCHEMA_MANAGE_CAPABILITY,
-  PROPERTY_TYPE_MAX_PAGE,
+  PROPERTY_SCHEMA_MAX_PAGE,
 } from "./property-schema.constants.js";
+import {
+  attributeDefinitionInputSchema,
+  type AttributeDefinitionInput,
+} from "./schemas/attribute-definition.schema.js";
+import type { PropertySchemaMutationActor } from "./interfaces/property-schema-repository.interface.js";
 
 @Injectable()
 export class PropertySchemaService {
   constructor(
     private readonly users: UserService,
-    @Inject(PROPERTY_SCHEMA_REPOSITORY) private readonly types: PropertySchemaRepositoryPort,
+    @Inject(PROPERTY_SCHEMA_REPOSITORY) private readonly repository: PropertySchemaRepositoryPort,
   ) {}
 
   private async authorizedRole(actorId: string) {
@@ -22,25 +27,56 @@ export class PropertySchemaService {
     return role === "superadmin" || role === "admin" || role === "manager" ? role : null;
   }
 
+  createAttribute({
+    actorId,
+    actorSessionId,
+    correlationId,
+    ...fields
+  }: AttributeDefinitionInput & PropertySchemaMutationActor) {
+    const parsed = attributeDefinitionInputSchema.safeParse(fields);
+    if (!parsed.success) return Promise.resolve({ status: "invalid-input" } as const);
+    return this.repository.createAttribute(
+      {
+        ...parsed.data,
+        propertyTypeIds: parsed.data.propertyTypeIds.map((id) => id.toLowerCase()),
+        actorId,
+        actorSessionId,
+        correlationId,
+      },
+      () => this.authorizedRole(actorId),
+    );
+  }
+
+  async listAttributes(actorId: string, query: PropertySchemaPage) {
+    if (!(await this.authorizedRole(actorId))) return null;
+    const { records, totalItems } = await this.repository.listAttributes(query);
+    return {
+      ...query,
+      items: records,
+      totalItems,
+      totalPages: Math.min(Math.ceil(totalItems / query.pageSize), PROPERTY_SCHEMA_MAX_PAGE),
+    };
+  }
+
   createType(input: Parameters<PropertySchemaRepositoryPort["createType"]>[0]) {
-    return this.types.createType(input, () => this.authorizedRole(input.actorId));
+    return this.repository.createType(input, () => this.authorizedRole(input.actorId));
   }
 
   updateType(input: Parameters<PropertySchemaRepositoryPort["updateType"]>[0]) {
-    return this.types.updateType(input, () => this.authorizedRole(input.actorId));
+    return this.repository.updateType(input, () => this.authorizedRole(input.actorId));
   }
 
   archiveType(input: Parameters<PropertySchemaRepositoryPort["archiveType"]>[0]) {
-    return this.types.archiveType(input, () => this.authorizedRole(input.actorId));
+    return this.repository.archiveType(input, () => this.authorizedRole(input.actorId));
   }
 
-  async listTypes(actorId: string, query: PropertyTypePage) {
+  async listTypes(actorId: string, query: PropertySchemaPage) {
     if (!(await this.authorizedRole(actorId))) return null;
-    const { records, totalItems } = await this.types.listTypes(query);
+    const { records, totalItems } = await this.repository.listTypes(query);
     return {
       ...query,
       totalItems,
-      totalPages: Math.min(Math.ceil(totalItems / query.pageSize), PROPERTY_TYPE_MAX_PAGE),
+      totalPages: Math.min(Math.ceil(totalItems / query.pageSize), PROPERTY_SCHEMA_MAX_PAGE),
       items: records.map(({ createdAt, updatedAt, ...type }) => ({
         ...type,
         createdAt: createdAt.toISOString(),
