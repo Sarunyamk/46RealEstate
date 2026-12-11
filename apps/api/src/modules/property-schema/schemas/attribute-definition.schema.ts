@@ -138,6 +138,19 @@ export const attributeDefinitionInputSchema = input.superRefine((value, context)
   }
 });
 export type AttributeDefinitionInput = z.output<typeof attributeDefinitionInputSchema>;
+// A full editable snapshot. Identity and data type are resolved from the locked definition.
+export const attributeDefinitionUpdateSchema = z.strictObject({
+  expectedVersion: z.int().min(1).max(2147483646),
+  snapshot: fields.omit({ key: true }).extend({
+    validation: z.union(input.options.map((type) => type.shape.validation)),
+  }),
+});
+export type AttributeDefinitionUpdate = z.output<typeof attributeDefinitionUpdateSchema>;
+export const attributeDefinitionUpdatedSchema = z.object({
+  id: z.uuid(),
+  versionId: z.uuid(),
+  version: z.int().positive(),
+});
 export const attributeDefinitionCreatedSchema = z.object({
   id: z.uuid(),
   versionId: z.uuid(),

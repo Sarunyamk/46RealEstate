@@ -81,6 +81,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
     return { key, labelTh: "สวน", labelEn: "Garden" };
   }
 
+  function editable(raw) {
+    const {
+      key: _key,
+      dataType: _dataType,
+      ...snapshot
+    } = attributeDefinitionInputSchema.parse(raw);
+    return snapshot;
+  }
+  function put(role, id, update, contentType = "application/json") {
+    return fetch(`${url}/${id}`, {
+      method: "PUT",
+      headers: {
+        "content-type": contentType,
+        ...(role && { authorization: `Bearer ${tokens[role]}` }),
+      },
+      body: JSON.stringify(update),
+    });
+  }
+
   test("creates all approved types with normalized metadata, first version and attributed atomic audit", async () => {
     for (const dataType of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"]) {
       const input = body({
@@ -309,6 +328,288 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
     expect(text).not.toContain(actors.admin.email);
     for (const query of ["?page=1001", "?pageSize=101", "?page=1&page=2", "?dataType=TEXT"])
       expect((await request("admin", undefined, query)).status).toBe(400);
+  });
+
+  test("revises every approved type atomically and preserves the original snapshot and creator", async () => {
+    for (const dataType of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"]) {
+      const raw = body({
+        dataType,
+        helpTh: "เดิม",
+        helpEn: "Original",
+        ...(dataType.endsWith("SELECT") && { options: [option()] }),
+      });
+      const original = await (await request("admin", raw)).json();
+      const before = await db.attributeDefinition.findUnique({ where: { id: original.id } });
+      const oldSnapshot = await db.attributeDefinitionVersion.findUnique({
+        where: { id: original.versionId },
+        include: { options: true, propertyTypes: true },
+      });
+      const snapshot = editable({
+        ...raw,
+        labelEn: "Revised",
+        helpTh: undefined,
+        helpEn: undefined,
+        ...(dataType.endsWith("SELECT") && {
+          options: [option("pool"), { ...option(), labelEn: "Updated garden", sortOrder: 1 }],
+        }),
+        ...(dataType === "TEXT" && { multiline: true, validation: { maxLength: 500 } }),
+        ...(dataType === "NUMBER" && {
+          unitTh: "หน่วย",
+          unitEn: "units",
+          validation: { min: "-0.000001", max: "999999999999.123456" },
+        }),
+        ...(dataType === "DATE" && { validation: { min: "2026-01-01", max: "2026-12-31" } }),
+        ...(dataType === "MULTI_SELECT" && { validation: { minSelected: 1, maxSelected: 2 } }),
+      });
+      const response = await put("manager", original.id, { expectedVersion: 1, snapshot });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      const updated = await response.json();
+      expect(updated).toMatchObject({ id: original.id, version: 2 });
+      expect(updated.versionId).not.toBe(original.versionId);
+      expect(
+        await db.attributeDefinitionVersion.findUnique({
+          where: { id: original.versionId },
+          include: { options: true, propertyTypes: true },
+        }),
+      ).toEqual(oldSnapshot);
+      const after = await db.attributeDefinition.findUnique({
+        where: { id: original.id },
+        include: {
+          versions: {
+            orderBy: { version: "desc" },
+            include: { options: true, propertyTypes: true },
+          },
+        },
+      });
+      expect(after.key).toBe(raw.key);
+      expect(after.createdById).toBe(before.createdById);
+      expect(after.createdAt).toEqual(before.createdAt);
+      expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime());
+      expect(after.versions).toHaveLength(2);
+      const latest = after.versions[0];
+      expect(latest).toMatchObject({
+        version: 2,
+        dataType,
+        labelEn: "Revised",
+        createdById: actors.manager.id,
+        helpTh: null,
+        helpEn: null,
+      });
+      expect(latest.propertyTypes).toHaveLength(1);
+      if (dataType.endsWith("SELECT")) expect(latest.options).toHaveLength(2);
+      if (dataType === "NUMBER") expect(latest.validation.max).toBe("999999999999.123456");
+      const audit = await db.auditEvent.findMany({
+        where: { targetId: original.id, action: "property.attribute.updated" },
+      });
+      expect(audit).toHaveLength(1);
+      expect(audit[0]).toMatchObject({
+        actorId: actors.manager.id,
+        result: "SUCCEEDED",
+        safeChanges: {
+          before: { version: 1, versionId: original.versionId },
+          after: { version: 2, versionId: updated.versionId },
+        },
+      });
+      const noChange = await put("manager", original.id, { expectedVersion: 2, snapshot });
+      expect(noChange.status).toBe(200);
+      expect(await noChange.json()).toEqual(updated);
+      expect(
+        (await db.attributeDefinition.findUnique({ where: { id: original.id } })).updatedAt,
+      ).toEqual(after.updatedAt);
+      expect(
+        await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+      ).toBe(2);
+      expect(
+        await db.auditEvent.count({
+          where: { targetId: original.id, action: "property.attribute.updated" },
+        }),
+      ).toBe(1);
+    }
+  });
+
+  test("rejects immutable fields, invalid snapshots and mismatched type configuration before writing", async () => {
+    const raw = body();
+    const original = await (await request("admin", raw)).json();
+    const snapshot = editable(raw);
+    for (const change of [
+      { expectedVersion: 0, snapshot },
+      { expectedVersion: 1, snapshot: { ...snapshot, key: "changed" } },
+      { expectedVersion: 1, snapshot: { ...snapshot, dataType: "NUMBER" } },
+      { expectedVersion: 1, snapshot: { ...snapshot, createdById: actors.manager.id } },
+      { expectedVersion: 1, snapshot: { ...snapshot, validation: { minLength: 1 } } },
+      { expectedVersion: 1, snapshot: { ...snapshot, propertyTypeIds: [] } },
+      {
+        expectedVersion: 1,
+        snapshot: { ...snapshot, propertyTypeIds: [type.id, type.id.toUpperCase()] },
+      },
+      { expectedVersion: 1, snapshot: { ...snapshot, isFilterable: true } },
+      { expectedVersion: 1, snapshot: { ...snapshot, options: [option()] } },
+      { expectedVersion: 1, snapshot: { ...snapshot, sortOrder: 2147483648 } },
+      { expectedVersion: 1, snapshot: { ...snapshot, validation: { execute: "bad" } } },
+    ])
+      expect((await put("admin", original.id, change)).status).toBe(400);
+    expect((await put("admin", "invalid-uuid", { expectedVersion: 1, snapshot })).status).toBe(400);
+    expect(
+      (await put("admin", original.id, { expectedVersion: 1, snapshot }, "text/plain")).status,
+    ).toBe(415);
+    expect(
+      await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+    ).toBe(1);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.updated" },
+      }),
+    ).toBe(0);
+  });
+
+  test("enforces live session, role and individual capability at the update boundary", async () => {
+    const raw = body();
+    const original = await (await request("admin", raw)).json();
+    const update = { expectedVersion: 1, snapshot: { ...editable(raw), labelEn: "Updated" } };
+    expect((await put(null, original.id, update)).status).toBe(401);
+    expect((await put("agent", original.id, update)).status).toBe(403);
+    await db.userGrant.create({
+      data: {
+        userId: actors.manager.id,
+        capabilityKey,
+        effect: "DENY",
+      },
+    });
+    expect((await put("manager", original.id, update)).status).toBe(403);
+    await db.userGrant.deleteMany({ where: { userId: actors.manager.id, capabilityKey } });
+    const logged = await auth.login({ email: actors.manager.email, password });
+    const session = await auth.getSession(logged.token);
+    await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+    const response = await fetch(`${url}/${original.id}`, {
+      method: "PUT",
+      headers: { authorization: `Bearer ${logged.token}`, "content-type": "application/json" },
+      body: JSON.stringify(update),
+    });
+    expect(response.status).toBe(401);
+    expect(
+      await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+    ).toBe(1);
+  });
+
+  test("keeps archived applicability only when already assigned and rejects unavailable definitions", async () => {
+    const assigned = await db.propertyType.create({
+      data: {
+        key: `fixture-${randomUUID()}`,
+        group: "OTHER",
+        nameTh: "เดิม",
+        nameEn: "Existing",
+        createdById: actors.admin.id,
+      },
+    });
+    const raw = body({ propertyTypeIds: [assigned.id] });
+    const original = await (await request("admin", raw)).json();
+    await db.propertyType.update({ where: { id: assigned.id }, data: { archivedAt: new Date() } });
+    const snapshot = { ...editable(raw), labelEn: "Kept historical applicability" };
+    expect((await put("admin", original.id, { expectedVersion: 1, snapshot })).status).toBe(200);
+    const other = await (await request("admin", body())).json();
+    expect((await put("admin", other.id, { expectedVersion: 1, snapshot })).status).toBe(400);
+    expect((await put("admin", randomUUID(), { expectedVersion: 1, snapshot })).status).toBe(404);
+    await db.attributeDefinition.update({
+      where: { id: original.id },
+      data: { deprecatedAt: new Date() },
+    });
+    expect((await put("admin", original.id, { expectedVersion: 2, snapshot })).status).toBe(409);
+  });
+
+  test("serializes concurrent revisions and rejects stale writers without overwriting snapshots", async () => {
+    const raw = body();
+    const original = await (await request("admin", raw)).json();
+    const responses = await Promise.all(
+      ["admin", "manager"].map((role) =>
+        put(role, original.id, {
+          expectedVersion: 1,
+          snapshot: { ...editable(raw), labelEn: role },
+        }),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(
+      await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+    ).toBe(2);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.updated" },
+      }),
+    ).toBe(1);
+    expect(
+      (await put("admin", original.id, { expectedVersion: 1, snapshot: editable(raw) })).status,
+    ).toBe(409);
+  });
+
+  test("serializes newly assigned applicability against concurrent type archive", async () => {
+    const raw = body();
+    const original = await (await request("admin", raw)).json();
+    const concurrent = await db.propertyType.create({
+      data: {
+        key: `fixture-${randomUUID()}`,
+        group: "OTHER",
+        nameTh: "ทดสอบพร้อมกัน",
+        nameEn: "Concurrent revision applicability",
+        createdById: actors.admin.id,
+      },
+    });
+    const [updated, archived] = await Promise.all([
+      put("manager", original.id, {
+        expectedVersion: 1,
+        snapshot: { ...editable(raw), propertyTypeIds: [concurrent.id] },
+      }),
+      fetch(url.replace("attribute-definitions", `property-types/${concurrent.id}/archive`), {
+        method: "POST",
+        headers: { authorization: `Bearer ${tokens.admin}` },
+      }),
+    ]);
+    expect([200, 400]).toContain(updated.status);
+    expect(archived.status).toBe(204);
+    expect(
+      await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+    ).toBe(updated.status === 200 ? 2 : 1);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.updated" },
+      }),
+    ).toBe(updated.status === 200 ? 1 : 0);
+  });
+
+  test("rolls back revisions and timestamps if audit fails and rechecks direct command validation", async () => {
+    const raw = body({ dataType: "MULTI_SELECT", options: [option()] });
+    const original = await (await request("admin", raw)).json();
+    const before = await db.attributeDefinition.findUnique({ where: { id: original.id } });
+    const session = await auth.getSession(tokens.admin);
+    const command = {
+      definitionId: original.id,
+      update: { expectedVersion: 1, snapshot: { ...editable(raw), options: [option("pool")] } },
+      actorId: actors.admin.id,
+      actorSessionId: session.id,
+      correlationId: "invalid-uuid",
+    };
+    await expect(service.updateAttribute(command)).rejects.toThrow();
+    expect(await db.attributeDefinition.findUnique({ where: { id: original.id } })).toEqual(before);
+    expect(
+      await db.attributeDefinitionVersion.count({ where: { definitionId: original.id } }),
+    ).toBe(1);
+    expect(
+      await db.attributeOption.count({ where: { version: { definitionId: original.id } } }),
+    ).toBe(1);
+    expect(
+      await db.attributeTypeAssignment.count({ where: { version: { definitionId: original.id } } }),
+    ).toBe(1);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.updated" },
+      }),
+    ).toBe(0);
+    await expect(
+      service.updateAttribute({
+        ...command,
+        update: { ...command.update, snapshot: { ...command.update.snapshot, key: "injected" } },
+      }),
+    ).resolves.toEqual({ status: "invalid-input" });
   });
 
   test("rolls back definition, snapshot and child rows on audit failure and refuses invalid direct commands", async () => {

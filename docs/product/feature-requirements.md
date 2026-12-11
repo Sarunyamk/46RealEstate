@@ -144,7 +144,7 @@ Acceptance:
 - Admin และ Manager จัดการ Property Type, template, Attribute Definition, options, validation, visibility, filterability และ comparability ได้
 - Manager มี business-schema capability เป็นค่าเริ่มต้น แต่ Admin เพิกถอน capability รายบุคคลได้
 - Core Property Field สร้าง/ลบจาก UI ไม่ได้
-- Definition ที่มีค่าแล้วเปลี่ยน data type ตรง ๆ ไม่ได้; deprecate แล้วสร้างใหม่
+- `ATTR-Q02: A`: คีย์และชนิดข้อมูลของ Definition เปลี่ยนไม่ได้ตั้งแต่สร้าง หากต้องเปลี่ยนให้ deprecate แล้วสร้างฟิลด์ใหม่ การแก้ metadata/options/validation/applicability สร้าง snapshot เวอร์ชันใหม่และคงเวอร์ชันเดิมไว้
 
 ### FR-A04 Media from Google Drive
 

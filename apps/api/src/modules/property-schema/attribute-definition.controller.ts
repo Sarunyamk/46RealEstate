@@ -6,6 +6,10 @@ import {
   ForbiddenException,
   Get,
   Post,
+  Put,
+  Param,
+  ParseUUIDPipe,
+  NotFoundException,
   Query,
   SerializeOptions,
   UnauthorizedException,
@@ -22,17 +26,57 @@ import {
   attributeDefinitionCreatedSchema,
   attributeDefinitionListSchema,
   type AttributeDefinitionInput,
+  attributeDefinitionUpdateSchema,
+  attributeDefinitionUpdatedSchema,
+  type AttributeDefinitionUpdate,
 } from "./schemas/attribute-definition.schema.js";
 import { schemaQuerySchema } from "./schemas/property-schema-fields.schema.js";
 import {
   ApiCreateAttributeDefinition,
   ApiListAttributeDefinitions,
+  ApiUpdateAttributeDefinition,
 } from "./openapi/attribute-definition.openapi.js";
 
 @Controller("api/v1/admin/attribute-definitions")
 @UseGuards(SessionGuard)
 export class AttributeDefinitionController {
   constructor(private readonly schema: PropertySchemaService) {}
+
+  @Put(":definitionId")
+  @UseGuards(JsonBodyGuard)
+  @ApiUpdateAttributeDefinition()
+  @SerializeOptions({ schema: attributeDefinitionUpdatedSchema })
+  async updateAttributeDefinition(
+    @Param("definitionId", ParseUUIDPipe) definitionId: string,
+    @Body({ schema: attributeDefinitionUpdateSchema }) update: AttributeDefinitionUpdate,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.schema.updateAttribute({
+      definitionId: definitionId.toLowerCase(),
+      update,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "updated":
+      case "unchanged":
+        return { id: result.id, versionId: result.versionId, version: result.version };
+      case "invalid-input":
+      case "invalid-types":
+        throw new BadRequestException();
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+      case "deprecated":
+      case "stale-version":
+        throw new ConflictException();
+    }
+  }
 
   @Post()
   @UseGuards(JsonBodyGuard)

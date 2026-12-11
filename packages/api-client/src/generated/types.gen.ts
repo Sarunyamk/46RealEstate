@@ -1130,6 +1130,117 @@ export type ArchivePropertyTypeResponses = {
 
 export type ArchivePropertyTypeResponse = ArchivePropertyTypeResponses[keyof ArchivePropertyTypeResponses];
 
+export type UpdateAttributeDefinitionData = {
+    body: {
+        expectedVersion: number;
+        snapshot: {
+            labelTh: string;
+            labelEn: string;
+            helpTh?: string;
+            helpEn?: string;
+            unitTh?: string;
+            unitEn?: string;
+            multiline?: boolean;
+            isRequired?: boolean;
+            isPublic?: boolean;
+            isFilterable?: boolean;
+            isSearchable?: boolean;
+            isComparable?: boolean;
+            sortOrder?: number;
+            propertyTypeIds: Array<string>;
+            options?: Array<{
+                key: string;
+                labelTh: string;
+                labelEn: string;
+                sortOrder?: number;
+            }>;
+            validation?: {
+                minLength?: number;
+                maxLength?: number;
+            } | {
+                min?: string;
+                max?: string;
+                integer?: boolean;
+            } | {
+                [key: string]: never;
+            } | {
+                [key: string]: never;
+            } | {
+                minSelected?: number;
+                maxSelected?: number;
+            } | {
+                min?: string;
+                max?: string;
+            };
+        };
+    };
+    path: {
+        definitionId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/attribute-definitions/{definitionId}';
+};
+
+export type UpdateAttributeDefinitionErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Deprecated definition or expectedVersion is stale
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type UpdateAttributeDefinitionError = UpdateAttributeDefinitionErrors[keyof UpdateAttributeDefinitionErrors];
+
+export type UpdateAttributeDefinitionResponses = {
+    200: {
+        id: string;
+        versionId: string;
+        version: number;
+    };
+};
+
+export type UpdateAttributeDefinitionResponse = UpdateAttributeDefinitionResponses[keyof UpdateAttributeDefinitionResponses];
+
 export type ListAttributeDefinitionsData = {
     body?: never;
     path?: never;

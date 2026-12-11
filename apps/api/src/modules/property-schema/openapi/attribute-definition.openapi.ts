@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiBody, ApiOperation, ApiQuery, ApiResponse, ApiParam } from "@nestjs/swagger";
 import {
   openApiInput,
   openApiOutput,
@@ -9,12 +9,34 @@ import {
   attributeDefinitionCreatedSchema,
   attributeDefinitionInputSchema,
   attributeDefinitionListSchema,
+  attributeDefinitionUpdateSchema,
+  attributeDefinitionUpdatedSchema,
 } from "../schemas/attribute-definition.schema.js";
 import {
   schemaPageSchema,
   schemaPageSizeSchema,
 } from "../schemas/property-schema-fields.schema.js";
 import { ApiPropertySchemaAccess } from "./property-schema.openapi.js";
+
+export function ApiUpdateAttributeDefinition() {
+  return applyDecorators(
+    ApiPropertySchemaAccess(),
+    ApiOperation({
+      description:
+        "Replace the complete editable snapshot using expectedVersion. Key and data type are immutable. Omitted optional metadata is cleared; defaultable fields take their schema defaults. Changed content creates a new numbered snapshot with options, applicability and Audit Event atomically. Historical snapshots remain unchanged. Identical content with the current expectedVersion creates no version or audit. Existing archived Property Type assignments may be retained; newly assigned types must be active.",
+    }),
+    ApiParam({ name: "definitionId", schema: { type: "string", format: "uuid" } }),
+    ApiBody({ schema: openApiInput(attributeDefinitionUpdateSchema) }),
+    ApiResponse({ status: 200, schema: openApiOutput(attributeDefinitionUpdatedSchema) }),
+    ApiResponse({ status: 404, content: problemDetailsContent }),
+    ApiResponse({
+      status: 409,
+      description: "Deprecated definition or expectedVersion is stale",
+      content: problemDetailsContent,
+    }),
+    ApiResponse({ status: 415, content: problemDetailsContent }),
+  );
+}
 
 export function ApiCreateAttributeDefinition() {
   return applyDecorators(

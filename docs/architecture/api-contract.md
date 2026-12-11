@@ -128,6 +128,8 @@ Do not expose stack traces, SQL, provider errors, secrets or private data. Adapt
 
 ## Cache Semantics
 
+`PUT /api/v1/admin/attribute-definitions/{definitionId}` replaces the complete editable snapshot using `{ expectedVersion, snapshot }`. Key and data type are immutable under `ATTR-Q02: A`; Nest resolves them from the locked definition. Omitted optional metadata is cleared and defaultable fields take schema defaults. Changes append a version with options/applicability and an Audit Event atomically; identical content at the current version returns the existing version without another audit. Stale or deprecated definitions return `409`; missing definitions return `404`. New applicability must reference active Property Types; existing archived assignments may be retained. Historical snapshots remain unchanged. OpenAPI owns the exact payload and generated client.
+
 - Public GET responses declare cache policy intentionally.
 - Admin/private responses use `no-store`.
 - Publication events drive Typesense projection and targeted Next revalidation.

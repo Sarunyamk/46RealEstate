@@ -1,3 +1,7 @@
+import {
+  attributeDefinitionSelect,
+  toAttributeDefinitionRecord,
+} from "./persistence/attribute-definition.projection.js";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "#api/generated/prisma/client";
 import { PrismaService } from "#api/platform/database/prisma.service";
@@ -7,10 +11,89 @@ import type {
   PropertySchemaMutationActor,
 } from "./interfaces/property-schema-repository.interface.js";
 import { PROPERTY_SCHEMA_MANAGE_CAPABILITY } from "./property-schema.constants.js";
+import type { AttributeDefinitionInput } from "./schemas/attribute-definition.schema.js";
 
 @Injectable()
 export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  updateAttribute(
+    {
+      definitionId,
+      update,
+      ...actor
+    }: Parameters<PropertySchemaRepositoryPort["updateAttribute"]>[0],
+    authorize: Parameters<PropertySchemaRepositoryPort["updateAttribute"]>[1],
+    revise: Parameters<PropertySchemaRepositoryPort["updateAttribute"]>[2],
+  ): ReturnType<PropertySchemaRepositoryPort["updateAttribute"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const access = await this.authorizeWrite(tx, actor, authorize, new Date());
+        if (access.status !== "authorized") return access;
+        await tx.$queryRaw`SELECT id FROM attribute_definitions WHERE id = ${definitionId}::uuid FOR UPDATE`;
+        const definition = await tx.attributeDefinition.findUnique({
+          where: { id: definitionId },
+          select: { ...attributeDefinitionSelect, deprecatedAt: true },
+        });
+        if (!definition || !definition.versions.length) return { status: "not-found" };
+        if (definition.deprecatedAt) return { status: "deprecated" };
+        const current = toAttributeDefinitionRecord(definition);
+        if (current.version !== update.expectedVersion) return { status: "stale-version" };
+        const revision = revise(current);
+        if (revision.status === "invalid-input") return revision;
+        if (revision.status === "unchanged")
+          return {
+            status: "unchanged",
+            id: definitionId,
+            versionId: current.versionId,
+            version: current.version,
+          };
+        const { propertyTypeIds } = revision.snapshot;
+        await tx.$queryRaw(
+          Prisma.sql`SELECT id FROM property_types WHERE id IN (${Prisma.join(propertyTypeIds.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id FOR SHARE`,
+        );
+        const eligible = await tx.propertyType.count({
+          where: {
+            id: { in: propertyTypeIds },
+            OR: [{ archivedAt: null }, { id: { in: current.propertyTypeIds } }],
+          },
+        });
+        if (eligible !== propertyTypeIds.length) return { status: "invalid-types" };
+        const version = current.version + 1;
+        const created = await this.insertAttributeSnapshot(
+          tx,
+          definitionId,
+          version,
+          actor.actorId,
+          revision.snapshot,
+        );
+        const now = new Date();
+        await tx.attributeDefinition.update({
+          where: { id: definitionId },
+          data: { updatedAt: now },
+        });
+        await tx.auditEvent.create({
+          data: {
+            actorId: actor.actorId,
+            actorRoleKey: access.actorRole,
+            capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+            action: "property.attribute.updated",
+            targetType: "AttributeDefinition",
+            targetId: definitionId,
+            result: "SUCCEEDED",
+            correlationId: actor.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              before: { version: current.version, versionId: current.versionId },
+              after: { version, versionId: created.id },
+            },
+          },
+        });
+        return { status: "updated", id: definitionId, versionId: created.id, version };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   createAttribute(
     {
@@ -43,19 +126,11 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
           select: { id: true },
         });
         if (!definition) return { status: "duplicate-key" };
-        const version = await tx.attributeDefinitionVersion.create({
-          data: { ...snapshot, definitionId: definition.id, version: 1, createdById: actorId },
-          select: { id: true },
-        });
-        if (options.length)
-          await tx.attributeOption.createMany({
-            data: options.map((option) => ({ ...option, versionId: version.id })),
-          });
-        await tx.attributeTypeAssignment.createMany({
-          data: propertyTypeIds.map((propertyTypeId) => ({
-            propertyTypeId,
-            versionId: version.id,
-          })),
+        const version = await this.insertAttributeSnapshot(tx, definition.id, 1, actorId, {
+          key,
+          options,
+          propertyTypeIds,
+          ...snapshot,
         });
         await tx.auditEvent.create({
           data: {
@@ -77,6 +152,28 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
     );
   }
 
+  private async insertAttributeSnapshot(
+    tx: Prisma.TransactionClient,
+    definitionId: string,
+    version: number,
+    actorId: string,
+    input: AttributeDefinitionInput,
+  ) {
+    const { key: _key, options, propertyTypeIds, ...snapshot } = input;
+    const created = await tx.attributeDefinitionVersion.create({
+      data: { ...snapshot, definitionId, version, createdById: actorId },
+      select: { id: true },
+    });
+    if (options.length)
+      await tx.attributeOption.createMany({
+        data: options.map((option) => ({ ...option, versionId: created.id })),
+      });
+    await tx.attributeTypeAssignment.createMany({
+      data: propertyTypeIds.map((propertyTypeId) => ({ propertyTypeId, versionId: created.id })),
+    });
+    return created;
+  }
+
   async listAttributes({
     page,
     pageSize,
@@ -89,88 +186,14 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           skip: (page - 1) * pageSize,
           take: pageSize,
-          select: {
-            id: true,
-            key: true,
-            createdById: true,
-            createdAt: true,
-            updatedAt: true,
-            versions: {
-              orderBy: { version: "desc" },
-              take: 1,
-              select: {
-                id: true,
-                version: true,
-                dataType: true,
-                multiline: true,
-                labelTh: true,
-                labelEn: true,
-                helpTh: true,
-                helpEn: true,
-                unitTh: true,
-                unitEn: true,
-                isRequired: true,
-                isPublic: true,
-                isFilterable: true,
-                isSearchable: true,
-                isComparable: true,
-                sortOrder: true,
-                validation: true,
-                createdAt: true,
-                createdById: true,
-                options: {
-                  select: { key: true, labelTh: true, labelEn: true, sortOrder: true },
-                  orderBy: [{ sortOrder: "asc" }, { key: "asc" }],
-                },
-                propertyTypes: {
-                  select: { propertyTypeId: true },
-                  orderBy: { propertyTypeId: "asc" },
-                },
-              },
-            },
-          },
+          select: attributeDefinitionSelect,
         }),
         this.prisma.client.attributeDefinition.count({ where }),
       ],
       { isolationLevel: "RepeatableRead" },
     );
-    return {
-      totalItems,
-      records: definitions.map((definition) => {
-        const version = definition.versions[0]!;
-        const {
-          id: versionId,
-          createdAt,
-          createdById,
-          helpTh,
-          helpEn,
-          unitTh,
-          unitEn,
-          propertyTypes,
-          validation,
-          ...fields
-        } = version;
-        return {
-          ...fields,
-          ...(helpTh !== null && { helpTh }),
-          ...(helpEn !== null && { helpEn }),
-          ...(unitTh !== null && { unitTh }),
-          ...(unitEn !== null && { unitEn }),
-          validation: validation as Record<string, unknown>,
-          propertyTypeIds: propertyTypes.map((type) => type.propertyTypeId),
-          id: definition.id,
-          key: definition.key,
-          createdById: definition.createdById,
-          createdAt: definition.createdAt.toISOString(),
-          updatedAt: definition.updatedAt.toISOString(),
-          versionId,
-          versionCreatedAt: createdAt.toISOString(),
-          versionCreatedById: createdById,
-        };
-      }),
-    };
+    return { totalItems, records: definitions.map(toAttributeDefinitionRecord) };
   }
-
   createType(
     {
       actorId,

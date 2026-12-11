@@ -2,6 +2,7 @@ import type { PROPERTY_TYPE_GROUPS } from "../property-schema.constants.js";
 import type {
   AttributeDefinitionInput,
   AttributeDefinitionRecord,
+  AttributeDefinitionUpdate,
 } from "../schemas/attribute-definition.schema.js";
 
 export const PROPERTY_SCHEMA_REPOSITORY = Symbol("PROPERTY_SCHEMA_REPOSITORY");
@@ -38,6 +39,31 @@ export interface PropertyTypeUpdate {
 }
 
 export interface PropertySchemaRepositoryPort {
+  updateAttribute(
+    input: PropertySchemaMutationActor & {
+      definitionId: string;
+      update: AttributeDefinitionUpdate;
+    },
+    authorize: () => Promise<string | null>,
+    revise: (
+      current: AttributeDefinitionRecord,
+    ) =>
+      | { status: "invalid-input" }
+      | { status: "unchanged" }
+      | { status: "changed"; snapshot: AttributeDefinitionInput },
+  ): Promise<
+    | { status: "updated" | "unchanged"; id: string; versionId: string; version: number }
+    | {
+        status:
+          | "invalid-session"
+          | "forbidden"
+          | "not-found"
+          | "deprecated"
+          | "stale-version"
+          | "invalid-input"
+          | "invalid-types";
+      }
+  >;
   createAttribute(
     input: AttributeDefinitionInput & PropertySchemaMutationActor,
     authorize: () => Promise<string | null>,

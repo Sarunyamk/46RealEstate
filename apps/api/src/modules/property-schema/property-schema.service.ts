@@ -11,6 +11,7 @@ import {
 } from "./property-schema.constants.js";
 import {
   attributeDefinitionInputSchema,
+  attributeDefinitionUpdateSchema,
   type AttributeDefinitionInput,
 } from "./schemas/attribute-definition.schema.js";
 import type { PropertySchemaMutationActor } from "./interfaces/property-schema-repository.interface.js";
@@ -25,6 +26,39 @@ export class PropertySchemaService {
   private async authorizedRole(actorId: string) {
     const role = await this.users.roleWithCapability(actorId, PROPERTY_SCHEMA_MANAGE_CAPABILITY);
     return role === "superadmin" || role === "admin" || role === "manager" ? role : null;
+  }
+
+  updateAttribute(input: Parameters<PropertySchemaRepositoryPort["updateAttribute"]>[0]) {
+    const parsed = attributeDefinitionUpdateSchema.safeParse(input.update);
+    if (!parsed.success) return Promise.resolve({ status: "invalid-input" } as const);
+    return this.repository.updateAttribute(
+      { ...input, update: parsed.data },
+      () => this.authorizedRole(input.actorId),
+      (current) => {
+        const candidate = attributeDefinitionInputSchema.safeParse({
+          ...parsed.data.snapshot,
+          key: current.key,
+          dataType: current.dataType,
+        });
+        if (!candidate.success) return { status: "invalid-input" };
+        const previous = attributeDefinitionInputSchema.parse({
+          ...attributeDefinitionUpdateSchema.shape.snapshot.strip().parse(current),
+          key: current.key,
+          dataType: current.dataType,
+        });
+        const normalize = (value: AttributeDefinitionInput) => ({
+          ...value,
+          propertyTypeIds: value.propertyTypeIds.map((id) => id.toLowerCase()).sort(),
+          options: [...value.options].sort(
+            (a, b) => a.sortOrder - b.sortOrder || a.key.localeCompare(b.key),
+          ),
+        });
+        const snapshot = normalize(candidate.data);
+        return JSON.stringify(snapshot) === JSON.stringify(normalize(previous))
+          ? { status: "unchanged" }
+          : { status: "changed", snapshot };
+      },
+    );
   }
 
   createAttribute({
