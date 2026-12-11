@@ -46,7 +46,10 @@ import {
   STAFF_ACCOUNT_ROLES,
   USER_LIST_CAPABILITY,
   USER_LIST_MAX_PAGE,
+  USER_GRANT_MANAGE_CAPABILITY,
 } from "./user.constants.js";
+import { PROPERTY_SCHEMA_MANAGE_CAPABILITY } from "#api/modules/property-schema/property-schema.constants";
+import { propertySchemaGrantRequestSchema } from "./schemas/property-schema-grant.schema.js";
 
 function isStaffAccount(role: string): boolean {
   return STAFF_ACCOUNT_ROLES.some((staffRole) => staffRole === role);
@@ -83,6 +86,54 @@ export class UserService {
     return (await this.roleWithCapability(userId, capabilityKey)) !== null;
   }
 
+  async readPropertySchemaGrant(
+    input: Parameters<UserRepositoryPort["readPropertySchemaGrant"]>[0],
+  ) {
+    const result = await this.users.readPropertySchemaGrant(input, (actor, targetRole) =>
+      this.canManagePropertySchemaGrant(actor, targetRole),
+    );
+    if (result.status !== "found") return result;
+    const { createdAt, updatedAt, grantCreatedAt, grantUpdatedAt, ...record } = result.record;
+    return {
+      status: "found" as const,
+      record: {
+        ...record,
+        capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+        createdAt: createdAt.toISOString(),
+        updatedAt: updatedAt.toISOString(),
+        grantCreatedAt: grantCreatedAt?.toISOString() ?? null,
+        grantUpdatedAt: grantUpdatedAt?.toISOString() ?? null,
+        effective:
+          record.status === "ACTIVE" &&
+          this.permitsCapability({
+            hasRoleCapability: record.roleDefault,
+            userGrant: record.override === "DEFAULT" ? undefined : record.override,
+          }),
+      },
+    };
+  }
+
+  changePropertySchemaGrant(input: Parameters<UserRepositoryPort["changePropertySchemaGrant"]>[0]) {
+    if (input.actorId === input.userId) return Promise.resolve("forbidden" as const);
+    const parsed = propertySchemaGrantRequestSchema.safeParse({
+      mode: input.mode,
+      expectedOverride: input.expectedOverride,
+    });
+    if (!parsed.success) return Promise.resolve("invalid-input" as const);
+    return this.users.changePropertySchemaGrant(input, (actor, targetRole) =>
+      this.canManagePropertySchemaGrant(actor, targetRole),
+    );
+  }
+
+  private canManagePropertySchemaGrant(actor: CapabilityContext | null, targetRole?: string) {
+    return (
+      actor !== null &&
+      this.permitsCapability(actor) &&
+      (actor.actorRole === "admin" || actor.actorRole === "superadmin") &&
+      (targetRole === undefined || targetRole === "manager")
+    );
+  }
+
   async roleWithCapability(userId: string, capabilityKey: string): Promise<string | null> {
     const context = await this.users.findCapabilityContext(userId, capabilityKey);
     return context && this.permitsCapability(context) ? context.actorRole : null;
@@ -101,6 +152,7 @@ export class UserService {
       cancellationActor,
       createActor,
       roleActor,
+      grantActor,
     ] = await Promise.all([
       this.users.listUsers(query, roleScope),
       this.users.findCapabilityContext(actorId, ACCOUNT_STATUS_CAPABILITY),
@@ -108,6 +160,7 @@ export class UserService {
       this.users.findCapabilityContext(actorId, INVITATION_CANCEL_CAPABILITY),
       this.users.findCapabilityContext(actorId, ACCOUNT_CREATE_CAPABILITY),
       this.users.findCapabilityContext(actorId, ACCOUNT_ROLE_CAPABILITY),
+      this.users.findCapabilityContext(actorId, USER_GRANT_MANAGE_CAPABILITY),
     ]);
     const totalPages = Math.min(Math.ceil(totalItems / query.pageSize), USER_LIST_MAX_PAGE);
     const canManageStatuses =
@@ -143,6 +196,11 @@ export class UserService {
     return {
       items: records.map((account) => ({
         ...account,
+        canManagePropertySchemaGrant:
+          grantActor?.actorRole === actor.actorRole &&
+          this.canManagePropertySchemaGrant(grantActor, account.role)
+            ? (true as const)
+            : undefined,
         canIssueInvitation:
           invitationActions.get(account.id)?.issue && !openInvitationsByUser.has(account.id)
             ? (true as const)
@@ -213,7 +271,10 @@ export class UserService {
     });
   }
 
-  private permitsCapability({ userGrant, hasRoleCapability }: CapabilityContext): boolean {
+  private permitsCapability({
+    userGrant,
+    hasRoleCapability,
+  }: Pick<CapabilityContext, "userGrant" | "hasRoleCapability">): boolean {
     return userGrant === undefined ? hasRoleCapability : userGrant === "ALLOW";
   }
 

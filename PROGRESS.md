@@ -209,7 +209,14 @@
   - Reuse: `PropertySchemaMutationNotice` ที่ `features/property-schema/components/property-schema-mutation-notice.tsx` ใช้ทั้ง Attribute Definition deprecation และ Property Type archive (ผ่าน wrapper เดิมเพื่อคง import contract) รวม success focus/semantic styles ไว้ที่เดียว Hook clearError เพิ่มเพื่อไม่คงข้อความล้มเหลวเมื่อเปิด confirmation ใหม่ Local lab: LCP 396ms, CLS 0; Event Timing ไม่พบ interaction sample ที่ duration >=16ms ในรอบนี้ ไม่ใช่ผล field INP
   - Resume: Nest deprecation ที่รับแล้ว commit `56471c1`; Product Owner รับ Next deprecation แล้ว ปิด SHARED/clearError/notice reuse/BFF contract/traceability และ commit ชุดนี้ ถัดไป User Grant ตามแผนก่อน Catalog Preview รัน Web `56532`, Nest `56531`, Studio `51212` ถ้าหยุดใช้ `pnpm preview`/`pnpm db:studio` จาก root และ push origin เมื่อ branch เสร็จตามคำสั่งเดิม
 
-## Phase Status
+- [x] Product Owner รับ Nest User Grant สำหรับ Property Schema เมื่อ 2026-12-11 ตาม GRANT-Q01: A / GRANT-Q02: A ใน roles-permissions
+  - Scope: UserModule มี GET/PUT `/api/v1/admin/users/{userId}/property-schema-grant` และ `canManagePropertySchemaGrant` ในรายชื่อบัญชี เฉพาะ Admin/Superadmin ที่มี `user.grant.manage` จัดการ Manager ได้ รับ DENY/DEFAULT เท่านั้น; อ่าน legacy ALLOW ได้แต่สร้างไม่ได้ บัญชี INVITED/DISABLED ตั้งค่าล่วงหน้าได้และ effective=false คง session/identity links/role/status/สิทธิ์อื่นไว้
+  - Concurrency/Audit: ตรวจ actor/session/target ใหม่ใน transaction และล็อกแถวบัญชีตามลำดับเดียวกับ account actions ใช้ expectedOverride ตรวจ conflict; no-op ไม่เปลี่ยน timestamp/Audit การเปลี่ยนสิทธิ์และ Audit `user.grant.changed` commit/rollback พร้อมกัน และ serialize กับคำขอเขียน Property Schema ที่กำลังทำอยู่
+  - Evidence 2026-12-11: lint, format, secret scan, workspace typecheck, Nest build, OpenAPI freshness/generated client และ Next production build ผ่าน PostgreSQL 128/128 (12 test files) พร้อม Back Office HTTP smoke ครอบคลุม role/capability scope, strict input, inactive accounts, timestamps, stale/no-op, concurrent writes/role changes, in-flight schema write, session validity และ Audit rollback ชุดเดิม user-account-status ปรับ assertion ไม่สมมติว่าฐานทดสอบรวมไม่มี disabled fixtures หรือมีข้อมูลเพียงหน้าเดียว
+  - ฐานจริง: deploy migration `20261211100000_user_grant_management_capability` ลง `46_realestate` แล้ว บทบาทที่มีอยู่และได้รับ capability คือ Admin (ฐานนี้ยังไม่มี Superadmin role; tests ครอบคลุมทั้งสองบทบาท) ไม่สร้าง/แก้บทบาทเดิมเพิ่ม ทดสอบบัญชีใหม่ `demo-grant-1796980988640@example.test` ชื่อ `Demo — ตรวจสิทธิ์ Property Schema` ด้วย session เดิม: Schema GET 200 → DENY 403 → DEFAULT 200 และ Auth session 200 ตลอด มี Audit 2 รายการ no-op ไม่เพิ่ม Audit/เปลี่ยน timestamp ตอนจบไม่มี override และ session ไม่ถูก revoke ไม่แก้บัญชีผู้ใช้เดิม
+  - Resume: Product Owner รับชุด Nest แล้ว อัปเดต API/data-model/SHARED/traceability ใน checkpoint เดียวกับ source/tests และ generated client ชุดถัดไป Next User Grant UI/BFF ในรายชื่อบัญชี: ใช้ eligibility จาก Nest, แสดงชื่อ/อีเมลและสิทธิ์ปัจจุบัน, confirmation DENY/DEFAULT, loading/error/stale recovery และรีเฟรชตารางตามผล API ต้องตรวจ UX/UI พร้อม HTTP smoke/Chrome ก่อนส่งรับ Preview ใช้ Web `56532`, Nest `56531`, Studio `51212` ถ้าหยุดใช้ `pnpm preview`/`pnpm db:studio` จาก root ยังไม่ push จน branch เสร็จตามคำสั่งเดิม
+
+Phase Status
 
 ตารางนี้ใช้ดู Roadmap และสถานะแบบเร็ว รายละเอียด Objective, In/Out of Scope และ Exit Gate ทั้งหมดอยู่ใน [Implementation Plan](./docs/planning/implementation-plan.md)
 
@@ -220,7 +227,7 @@
 | Engineering confirmation | Close stack/structure decisions before code | Complete |
 | Phase 0 — Repository Foundation | Reproducible monorepo, API/Web foundations and quality gates | Complete — owner accepted local verification and hosted CI passed |
 | Phase 1 — Identity, Access and Audit | Secure internal users, sessions, capabilities and audit | Complete — Product Owner accepted |
-| Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | In progress — Attribute lifecycle accepted; User Grant decisions next |
+| Phase 2 — Property Catalog and Schema | Draft Property/Unit CRUD and configurable attributes | In progress — Nest User Grant accepted; Next User Grant and Catalog next |
 | Phase 3 — Media Import | Worker imports Drive media into managed storage | Not started — requires Phase 2 exit |
 | Phase 4 — Listings and Publication | Draft → Preview → Publish → Public Detail | Not started — requires Phase 3 exit |
 | Phase 5 — Search and Discovery | Search, filters, POI, collections, compare and favorites | Not started — requires Phase 4 exit |

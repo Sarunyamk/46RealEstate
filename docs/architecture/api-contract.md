@@ -141,6 +141,10 @@ Next forwards Attribute Definition edits through its private same-origin `PUT /a
 - Publication events drive Typesense projection and targeted Next revalidation.
 - API never reports search/index synchronization as the source-of-truth commit.
 
+## Manager Property Schema grant
+
+`GET /api/v1/admin/users/{userId}/property-schema-grant` returns the Manager's role default, override, effective permission and account/grant timestamps. Inactive accounts remain ineffective. `PUT` accepts only `mode: DENY | DEFAULT` and `expectedOverride: DEFAULT | ALLOW | DENY`, returning empty `204` for a change or an already satisfied mode. Conflicting changes return `409`. Nest rechecks the live session and actor/target scope under ordered account locks and commits the grant change with its Audit Event. Sessions and identity links remain valid. The user list exposes optional `canManagePropertySchemaGrant` for eligible Manager rows; this is UI eligibility, not authorization. Exact schemas and generated operations remain owned by OpenAPI. See [Roles and Permissions](../product/roles-permissions.md) for policy.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

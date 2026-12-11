@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, ChangePropertySchemaGrantData, ChangePropertySchemaGrantErrors, ChangePropertySchemaGrantResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, ReadPropertySchemaGrantData, ReadPropertySchemaGrantErrors, ReadPropertySchemaGrantResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,6 +45,28 @@ export const logout = <ThrowOnError extends boolean = false>(options?: Options<L
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/auth/logout',
     ...options
+});
+
+/**
+ * Read one Manager's property.schema.manage role default, existing override and effective permission (inactive accounts remain ineffective). Requires active Admin/Superadmin with user.grant.manage. Invited and disabled Managers may be configured in advance; no password/session data is exposed. Legacy ALLOW may be read but cannot be created through this workflow.
+ */
+export const readPropertySchemaGrant = <ThrowOnError extends boolean = false>(options: Options<ReadPropertySchemaGrantData, ThrowOnError>): RequestResult<ReadPropertySchemaGrantResponses, ReadPropertySchemaGrantErrors, ThrowOnError> => (options.client ?? client).get<ReadPropertySchemaGrantResponses, ReadPropertySchemaGrantErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/users/{userId}/property-schema-grant',
+    ...options
+});
+
+/**
+ * Set DENY or restore DEFAULT (remove the override) for a Manager's property.schema.manage only. Rechecks live actor/target scope under ordered account locks and audits atomically. expectedOverride detects conflicting changes; an already satisfied mode returns 204 without touching timestamps/audit. Sessions, links, role, status and other grants are retained. The same active Manager session sees the new permission on its next Nest request. ALLOW and arbitrary capability keys are rejected.
+ */
+export const changePropertySchemaGrant = <ThrowOnError extends boolean = false>(options: Options<ChangePropertySchemaGrantData, ThrowOnError>): RequestResult<ChangePropertySchemaGrantResponses, ChangePropertySchemaGrantErrors, ThrowOnError> => (options.client ?? client).put<ChangePropertySchemaGrantResponses, ChangePropertySchemaGrantErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/users/{userId}/property-schema-grant',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

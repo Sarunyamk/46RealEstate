@@ -171,6 +171,138 @@ export type LogoutResponses = {
 
 export type LogoutResponse = LogoutResponses[keyof LogoutResponses];
 
+export type ReadPropertySchemaGrantData = {
+    body?: never;
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/property-schema-grant';
+};
+
+export type ReadPropertySchemaGrantErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ReadPropertySchemaGrantError = ReadPropertySchemaGrantErrors[keyof ReadPropertySchemaGrantErrors];
+
+export type ReadPropertySchemaGrantResponses = {
+    200: {
+        userId: string;
+        displayName: string;
+        email: string;
+        status: 'INVITED' | 'ACTIVE' | 'DISABLED';
+        createdAt: string;
+        updatedAt: string;
+        capabilityKey: 'property.schema.manage';
+        roleDefault: boolean;
+        override: 'DEFAULT' | 'ALLOW' | 'DENY';
+        effective: boolean;
+        grantCreatedAt: string | null;
+        grantUpdatedAt: string | null;
+    };
+};
+
+export type ReadPropertySchemaGrantResponse = ReadPropertySchemaGrantResponses[keyof ReadPropertySchemaGrantResponses];
+
+export type ChangePropertySchemaGrantData = {
+    body: {
+        mode: 'DEFAULT' | 'DENY';
+        expectedOverride: 'DEFAULT' | 'ALLOW' | 'DENY';
+    };
+    path: {
+        userId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/users/{userId}/property-schema-grant';
+};
+
+export type ChangePropertySchemaGrantErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Override changed; reload before applying a different mode
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ChangePropertySchemaGrantError = ChangePropertySchemaGrantErrors[keyof ChangePropertySchemaGrantErrors];
+
+export type ChangePropertySchemaGrantResponses = {
+    /**
+     * Permission mode applied or already satisfied
+     */
+    204: void;
+};
+
+export type ChangePropertySchemaGrantResponse = ChangePropertySchemaGrantResponses[keyof ChangePropertySchemaGrantResponses];
+
 export type ListUsersData = {
     body?: never;
     path?: never;
@@ -228,6 +360,7 @@ export type ListUsersResponses = {
             createdAt: string;
             updatedAt: string;
             availableStatus?: 'ACTIVE' | 'DISABLED';
+            canManagePropertySchemaGrant?: true;
             availableRoles?: Array<'admin' | 'manager' | 'agent'>;
             canIssueInvitation?: true;
             cancellableInvitationId?: string;

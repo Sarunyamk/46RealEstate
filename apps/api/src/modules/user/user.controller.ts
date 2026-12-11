@@ -12,6 +12,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Put,
   Post,
   Query,
   ServiceUnavailableException,
@@ -58,6 +59,15 @@ import {
 import { UserInvitationLimit } from "./user-invitation-limit.js";
 import { UserPasswordResetLimit } from "./user-password-reset-limit.js";
 import { UserService } from "./user.service.js";
+import {
+  ApiReadPropertySchemaGrant,
+  ApiChangePropertySchemaGrant,
+} from "./openapi/property-schema-grant.openapi.js";
+import {
+  propertySchemaGrantRequestSchema,
+  propertySchemaGrantResponseSchema,
+  type PropertySchemaGrantRequest,
+} from "./schemas/property-schema-grant.schema.js";
 
 @Controller("api/v1/admin/users")
 @UseGuards(SessionGuard)
@@ -67,6 +77,64 @@ export class UserController {
     private readonly invitationLimit: UserInvitationLimit,
     private readonly passwordResetLimit: UserPasswordResetLimit,
   ) {}
+
+  @Get(":userId/property-schema-grant")
+  @ApiReadPropertySchemaGrant()
+  @SerializeOptions({ schema: propertySchemaGrantResponseSchema })
+  async readPropertySchemaGrant(
+    @Param("userId", ParseUUIDPipe) userId: string,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.users.readPropertySchemaGrant({
+      userId: userId.toLowerCase(),
+      actorId: session.userId,
+      actorSessionId: session.id,
+    });
+    switch (result.status) {
+      case "found":
+        return result.record;
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+    }
+  }
+
+  @Put(":userId/property-schema-grant")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JsonBodyGuard)
+  @ApiChangePropertySchemaGrant()
+  async changePropertySchemaGrant(
+    @Param("userId", ParseUUIDPipe) userId: string,
+    @Body({ schema: propertySchemaGrantRequestSchema }) body: PropertySchemaGrantRequest,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.users.changePropertySchemaGrant({
+      ...body,
+      userId: userId.toLowerCase(),
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result) {
+      case "changed":
+      case "unchanged":
+        return;
+      case "invalid-input":
+        throw new BadRequestException();
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+      case "stale-grant":
+        throw new ConflictException();
+    }
+  }
 
   @Post()
   @UseGuards(JsonBodyGuard)

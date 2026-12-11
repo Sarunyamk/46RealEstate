@@ -10,6 +10,9 @@ export const ACCOUNT_LINK_ATTEMPT_LIMITS = {
 } as const;
 export const ACCOUNT_STATUS_CAPABILITY = "user.status.manage";
 export const ACCOUNT_ROLE_CAPABILITY = "user.role.manage";
+export const USER_GRANT_MANAGE_CAPABILITY = "user.grant.manage";
+export const PROPERTY_SCHEMA_GRANT_MODES = ["DEFAULT", "DENY"] as const;
+export const USER_GRANT_OVERRIDES = ["DEFAULT", "ALLOW", "DENY"] as const;
 export const ACCOUNT_CREATE_CAPABILITY = "user.account.create";
 export const INVITATION_ISSUE_CAPABILITY = "user.invitation.issue";
 export const INVITATION_CANCEL_CAPABILITY = "user.invitation.cancel";
@@ -27,6 +30,7 @@ export const ACCOUNT_MANAGEMENT_AUDIT_ACTIONS = {
   deactivated: "user.deactivated",
   reactivated: "user.reactivated",
   roleChanged: "user.role.changed",
+  grantChanged: "user.grant.changed",
 } as const;
 export const PASSWORD_RESET_AUDIT_ACTIONS = {
   requested: "user.password.reset.requested",

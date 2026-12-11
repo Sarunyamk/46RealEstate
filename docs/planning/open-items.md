@@ -108,6 +108,15 @@ Decision IDs:
 
 ## Phase 1 — Exit and User Grant
 
+- [x] `GRANT-Q01: A` — Product Owner เลือกระงับ/คืน role default เมื่อ 2026-12-11
+  - A (แนะนำ): ระงับสิทธิ์ด้วย DENY และคืนค่าเริ่มต้นของบทบาทโดยลบ override ไม่มีปุ่มสร้าง ALLOW รายบุคคลในรุ่นแรก ค่าเริ่มต้นของ Manager มีสิทธิ์นี้ตาม FR-A03 อยู่แล้ว
+  - B: ให้เลือกสามค่า คือใช้ค่าเริ่มต้น/อนุญาตเฉพาะคน (ALLOW)/ระงับ (DENY) รองรับการอนุญาตรายบุคคลแม้ role default ไม่ได้อนุญาต
+  - ทั้งสองแบบจำกัดเฉพาะ `property.schema.manage` ของ Manager ตาม PHASE1-Q01: A ไม่เปิดเป็นหน้าจัดการ arbitrary capability หรือสิทธิ์ของ Admin/Superadmin; กฎ ALLOW/DENY ที่ authorization ใช้อยู่เดิมไม่ถูกเปลี่ยนจากคำถามนี้
+- [x] `GRANT-Q02: A` — Product Owner เลือกคงเซสชันและมีผลทันทีเมื่อ 2026-12-11
+  - A (แนะนำ): ไม่ออกจากระบบ Nest ตรวจสิทธิ์ปัจจุบันทุกคำขออยู่แล้ว จึงระงับ/คืนสิทธิ์นี้ได้หลัง transaction สำเร็จ ส่วนสิทธิ์อื่นไม่เปลี่ยน
+  - B: ยกเลิกเซสชันเดิมให้ Manager ต้องเข้าสู่ระบบใหม่เมื่อสิทธิ์นี้เปลี่ยน
+  - ต้องทดสอบที่ Nest boundary รวม concurrency กับ schema writes และ Audit; ห้ามอาศัยการซ่อนปุ่มหรือข้อมูลสิทธิ์ที่ client เก็บไว้
+
 - [x] `PHASE1-Q01: A` — Product Owner รับ Phase 1 และอนุมัติเริ่ม Phase 2 เมื่อ 2026-12-05 เปิดใช้หน้าจัดการ User Grant พร้อมสิทธิ์จริงของ Property Schema เพื่อให้ Admin ระงับสิทธิ์จัดการประเภททรัพย์และฟิลด์ของ Manager รายบุคคลได้ตาม [FR-A03](../product/feature-requirements.md#fr-a03-dynamic-property-schema)
 
 ## Phase 1 — Back Office Sign-in Scope

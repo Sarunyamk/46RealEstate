@@ -24,6 +24,7 @@ import type {
   UserListQuery,
   UserListResult,
   UserRepositoryPort,
+  PropertySchemaGrantRecord,
 } from "./interfaces/user-repository.interface.js";
 import {
   ACCOUNT_MANAGEMENT_AUDIT_ACTIONS,
@@ -33,7 +34,9 @@ import {
   INVITATION_CANCEL_CAPABILITY,
   INVITATION_ISSUE_CAPABILITY,
   PASSWORD_RESET_AUDIT_ACTIONS,
+  USER_GRANT_MANAGE_CAPABILITY,
 } from "./user.constants.js";
+import { PROPERTY_SCHEMA_MANAGE_CAPABILITY } from "#api/modules/property-schema/property-schema.constants";
 
 const userStatusFor = {
   INVITATION: "INVITED",
@@ -52,6 +55,136 @@ function openAccountLink(purpose: AccountLinkPurpose | undefined, now: Date) {
 @Injectable()
 export class UserRepository implements UserRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  readPropertySchemaGrant(
+    {
+      actorId,
+      actorSessionId,
+      userId,
+    }: Parameters<UserRepositoryPort["readPropertySchemaGrant"]>[0],
+    authorize: Parameters<UserRepositoryPort["readPropertySchemaGrant"]>[1],
+  ): ReturnType<UserRepositoryPort["readPropertySchemaGrant"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.readCapabilityContext(tx, actorId, USER_GRANT_MANAGE_CAPABILITY);
+        if (!actor || !(await this.readActiveSession(tx, actorId, actorSessionId, new Date())))
+          return { status: "invalid-session" };
+        if (!authorize(actor)) return { status: "forbidden" };
+        const target = await this.readPropertySchemaGrantTarget(tx, userId);
+        if (!target) return { status: "not-found" };
+        if (!authorize(actor, target.role)) return { status: "forbidden" };
+        return { status: "found", record: target.record };
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
+  }
+
+  changePropertySchemaGrant(
+    {
+      actorId,
+      actorSessionId,
+      userId,
+      mode,
+      expectedOverride,
+      correlationId,
+    }: Parameters<UserRepositoryPort["changePropertySchemaGrant"]>[0],
+    authorize: Parameters<UserRepositoryPort["changePropertySchemaGrant"]>[1],
+  ): ReturnType<UserRepositoryPort["changePropertySchemaGrant"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        await this.lockAccountActionRows(tx, actorId, userId);
+        const now = new Date();
+        const actor = await this.readCapabilityContext(tx, actorId, USER_GRANT_MANAGE_CAPABILITY);
+        if (!actor || !(await this.readActiveSession(tx, actorId, actorSessionId, now)))
+          return "invalid-session";
+        if (!authorize(actor)) return "forbidden";
+        const target = await this.readPropertySchemaGrantTarget(tx, userId);
+        if (!target) return "not-found";
+        if (!authorize(actor, target.role)) return "forbidden";
+        const current = target.record.override;
+        if (current === mode) return "unchanged";
+        if (current !== expectedOverride) return "stale-grant";
+        const where = {
+          userId_capabilityKey: { userId, capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY },
+        };
+        if (mode === "DEFAULT") await tx.userGrant.delete({ where });
+        else
+          await tx.userGrant.upsert({
+            where,
+            create: {
+              userId,
+              capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+              effect: "DENY",
+              updatedAt: now,
+            },
+            update: { effect: "DENY", updatedAt: now },
+          });
+        await tx.internalUser.update({ where: { id: userId }, data: { updatedAt: now } });
+        await tx.auditEvent.create({
+          data: {
+            actorId,
+            actorRoleKey: actor.actorRole,
+            targetType: "InternalUser",
+            targetId: userId,
+            targetRoleKey: target.role,
+            capabilityKey: USER_GRANT_MANAGE_CAPABILITY,
+            action: ACCOUNT_MANAGEMENT_AUDIT_ACTIONS.grantChanged,
+            result: "SUCCEEDED",
+            correlationId,
+            occurredAt: now,
+            safeChanges: {
+              capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+              grant: { from: current, to: mode },
+            },
+          },
+        });
+        return "changed";
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  private async readPropertySchemaGrantTarget(tx: Prisma.TransactionClient, userId: string) {
+    const user = await tx.internalUser.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        displayName: true,
+        email: true,
+        status: true,
+        createdAt: true,
+        updatedAt: true,
+        role: {
+          select: {
+            key: true,
+            roleCapabilities: {
+              where: { capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY },
+              select: { capabilityKey: true },
+            },
+          },
+        },
+        grants: {
+          where: { capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY },
+          select: { effect: true, createdAt: true, updatedAt: true },
+        },
+      },
+    });
+    if (!user) return null;
+    const grant = user.grants[0];
+    const record: PropertySchemaGrantRecord = {
+      userId: user.id,
+      displayName: user.displayName,
+      email: user.email,
+      status: user.status,
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+      roleDefault: user.role.roleCapabilities.length > 0,
+      override: grant?.effect ?? "DEFAULT",
+      grantCreatedAt: grant?.createdAt ?? null,
+      grantUpdatedAt: grant?.updatedAt ?? null,
+    };
+    return { role: user.role.key, record };
+  }
 
   createBackOfficeAccount(
     { actorId, actorSessionId, displayName, email, role, correlationId }: CreateBackOfficeAccount,

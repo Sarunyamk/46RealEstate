@@ -143,6 +143,10 @@ Identity, active status, invitation/session metadata and profile. Password data 
 
 Roles are bundles; authorization evaluates capabilities. Superadmin grant has protected invariants.
 
+The implemented Manager Property Schema override uses the existing `user_grants` key `(user_id, capability_key)`. DENY persists an override with creation/update timestamps; DEFAULT removes it and inherits the role bundle. Legacy ALLOW remains readable but cannot be created by this workflow. A real change updates the Internal User timestamp and appends `user.grant.changed` atomically; no-op changes neither. Sessions and identity links are retained. See [Roles and Permissions](../product/roles-permissions.md) for scope and authorization policy.
+
+Migration `20261211100000_user_grant_management_capability` provisions `user.grant.manage` for existing Admin/Superadmin roles without changing individual grants. Roles created after migration must receive their approved capability bundle during provisioning; the migration does not create roles.
+
 ### AgentProfile
 
 Optional public fields: localized title/bio, photo, phone, Email, LINE, languages and visibility flags. Being a Listing Assignee does not grant edit access.

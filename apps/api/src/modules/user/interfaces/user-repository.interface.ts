@@ -140,6 +140,19 @@ export type AccountStatusResult =
   | "invalid-session";
 
 export interface UserRepositoryPort {
+  readPropertySchemaGrant(
+    input: { actorId: string; actorSessionId: string; userId: string },
+    authorize: (actor: CapabilityContext, targetRole?: string) => boolean,
+  ): Promise<
+    | { status: "found"; record: PropertySchemaGrantRecord }
+    | { status: "invalid-session" | "forbidden" | "not-found" }
+  >;
+  changePropertySchemaGrant(
+    input: PropertySchemaGrantChange,
+    authorize: (actor: CapabilityContext, targetRole?: string) => boolean,
+  ): Promise<
+    "changed" | "unchanged" | "invalid-session" | "forbidden" | "not-found" | "stale-grant"
+  >;
   createBackOfficeAccount(
     input: CreateBackOfficeAccount,
     authorize: (actor: CapabilityContext, role: ManagedAccountRole) => boolean,
@@ -172,4 +185,25 @@ export interface UserRepositoryPort {
     now: Date,
   ): Promise<{ userId: string } | null>;
   redeemPasswordLink(input: PasswordLinkRedemption): Promise<boolean>;
+}
+
+export interface PropertySchemaGrantRecord {
+  userId: string;
+  displayName: string;
+  email: string;
+  status: InternalUserStatus;
+  createdAt: Date;
+  updatedAt: Date;
+  roleDefault: boolean;
+  override: "DEFAULT" | "ALLOW" | "DENY";
+  grantCreatedAt: Date | null;
+  grantUpdatedAt: Date | null;
+}
+export interface PropertySchemaGrantChange {
+  actorId: string;
+  actorSessionId: string;
+  userId: string;
+  correlationId: string;
+  mode: "DEFAULT" | "DENY";
+  expectedOverride: "DEFAULT" | "ALLOW" | "DENY";
 }

@@ -54,6 +54,10 @@ Public actors cannot create, edit or publish Property/Listing records.
 - Sensitive data access is least-privilege and audited.
 - There is no Agent commission, sales performance or revenue permission in MVP.
 
+## Property Schema User Grant
+
+ตาม `GRANT-Q01: A` และ `GRANT-Q02: A` Admin/Superadmin ที่มี `user.grant.manage` จัดการ override ของ `property.schema.manage` ได้เฉพาะบัญชี Manager โดยระงับด้วย DENY หรือคืน role default ด้วยการลบ override ไม่สร้าง ALLOW ผ่าน workflow นี้ ไม่เปลี่ยนบทบาท/สถานะบัญชี และไม่ยกเลิก session/invitation/reset links สิทธิ์ปัจจุบันถูกตรวจใหม่ที่ Nest ทุกคำขอ รวมการเขียน Property Schema ที่ต้อง serialize กับการเปลี่ยน grant การเปลี่ยนจริงและ Audit Event ต้อง commit พร้อมกัน; no-op ไม่เพิ่ม Audit หรือต่อ timestamp กฎ ALLOW ที่มีอยู่เดิมยังใช้กับ authorization ตามปกติ แต่ทำได้เฉพาะลบหรือแทนด้วย DENY ผ่าน workflow นี้
+
 ## Internal User Lifecycle
 
 - Send invitation and password reset links to the Internal User by email. Use a local delivery adapter in development. The production delivery provider is selected separately.
