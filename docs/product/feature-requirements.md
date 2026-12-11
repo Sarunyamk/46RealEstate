@@ -140,6 +140,7 @@ Acceptance:
 
 ### FR-A03 Dynamic Property Schema
 
+- ชนิดข้อมูลรุ่นแรกตาม `ATTR-Q01: A`: ข้อความสั้น/ยาว, ตัวเลข, ใช่/ไม่ใช่, เลือกหนึ่งค่า, เลือกหลายค่า และวันที่
 - Admin และ Manager จัดการ Property Type, template, Attribute Definition, options, validation, visibility, filterability และ comparability ได้
 - Manager มี business-schema capability เป็นค่าเริ่มต้น แต่ Admin เพิกถอน capability รายบุคคลได้
 - Core Property Field สร้าง/ลบจาก UI ไม่ได้

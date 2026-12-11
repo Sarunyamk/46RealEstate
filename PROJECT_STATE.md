@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: เตรียมขอบเขต Attribute Definition ก่อนเพิ่มฐานข้อมูลและ API
+- Active objective: เตรียม Nest สร้าง/ดูรายการ Attribute Definition
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-Product Owner รับปุ่ม Archive Property Type ฝั่ง Next แล้ว งานถัดไปคือยืนยันชนิดข้อมูลของ Attribute Definition ก่อนเริ่มชุดฐานข้อมูล แล้วต่อ Nest/OpenAPI และ Next ตามลำดับ หน้าตรวจใช้ฐานพัฒนา `46_realestate` เดียวกับ Prisma Studio ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+Product Owner รับฐานข้อมูล Attribute Definition แล้ว ผ่าน PostgreSQL 99/99, contract check และ smoke ใช้ migration ในฐานพัฒนา `46_realestate` โดยข้อมูลเดิมอยู่ครบ ชุดถัดไปคือ Nest สร้าง/ดูรายการพร้อม validation และ OpenAPI ส่งตรวจ Nest ก่อนเริ่ม Next ดูจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 2 Review Order
 

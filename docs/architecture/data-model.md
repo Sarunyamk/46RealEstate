@@ -71,6 +71,12 @@ The archive command preserves the row and its existing names, group and creator.
 
 Stable key, labels/help text per locale, data type, required flag, options, unit, applicable types, public visibility, filterable, searchable, comparable, sort order, validation, lifecycle/version.
 
+The Attribute Definition foundation separates stable identity (`attribute_definitions`) from numbered snapshots (`attribute_definition_versions`). Each snapshot owns its bilingual labels/help/unit, approved data type, text presentation, required/visibility/discovery flags, order and bounded validation configuration. The stable definition owns the unique canonical key, creator, timestamps and optional deprecation timestamp. A new numbered snapshot preserves the previous snapshot for future Attribute Value references; no value storage or HTTP editor is introduced in this foundation package.
+
+Version-owned options (`attribute_options`) have canonical keys, bilingual labels and order. Explicit applicability rows (`attribute_type_assignments`) associate a snapshot with one or more Property Types without changing database columns. Options and applicability have `createdAt`; stable definitions have `createdAt`/`updatedAt`, and snapshots have creator/`createdAt`. Snapshot edits, option-key continuity, active-type eligibility and complete type-specific validation must be enforced by the subsequent Nest application package; the foundation provides relations, uniqueness and basic database constraints rather than a usable editor.
+
+Public/filterable/searchable/comparable and required flags default to false. Validation configuration is a bounded JSON object, not executable rules. Referenced definitions, snapshots, options and types use restricted deletion to preserve historical identity. The supported data types follow [FR-A03](../product/feature-requirements.md#fr-a03-dynamic-property-schema); short/long text is a presentation flag on the text type.
+
 ### AttributeValue
 
 References Property or Unit plus AttributeDefinition and stores a validated value. Physical design may use JSONB under an aggregate or a value table; either approach must provide:

@@ -128,6 +128,14 @@ Decision IDs:
 - [x] แสดง **ก่อนหน้า · 1 2 3 4 · ถัดไป** พร้อมตัวเลือกจำนวนรายการต่อหน้า และวาง **หน้า X จาก Y** ใต้ปุ่มเลขหน้าตามที่ Product Owner ระบุ ใช้จำนวนหน้าจาก generated client
 - [ ] เมื่อมีหน้าตารางที่สองและต้องใช้รูปแบบการโหลดเดียวกัน ให้เทียบกับ `AccountListLoading` แล้วแยก `TableSkeleton` ไปไว้ที่ `packages/ui/src/components/shared` โดยประกอบจาก shadcn `Skeleton` และลงทะเบียนใน `SHARED.md`
 
+## Phase 2 — Attribute Definition
+
+- [x] `ATTR-Q01: A` — Product Owner ยืนยันรุ่นแรกตามตัวเลือก A รายละเอียดขอบเขตเป็นเจ้าของโดย [FR-A03](../product/feature-requirements.md#fr-a03-dynamic-property-schema)
+  - A (แนะนำ): ข้อความ (สั้น/ยาว), ตัวเลข, ใช่/ไม่ใช่, เลือกหนึ่งค่า, เลือกหลายค่า และวันที่ เช่น รายละเอียดส่วนกลาง, จำนวนลิฟต์, มีสวน, วัสดุปูพื้น, สิ่งอำนวยความสะดวก และวันที่ตรวจสภาพ
+  - B: เริ่มเฉพาะข้อความและใช่/ไม่ใช่ก่อน แล้วเพิ่มชนิดอื่นภายหลัง
+  - คำตอบนี้กำหนด validation, options และ schema version ของชุดฐานข้อมูลถัดไป ปิด decision gate แล้ว เริ่มชุดฐานข้อมูลก่อน Nest/OpenAPI และ Next
+  - การเพิ่มฟิลด์ของผู้ใช้ต้องเป็นข้อมูลเฉพาะทรัพย์ตาม ADR เดิม ไม่เปลี่ยน Core Property Fields, สิทธิ์ หรือ workflow และไม่รวมการอัปโหลด Media
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline
