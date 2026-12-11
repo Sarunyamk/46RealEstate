@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -200,6 +200,19 @@ export const archivePropertyType = <ThrowOnError extends boolean = false>(option
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/property-types/{typeId}/archive',
     ...options
+});
+
+/**
+ * Deprecate an active definition at expectedVersion, preserving its key and every historical snapshot, option and assignment. Removes it from active management results and prevents revisions. The transition and Audit Event commit atomically. Repeated requests for an already deprecated definition return 204 without another timestamp or Audit Event; authorization is still checked. Reserved keys cannot be reused. This endpoint does not restore definitions.
+ */
+export const deprecateAttributeDefinition = <ThrowOnError extends boolean = false>(options: Options<DeprecateAttributeDefinitionData, ThrowOnError>): RequestResult<DeprecateAttributeDefinitionResponses, DeprecateAttributeDefinitionErrors, ThrowOnError> => (options.client ?? client).post<DeprecateAttributeDefinitionResponses, DeprecateAttributeDefinitionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/attribute-definitions/{definitionId}/deprecate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

@@ -1130,6 +1130,76 @@ export type ArchivePropertyTypeResponses = {
 
 export type ArchivePropertyTypeResponse = ArchivePropertyTypeResponses[keyof ArchivePropertyTypeResponses];
 
+export type DeprecateAttributeDefinitionData = {
+    body: {
+        expectedVersion: number;
+    };
+    path: {
+        definitionId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/attribute-definitions/{definitionId}/deprecate';
+};
+
+export type DeprecateAttributeDefinitionErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * expectedVersion is stale
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type DeprecateAttributeDefinitionError = DeprecateAttributeDefinitionErrors[keyof DeprecateAttributeDefinitionErrors];
+
+export type DeprecateAttributeDefinitionResponses = {
+    /**
+     * Deprecated or already deprecated
+     */
+    204: void;
+};
+
+export type DeprecateAttributeDefinitionResponse = DeprecateAttributeDefinitionResponses[keyof DeprecateAttributeDefinitionResponses];
+
 export type UpdateAttributeDefinitionData = {
     body: {
         expectedVersion: number;

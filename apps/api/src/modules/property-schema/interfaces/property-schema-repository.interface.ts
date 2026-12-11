@@ -39,6 +39,18 @@ export interface PropertyTypeUpdate {
 }
 
 export interface PropertySchemaRepositoryPort {
+  deprecateAttribute(
+    input: PropertySchemaMutationActor & { definitionId: string; expectedVersion: number },
+    authorize: () => Promise<string | null>,
+  ): Promise<{
+    status:
+      | "deprecated"
+      | "unchanged"
+      | "invalid-session"
+      | "forbidden"
+      | "not-found"
+      | "stale-version";
+  }>;
   updateAttribute(
     input: PropertySchemaMutationActor & {
       definitionId: string;

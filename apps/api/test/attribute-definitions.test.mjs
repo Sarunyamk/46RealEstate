@@ -99,6 +99,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
       body: JSON.stringify(update),
     });
   }
+  function deprecate(role, id, expectedVersion = 1, contentType = "application/json", extra = {}) {
+    return fetch(`${url}/${id}/deprecate`, {
+      method: "POST",
+      headers: {
+        "content-type": contentType,
+        ...(role && { authorization: `Bearer ${tokens[role]}` }),
+      },
+      body: JSON.stringify({ expectedVersion, ...extra }),
+    });
+  }
 
   test("creates all approved types with normalized metadata, first version and attributed atomic audit", async () => {
     for (const dataType of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"]) {
@@ -660,6 +670,173 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
         update: { ...command.update, snapshot: { ...command.update.snapshot, key: "injected" } },
       }),
     ).resolves.toEqual({ status: "invalid-input" });
+  });
+
+  test("deprecates once under concurrent retries while preserving keys and all historical snapshots", async () => {
+    const raw = body({ dataType: "MULTI_SELECT", options: [option("garden"), option("pool")] });
+    const original = await (await request("admin", raw)).json();
+    const snapshot = { ...editable(raw), labelEn: "Version two before deprecation" };
+    expect((await put("manager", original.id, { expectedVersion: 1, snapshot })).status).toBe(200);
+    const history = await db.attributeDefinitionVersion.findMany({
+      where: { definitionId: original.id },
+      orderBy: { version: "asc" },
+      include: { options: true, propertyTypes: true },
+    });
+    const before = await db.attributeDefinition.findUnique({ where: { id: original.id } });
+    const responses = await Promise.all([
+      deprecate("manager", original.id, 2),
+      deprecate("admin", original.id, 2),
+    ]);
+    for (const response of responses) {
+      expect(response.status).toBe(204);
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(await response.text()).toBe("");
+    }
+    const after = await db.attributeDefinition.findUnique({ where: { id: original.id } });
+    expect(after.deprecatedAt).toBeInstanceOf(Date);
+    expect(after.updatedAt).toEqual(after.deprecatedAt);
+    expect(after.updatedAt.getTime()).toBeGreaterThan(before.updatedAt.getTime());
+    expect(after.key).toBe(raw.key);
+    expect(after.createdAt).toEqual(before.createdAt);
+    expect(after.createdById).toBe(before.createdById);
+    expect(
+      await db.attributeDefinitionVersion.findMany({
+        where: { definitionId: original.id },
+        orderBy: { version: "asc" },
+        include: { options: true, propertyTypes: true },
+      }),
+    ).toEqual(history);
+    const audits = await db.auditEvent.findMany({
+      where: { targetId: original.id, action: "property.attribute.deprecated" },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({
+      result: "SUCCEEDED",
+      capabilityKey,
+      safeChanges: {
+        before: { deprecatedAt: null },
+        after: { deprecatedAt: after.deprecatedAt.toISOString(), version: 2 },
+      },
+    });
+    expect((await deprecate("admin", original.id, 1)).status).toBe(204);
+    expect(await db.attributeDefinition.findUnique({ where: { id: original.id } })).toEqual(after);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.deprecated" },
+      }),
+    ).toBe(1);
+    expect((await put("admin", original.id, { expectedVersion: 2, snapshot })).status).toBe(409);
+    expect((await request("admin", raw)).status).toBe(409);
+    const list = await (await request("admin", undefined, "?pageSize=100")).json();
+    expect(list.items.some((item) => item.id === original.id)).toBe(false);
+  });
+
+  test("checks deprecation authorization and version/body boundaries before changing state", async () => {
+    const original = await (await request("admin", body())).json();
+    expect((await deprecate(null, original.id)).status).toBe(401);
+    expect((await deprecate("agent", original.id)).status).toBe(403);
+    await db.userGrant.create({
+      data: { userId: actors.manager.id, capabilityKey, effect: "DENY" },
+    });
+    try {
+      expect((await deprecate("manager", original.id)).status).toBe(403);
+    } finally {
+      await db.userGrant.deleteMany({ where: { userId: actors.manager.id, capabilityKey } });
+    }
+    expect((await deprecate("admin", original.id, 2)).status).toBe(409);
+    expect((await deprecate("admin", randomUUID())).status).toBe(404);
+    expect((await deprecate("admin", "invalid-uuid")).status).toBe(400);
+    for (const expected of [0, -1, 1.5, "1", 2147483648, null])
+      expect((await deprecate("admin", original.id, expected)).status).toBe(400);
+    expect((await deprecate("admin", original.id, 1, "text/plain")).status).toBe(415);
+    expect(
+      (
+        await deprecate("admin", original.id, 1, "application/json", {
+          createdById: actors.manager.id,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (await db.attributeDefinition.findUnique({ where: { id: original.id } })).deprecatedAt,
+    ).toBeNull();
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.deprecated" },
+      }),
+    ).toBe(0);
+  });
+
+  test("serializes deprecation against another actor revising the same definition", async () => {
+    const raw = body();
+    const original = await (await request("admin", raw)).json();
+    const [revision, retired] = await Promise.all([
+      put("manager", original.id, {
+        expectedVersion: 1,
+        snapshot: { ...editable(raw), labelEn: "Concurrent revision" },
+      }),
+      deprecate("admin", original.id),
+    ]);
+    expect([
+      [200, 409],
+      [409, 204],
+    ]).toContainEqual([revision.status, retired.status]);
+    const stored = await db.attributeDefinition.findUnique({
+      where: { id: original.id },
+      include: { versions: true },
+    });
+    expect(stored.versions).toHaveLength(revision.status === 200 ? 2 : 1);
+    expect(stored.deprecatedAt !== null).toBe(retired.status === 204);
+    expect(
+      await db.auditEvent.count({
+        where: {
+          targetId: original.id,
+          action: { in: ["property.attribute.updated", "property.attribute.deprecated"] },
+        },
+      }),
+    ).toBe(1);
+  });
+
+  test("rolls back deprecation on audit failure and rechecks direct command and session", async () => {
+    const original = await (await request("admin", body())).json();
+    const before = await db.attributeDefinition.findUnique({ where: { id: original.id } });
+    const session = await auth.getSession(tokens.admin);
+    const command = {
+      definitionId: original.id,
+      expectedVersion: 1,
+      actorId: actors.admin.id,
+      actorSessionId: session.id,
+      correlationId: "invalid-uuid",
+    };
+    await expect(service.deprecateAttribute(command)).rejects.toThrow();
+    expect(await db.attributeDefinition.findUnique({ where: { id: original.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: original.id, action: "property.attribute.deprecated" },
+      }),
+    ).toBe(0);
+    await expect(service.deprecateAttribute({ ...command, expectedVersion: 0 })).resolves.toEqual({
+      status: "invalid-input",
+    });
+    const logged = await auth.login({ email: actors.manager.email, password });
+    const revoked = await auth.getSession(logged.token);
+    await db.session.update({ where: { id: revoked.id }, data: { revokedAt: new Date() } });
+    await expect(
+      service.deprecateAttribute({
+        ...command,
+        actorId: actors.manager.id,
+        actorSessionId: revoked.id,
+        correlationId: randomUUID(),
+      }),
+    ).resolves.toEqual({ status: "invalid-session" });
+    const response = await fetch(`${url}/${original.id}/deprecate`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${logged.token}`, "content-type": "application/json" },
+      body: JSON.stringify({ expectedVersion: 1 }),
+    });
+    expect(response.status).toBe(401);
+    expect(
+      (await db.attributeDefinition.findUnique({ where: { id: original.id } })).deprecatedAt,
+    ).toBeNull();
   });
 
   test("rolls back definition, snapshot and child rows on audit failure and refuses invalid direct commands", async () => {

@@ -5,6 +5,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
   Post,
   Put,
   Param,
@@ -35,12 +36,51 @@ import {
   ApiCreateAttributeDefinition,
   ApiListAttributeDefinitions,
   ApiUpdateAttributeDefinition,
+  ApiDeprecateAttributeDefinition,
 } from "./openapi/attribute-definition.openapi.js";
+import {
+  attributeDefinitionDeprecationSchema,
+  type AttributeDefinitionDeprecation,
+} from "./schemas/attribute-definition-lifecycle.schema.js";
 
 @Controller("api/v1/admin/attribute-definitions")
 @UseGuards(SessionGuard)
 export class AttributeDefinitionController {
   constructor(private readonly schema: PropertySchemaService) {}
+
+  @Post(":definitionId/deprecate")
+  @HttpCode(204)
+  @UseGuards(JsonBodyGuard)
+  @ApiDeprecateAttributeDefinition()
+  async deprecateAttributeDefinition(
+    @Param("definitionId", ParseUUIDPipe) definitionId: string,
+    @Body({ schema: attributeDefinitionDeprecationSchema }) body: AttributeDefinitionDeprecation,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.schema.deprecateAttribute({
+      definitionId: definitionId.toLowerCase(),
+      expectedVersion: body.expectedVersion,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "deprecated":
+      case "unchanged":
+        return;
+      case "invalid-input":
+        throw new BadRequestException();
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
+      case "stale-version":
+        throw new ConflictException();
+    }
+  }
 
   @Put(":definitionId")
   @UseGuards(JsonBodyGuard)

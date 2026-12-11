@@ -17,6 +17,57 @@ import type { AttributeDefinitionInput } from "./schemas/attribute-definition.sc
 export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
+  deprecateAttribute(
+    {
+      definitionId,
+      expectedVersion,
+      ...actor
+    }: Parameters<PropertySchemaRepositoryPort["deprecateAttribute"]>[0],
+    authorize: Parameters<PropertySchemaRepositoryPort["deprecateAttribute"]>[1],
+  ): ReturnType<PropertySchemaRepositoryPort["deprecateAttribute"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const access = await this.authorizeWrite(tx, actor, authorize, new Date());
+        if (access.status !== "authorized") return access;
+        await tx.$queryRaw`SELECT id FROM attribute_definitions WHERE id = ${definitionId}::uuid FOR UPDATE`;
+        const definition = await tx.attributeDefinition.findUnique({
+          where: { id: definitionId },
+          select: {
+            deprecatedAt: true,
+            versions: { orderBy: { version: "desc" }, take: 1, select: { version: true } },
+          },
+        });
+        if (!definition || !definition.versions.length) return { status: "not-found" };
+        if (definition.deprecatedAt) return { status: "unchanged" };
+        if (definition.versions[0]!.version !== expectedVersion) return { status: "stale-version" };
+        const now = new Date();
+        await tx.attributeDefinition.update({
+          where: { id: definitionId },
+          data: { deprecatedAt: now, updatedAt: now },
+        });
+        await tx.auditEvent.create({
+          data: {
+            actorId: actor.actorId,
+            actorRoleKey: access.actorRole,
+            capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+            action: "property.attribute.deprecated",
+            targetType: "AttributeDefinition",
+            targetId: definitionId,
+            result: "SUCCEEDED",
+            correlationId: actor.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              before: { deprecatedAt: null },
+              after: { deprecatedAt: now.toISOString(), version: expectedVersion },
+            },
+          },
+        });
+        return { status: "deprecated" };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
   updateAttribute(
     {
       definitionId,

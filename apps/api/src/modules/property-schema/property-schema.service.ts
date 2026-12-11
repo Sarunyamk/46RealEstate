@@ -15,6 +15,7 @@ import {
   type AttributeDefinitionInput,
 } from "./schemas/attribute-definition.schema.js";
 import type { PropertySchemaMutationActor } from "./interfaces/property-schema-repository.interface.js";
+import { attributeDefinitionDeprecationSchema } from "./schemas/attribute-definition-lifecycle.schema.js";
 
 @Injectable()
 export class PropertySchemaService {
@@ -26,6 +27,14 @@ export class PropertySchemaService {
   private async authorizedRole(actorId: string) {
     const role = await this.users.roleWithCapability(actorId, PROPERTY_SCHEMA_MANAGE_CAPABILITY);
     return role === "superadmin" || role === "admin" || role === "manager" ? role : null;
+  }
+
+  deprecateAttribute(input: Parameters<PropertySchemaRepositoryPort["deprecateAttribute"]>[0]) {
+    const parsed = attributeDefinitionDeprecationSchema.safeParse({
+      expectedVersion: input.expectedVersion,
+    });
+    if (!parsed.success) return Promise.resolve({ status: "invalid-input" } as const);
+    return this.repository.deprecateAttribute(input, () => this.authorizedRole(input.actorId));
   }
 
   updateAttribute(input: Parameters<PropertySchemaRepositoryPort["updateAttribute"]>[0]) {
