@@ -47,6 +47,12 @@ export interface PropertySchemaRepositoryPort {
   ): Promise<{
     status: "updated" | "unchanged" | "invalid-session" | "forbidden" | "not-found" | "archived";
   }>;
+  archiveType(
+    input: PropertyTypeMutationActor & { typeId: string },
+    authorize: () => Promise<string | null>,
+  ): Promise<{
+    status: "archived" | "unchanged" | "invalid-session" | "forbidden" | "not-found";
+  }>;
   listTypes(
     query: PropertyTypePage,
   ): Promise<{ records: PropertyTypeRecord[]; totalItems: number }>;

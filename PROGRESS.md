@@ -142,7 +142,10 @@
 
 ### Next Phase 2 Work Package
 
-- [ ] Nest API Archive Property Type — Resume ที่ `apps/api/src/modules/property-schema/`: อ่าน lifecycle/ข้อจำกัดใน data model แล้วต่อ Controller → Service → Repository/Interface พร้อม OpenAPI/generated client ทดสอบสิทธิ์, เก็บแถวและคีย์เดิม, รายการ active ไม่แสดงแถว archive, audit แบบ atomic และคำขอซ้ำ ส่งชุด Nest ให้ Product Owner รับก่อนทำปุ่ม Next
+- [x] Product Owner รับ Nest API Archive Property Type — `POST /api/v1/admin/property-types/{typeId}/archive` ไม่ต้องส่ง body ตอบ 204 เมื่อ archive แล้วหรือส่งซ้ำ ใช้ Controller → Service → Repository/Interface พร้อม OpenAPI/generated client เก็บข้อมูลและคีย์เดิมไว้ แถว archive ไม่อยู่ในรายการ active และแก้ไขไม่ได้
+  - Evidence 2026-12-11: Nest build, lint, format, workspace typecheck, OpenAPI/client freshness, PostgreSQL 94/94 และ Back Office HTTP smoke ผ่าน รวม migration รอบแรก/รอบซ้ำและ drift check ทดสอบ concurrent archive เพียงหนึ่ง audit, คำขอซ้ำไม่เปลี่ยน timestamp, แข่งกับ update, session/role/DENY/UUID/404 และ rollback หาก audit ล้มเหลว รอบแรก sandbox ปฏิเสธการ spawn Prisma engine; รันใหม่ด้วยสิทธิ์ process ที่จำเป็นแล้วผ่านครบ
+  - เปิด preview ที่พอร์ตเดิมแล้ว ลอง HTTP กับฐานพัฒนา `46_realestate` จริงโดยสร้างเฉพาะ Demo คีย์ `demo-archive-review-179a2f1e-ce18-4485-a27b-2b5ba08891d6` อ่านกลับจาก `property_types` พบ `archived_at`/`updated_at` ตรงกันและมี `property.type.archived` หนึ่งรายการ ไม่ต้องเพิ่ม migration
+  - Product Owner รับแล้ว อัปเดต data model และ traceability ตาม behavior ที่ตรวจผ่าน ชุด Next ทำต่อแยกหลัง commit นี้ ห้าม archive ข้อมูลที่ผู้ใช้สร้างเองเพื่อทดสอบ ให้ใช้ Demo แยกเสมอ
 - [ ] Next Archive Property Type — หลังรับ Nest เท่านั้น เพิ่มกล่องยืนยัน แจ้งผล และรีเฟรชรายการ ตรวจ browser/ฐานพัฒนาเดียวกับ Studio
 - [ ] Attribute Definition และ User Grant — ต่อจาก lifecycle ของประเภททรัพย์ตาม Phase 2 review order
 - [ ] Project/Building/Draft Property/Unit และ Attribute Value — ตาม Implementation Plan แล้วตรวจรับ Phase 2

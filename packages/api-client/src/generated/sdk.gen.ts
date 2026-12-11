@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -191,4 +191,13 @@ export const updatePropertyType = <ThrowOnError extends boolean = false>(options
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Archive a Property Type without deleting its data or releasing its key. Repeated requests are harmless.
+ */
+export const archivePropertyType = <ThrowOnError extends boolean = false>(options: Options<ArchivePropertyTypeData, ThrowOnError>): RequestResult<ArchivePropertyTypeResponses, ArchivePropertyTypeErrors, ThrowOnError> => (options.client ?? client).post<ArchivePropertyTypeResponses, ArchivePropertyTypeErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/property-types/{typeId}/archive',
+    ...options
 });

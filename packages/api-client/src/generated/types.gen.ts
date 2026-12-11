@@ -1078,3 +1078,54 @@ export type UpdatePropertyTypeResponses = {
 };
 
 export type UpdatePropertyTypeResponse = UpdatePropertyTypeResponses[keyof UpdatePropertyTypeResponses];
+
+export type ArchivePropertyTypeData = {
+    body?: never;
+    path: {
+        typeId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/property-types/{typeId}/archive';
+};
+
+export type ArchivePropertyTypeErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ArchivePropertyTypeError = ArchivePropertyTypeErrors[keyof ArchivePropertyTypeErrors];
+
+export type ArchivePropertyTypeResponses = {
+    /**
+     * The Property Type is archived
+     */
+    204: void;
+};
+
+export type ArchivePropertyTypeResponse = ArchivePropertyTypeResponses[keyof ArchivePropertyTypeResponses];

@@ -30,6 +30,10 @@ export class PropertySchemaService {
     return this.types.updateType(input, () => this.authorizedRole(input.actorId));
   }
 
+  archiveType(input: Parameters<PropertySchemaRepositoryPort["archiveType"]>[0]) {
+    return this.types.archiveType(input, () => this.authorizedRole(input.actorId));
+  }
+
   async listTypes(actorId: string, query: PropertyTypePage) {
     if (!(await this.authorizedRole(actorId))) return null;
     const { records, totalItems } = await this.types.listTypes(query);

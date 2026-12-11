@@ -28,6 +28,7 @@ import {
   ApiCreatePropertyType,
   ApiListPropertyTypes,
   ApiUpdatePropertyType,
+  ApiArchivePropertyType,
 } from "./openapi/property-type.openapi.js";
 import { PropertySchemaService } from "./property-schema.service.js";
 import {
@@ -99,6 +100,33 @@ export class PropertySchemaController {
         throw new NotFoundException();
       case "archived":
         throw new ConflictException();
+    }
+  }
+
+  @Post(":typeId/archive")
+  @HttpCode(204)
+  @ApiArchivePropertyType()
+  async archivePropertyType(
+    @Param("typeId", ParseUUIDPipe) typeId: string,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.schema.archiveType({
+      typeId: typeId.toLowerCase(),
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    switch (result.status) {
+      case "archived":
+      case "unchanged":
+        return;
+      case "invalid-session":
+        throw new UnauthorizedException();
+      case "forbidden":
+        throw new ForbiddenException();
+      case "not-found":
+        throw new NotFoundException();
     }
   }
 

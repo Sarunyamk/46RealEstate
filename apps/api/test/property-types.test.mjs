@@ -83,6 +83,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Types HTTP", () => {
     });
   }
 
+  function archiveType(id, role) {
+    return fetch(`${url}/${id}/archive`, {
+      method: "POST",
+      headers: role ? { authorization: `Bearer ${tokens[role]}` } : {},
+    });
+  }
+
   test("creates once under concurrent requests and attributes the write and audit to the session", async () => {
     const input = body();
     const responses = await Promise.all([request("manager", input), request("manager", input)]);
@@ -272,6 +279,129 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Types HTTP", () => {
     expect(
       await db.auditEvent.count({ where: { targetId: id, action: "property.type.updated" } }),
     ).toBe(0);
+  });
+
+  test("archives once under concurrent requests, keeps data and reserved key, and excludes it from active totals", async () => {
+    const input = body();
+    const { id } = await (await request("manager", input)).json();
+    const original = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    const before = await (await request("manager", undefined, "?pageSize=100")).json();
+    expect(before.items.some((type) => type.id === id)).toBe(true);
+    const responses = await Promise.all([
+      archiveType(id, "manager"),
+      archiveType(id, "superadmin"),
+    ]);
+    expect(responses.map(({ status }) => status)).toEqual([204, 204]);
+    expect(responses[0].headers.get("cache-control")).toBe("no-store");
+    expect(await responses[0].text()).toBe("");
+    const archived = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    expect(archived).toEqual({
+      ...original,
+      archivedAt: expect.any(Date),
+      updatedAt: expect.any(Date),
+    });
+    expect(archived.updatedAt).toEqual(archived.archivedAt);
+    const events = await db.auditEvent.findMany({
+      where: { targetId: id, action: "property.type.archived" },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      actorId: expect.stringMatching(new RegExp(`${actors.manager.id}|${actors.superadmin.id}`)),
+      capabilityKey,
+      result: "SUCCEEDED",
+      safeChanges: {
+        before: { archivedAt: null },
+        after: { archivedAt: archived.archivedAt.toISOString() },
+      },
+    });
+    expect(responses.map((response) => response.headers.get("x-correlation-id"))).toContain(
+      events[0].correlationId,
+    );
+    expect((await archiveType(id, "manager")).status).toBe(204);
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toEqual(archived);
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.archived" } }),
+    ).toBe(1);
+    const after = await (await request("manager", undefined, "?pageSize=100")).json();
+    expect(after.items.some((type) => type.id === id)).toBe(false);
+    expect(after.totalItems).toBe(before.totalItems - 1);
+    expect((await request("manager", input)).status).toBe(409);
+    expect((await patchType(id, "manager", { nameTh: "ห้ามแก้" })).status).toBe(409);
+  });
+
+  test("enforces archive session, role, grant and resource bounds before mutation", async () => {
+    const { id } = await (await request("manager", body())).json();
+    const original = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    expect((await archiveType(id, undefined)).status).toBe(401);
+    expect((await archiveType(id, "agent")).status).toBe(403);
+    // Admin session was revoked by the earlier lifecycle test.
+    expect((await archiveType(id, "admin")).status).toBe(401);
+    expect((await archiveType("invalid", "manager")).status).toBe(400);
+    expect((await archiveType(randomUUID(), "manager")).status).toBe(404);
+    await db.userGrant.create({
+      data: { userId: actors.manager.id, capabilityKey, effect: "DENY" },
+    });
+    try {
+      expect((await archiveType(id, "manager")).status).toBe(403);
+    } finally {
+      await db.userGrant.deleteMany({ where: { userId: actors.manager.id, capabilityKey } });
+    }
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toEqual(original);
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.archived" } }),
+    ).toBe(0);
+    const session = await auth.getSession(tokens.manager);
+    await expect(
+      service.archiveType({
+        typeId: id,
+        actorId: actors.manager.id,
+        actorSessionId: randomUUID(),
+        correlationId: randomUUID(),
+      }),
+    ).resolves.toEqual({ status: "invalid-session" });
+    expect(session).toBeTruthy();
+    const adminLogin = await auth.login({ email: actors.admin.email, password });
+    const adminSession = await auth.getSession(adminLogin.token);
+    await expect(
+      service.archiveType({
+        typeId: id,
+        actorId: actors.admin.id,
+        actorSessionId: adminSession.id,
+        correlationId: randomUUID(),
+      }),
+    ).resolves.toEqual({ status: "archived" });
+  });
+
+  test("rolls back archive and timestamp when audit persistence fails", async () => {
+    const { id } = await (await request("manager", body())).json();
+    const original = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    const session = await auth.getSession(tokens.manager);
+    await expect(
+      service.archiveType({
+        typeId: id,
+        actorId: actors.manager.id,
+        actorSessionId: session.id,
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toEqual(original);
+    expect(
+      await db.auditEvent.count({ where: { targetId: id, action: "property.type.archived" } }),
+    ).toBe(0);
+  });
+
+  test("serializes edits against archive so the archived row cannot change afterwards", async () => {
+    const { id } = await (await request("manager", body())).json();
+    const [edit, archive] = await Promise.all([
+      patchType(id, "manager", { nameEn: "Before archive" }),
+      archiveType(id, "superadmin"),
+    ]);
+    expect([204, 409]).toContain(edit.status);
+    expect(archive.status).toBe(204);
+    const archived = await db.propertyType.findUniqueOrThrow({ where: { id } });
+    expect(archived.archivedAt).not.toBeNull();
+    expect((await patchType(id, "manager", { nameEn: "After archive" })).status).toBe(409);
+    expect(await db.propertyType.findUniqueOrThrow({ where: { id } })).toEqual(archived);
   });
 
   test("rolls back an update when audit persistence fails", async () => {

@@ -99,6 +99,46 @@ export class PropertySchemaRepository implements PropertySchemaRepositoryPort {
     );
   }
 
+  archiveType(
+    { typeId, ...actor }: Parameters<PropertySchemaRepositoryPort["archiveType"]>[0],
+    authorize: () => Promise<string | null>,
+  ): ReturnType<PropertySchemaRepositoryPort["archiveType"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const now = new Date();
+        const access = await this.authorizeWrite(tx, actor, authorize, now);
+        if (access.status !== "authorized") return access;
+        await tx.$queryRaw`SELECT id FROM property_types WHERE id = ${typeId}::uuid FOR UPDATE`;
+        const type = await tx.propertyType.findUnique({
+          where: { id: typeId },
+          select: { archivedAt: true },
+        });
+        if (!type) return { status: "not-found" };
+        if (type.archivedAt) return { status: "unchanged" };
+        await tx.propertyType.update({
+          where: { id: typeId },
+          data: { archivedAt: now, updatedAt: now },
+        });
+        await tx.auditEvent.create({
+          data: {
+            actorId: actor.actorId,
+            actorRoleKey: access.actorRole,
+            capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+            action: "property.type.archived",
+            targetType: "PropertyType",
+            targetId: typeId,
+            result: "SUCCEEDED",
+            correlationId: actor.correlationId,
+            occurredAt: now,
+            safeChanges: { before: { archivedAt: null }, after: { archivedAt: now.toISOString() } },
+          },
+        });
+        return { status: "archived" };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
   private async authorizeWrite(
     tx: Prisma.TransactionClient,
     { actorId, actorSessionId }: Pick<PropertyTypeMutationActor, "actorId" | "actorSessionId">,

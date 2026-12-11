@@ -78,3 +78,16 @@ export function ApiUpdatePropertyType() {
     ApiResponse({ status: 415, content: problemDetailsContent }),
   );
 }
+
+export function ApiArchivePropertyType() {
+  return applyDecorators(
+    propertyTypeSecurity(),
+    ApiOperation({
+      description:
+        "Archive a Property Type without deleting its data or releasing its key. Repeated requests are harmless.",
+    }),
+    ApiParam({ name: "typeId", schema: { type: "string", format: "uuid" } }),
+    ApiResponse({ status: 204, description: "The Property Type is archived" }),
+    ApiResponse({ status: 404, content: problemDetailsContent }),
+  );
+}
