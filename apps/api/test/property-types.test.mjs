@@ -324,7 +324,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Types HTTP", () => {
     ).toBe(1);
     const after = await (await request("manager", undefined, "?pageSize=100")).json();
     expect(after.items.some((type) => type.id === id)).toBe(false);
-    expect(after.totalItems).toBe(before.totalItems - 1);
+    // Other suites create types concurrently; scope the delta to this suite's actor.
+    expect(after.items.filter((item) => item.createdById === actors.manager.id)).toHaveLength(
+      before.items.filter((item) => item.createdById === actors.manager.id).length - 1,
+    );
     expect((await request("manager", input)).status).toBe(409);
     expect((await patchType(id, "manager", { nameTh: "ห้ามแก้" })).status).toBe(409);
   });

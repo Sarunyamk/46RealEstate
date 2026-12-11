@@ -126,7 +126,7 @@ Decision IDs:
 - [x] ทำ Mock ตัวกรองชื่อหรืออีเมล บทบาท สถานะ วันที่สร้าง และวันที่แก้ไขล่าสุด
 - [ ] กำหนด query และ API สำหรับตัวกรองรายคอลัมน์จริง โดยใช้ Mock ที่ตรวจแล้วเป็นฐาน
 - [x] แสดง **ก่อนหน้า · 1 2 3 4 · ถัดไป** พร้อมตัวเลือกจำนวนรายการต่อหน้า และวาง **หน้า X จาก Y** ใต้ปุ่มเลขหน้าตามที่ Product Owner ระบุ ใช้จำนวนหน้าจาก generated client
-- [ ] เมื่อมีหน้าตารางที่สองและต้องใช้รูปแบบการโหลดเดียวกัน ให้เทียบกับ `AccountListLoading` แล้วแยก `TableSkeleton` ไปไว้ที่ `packages/ui/src/components/shared` โดยประกอบจาก shadcn `Skeleton` และลงทะเบียนใน `SHARED.md`
+- [x] Product Owner รับ `TableSkeleton` ที่ `packages/ui/src/components/shared` ประกอบจาก shadcn `Skeleton` ใช้กับ Property Type และ Attribute Definition loading ลงทะเบียนใน `SHARED.md` แล้ว (Account loading ยังใช้รูปแบบเฉพาะเดิม)
 
 ## Phase 2 — Attribute Definition
 

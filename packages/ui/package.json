@@ -29,6 +29,7 @@
     "./table-head": "./src/components/shadcn/table-head.tsx",
     "./table-cell": "./src/components/shadcn/table-cell.tsx",
     "./skeleton": "./src/components/shadcn/skeleton.tsx",
+    "./table-skeleton": "./src/components/shared/table-skeleton.tsx",
     "./table-pagination": "./src/components/shared/table-pagination.tsx",
     "./styles.css": "./src/styles/globals.css"
   },

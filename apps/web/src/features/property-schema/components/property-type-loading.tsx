@@ -1,4 +1,5 @@
 import { Skeleton } from "@46/ui/skeleton";
+import { TableSkeleton } from "@46/ui/table-skeleton";
 import { BackOfficeWorkspace } from "@/features/identity/components/back-office-workspace";
 import { propertySchemaMessages as labels } from "@/i18n/messages/back-office/property-schema.th";
 
@@ -12,7 +13,7 @@ export function PropertyTypeLoading() {
         </p>
         <div aria-hidden="true" className="grid gap-4">
           <Skeleton className="h-11 w-44" />
-          <Skeleton className="h-80 w-full rounded-xl" />
+          <TableSkeleton />
           <Skeleton className="mx-auto h-11 w-64" />
         </div>
       </section>

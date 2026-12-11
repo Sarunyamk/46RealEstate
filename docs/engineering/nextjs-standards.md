@@ -147,3 +147,8 @@ Official error-handling reference: https://nextjs.org/docs/app/getting-started/e
 - Shared abstraction requires stable semantics and at least two real consumers.
 
 TypeScript strict reference: https://www.typescriptlang.org/tsconfig/strict.html
+
+## Local Verification
+
+- Run Next build and `next typegen`/typecheck sequentially within one checkout: they write the same `.next` artifacts and can invalidate each other's files when run in parallel.
+- Stop the review preview before rebuilding its `.next` directory, then restart it after verification at the fixed ports documented in README.

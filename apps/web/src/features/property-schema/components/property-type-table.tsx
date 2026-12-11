@@ -8,12 +8,7 @@ import { TableCell } from "@46/ui/table-cell";
 import { propertySchemaMessages as labels } from "@/i18n/messages/back-office/property-schema.th";
 import { PropertyTypeEditDialog } from "./property-type-edit-dialog";
 import { PropertyTypeArchiveDialog } from "./property-type-archive-dialog";
-
-const dates = new Intl.DateTimeFormat("th", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "Asia/Bangkok",
-});
+import { formatPropertySchemaDate } from "../property-schema-presentation";
 
 export function PropertyTypeTable({
   items,
@@ -60,7 +55,7 @@ export function PropertyTypeTable({
               <TableCell className="px-4">{labels.groups[type.group]}</TableCell>
               {[type.createdAt, type.updatedAt].map((time, timeIndex) => (
                 <TableCell key={timeIndex} className="px-4">
-                  <time dateTime={time}>{dates.format(new Date(time))}</time>
+                  <time dateTime={time}>{formatPropertySchemaDate(time)}</time>
                 </TableCell>
               ))}
               <TableCell className="sticky end-0 border-s border-border bg-card px-4 lg:static lg:border-s-0">

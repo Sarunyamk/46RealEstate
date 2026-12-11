@@ -705,6 +705,84 @@ async function testBackOffice() {
   assert.equal(finalType.nameEn, "Updated Land smoke");
   assert.ok((await (await readAccounts(typePath)).text()).includes("Updated Land smoke"));
   console.log("Back Office Property Type editing smoke passed");
+  const attributesPath = "/th/back-office/attribute-definitions";
+  assert.equal(
+    (await fetch(web + attributesPath, { redirect: "manual" })).headers.get("location"),
+    "/th/back-office/sign-in",
+  );
+  const legacyAttributes = await fetch(web + "/en/back-office/attribute-definitions?pageSize=10", {
+    redirect: "manual",
+  });
+  assert.equal(legacyAttributes.status, 308);
+  assert.equal(legacyAttributes.headers.get("location"), attributesPath + "?pageSize=10");
+  const forbiddenAttributes = await (
+    await fetch(web + attributesPath, { headers: { cookie: viewerCookie } })
+  ).text();
+  assert.match(forbiddenAttributes, /คุณไม่มีสิทธิ์จัดการฟิลด์เฉพาะทรัพย์/);
+  for (let index = 0; index < 12; index++) {
+    const response = await fetch(api + "/api/v1/admin/attribute-definitions", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${adminCookie.slice(adminCookie.indexOf("=") + 1)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        key: `smoke-${randomUUID()}`,
+        labelTh: `ฟิลด์ทดสอบ ${String(index).padStart(2, "0")}`,
+        labelEn: `Attribute UI smoke ${index}`,
+        dataType: index === 11 ? "MULTI_SELECT" : "BOOLEAN",
+        propertyTypeIds: [typeRecord.id],
+        ...(index === 11 && {
+          options: [{ key: "garden", labelTh: "สวนส่วนกลางทดสอบ", labelEn: "Smoke garden" }],
+          validation: { maxSelected: 1 },
+        }),
+      }),
+    });
+    assert.equal(response.status, 201);
+  }
+  const attributesResponse = await readAccounts(attributesPath + "?pageSize=10");
+  assert.match(attributesResponse.headers.get("cache-control"), /no-store/);
+  const attributesHtml = await attributesResponse.text();
+  assert.match(attributesHtml, /noindex, nofollow/);
+  assert.match(attributesHtml, /กำลังโหลดฟิลด์เฉพาะทรัพย์/);
+  assert.match(attributesHtml, /data-slot="skeleton"/);
+  assert.match(attributesHtml, /ฟิลด์ทดสอบ 11/);
+  assert.match(attributesHtml, /สวนส่วนกลางทดสอบ/);
+  assert.match(attributesHtml, /aria-label="ดูรายละเอียด ฟิลด์ทดสอบ 11"/);
+  assert.ok(!attributesHtml.includes(adminCookie.slice(adminCookie.indexOf("=") + 1)));
+  assert.ok(
+    !attributesHtml.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/)?.[1].includes(typeRecord.id),
+  );
+  assert.match(
+    await (await readAccounts(attributesPath + "?pageSize=10&page=2")).text(),
+    /<tbody\b[^>]*><tr\b[^>]*><td\b[^>]*>11<\/td>/,
+  );
+  assert.match(
+    await (await readAccounts(attributesPath + "?pageSize=30")).text(),
+    /เลขหน้าหรือจำนวนรายการต่อหน้าไม่ถูกต้อง/,
+  );
+  const attributeFixtureDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  const activeDefinitionIds = await attributeFixtureDb.attributeDefinition.findMany({
+    where: { deprecatedAt: null },
+    select: { id: true },
+  });
+  try {
+    await attributeFixtureDb.attributeDefinition.updateMany({
+      where: { id: { in: activeDefinitionIds.map((item) => item.id) } },
+      data: { deprecatedAt: new Date() },
+    });
+    assert.match(await (await readAccounts(attributesPath)).text(), /ยังไม่มีฟิลด์เฉพาะทรัพย์/);
+  } finally {
+    await attributeFixtureDb.attributeDefinition.updateMany({
+      where: { id: { in: activeDefinitionIds.map((item) => item.id) } },
+      data: { deprecatedAt: null },
+    });
+    await attributeFixtureDb.$disconnect();
+  }
+  assert.ok(!(await (await fetch(web + "/th")).text()).includes("Attribute UI smoke"));
+  console.log("Back Office Attribute Definition list smoke passed");
   assert.ok(
     (await (await readAccounts(typePath)).text()).includes(
       `aria-label="เก็บประเภททรัพย์เข้าคลัง ${typeName}"`,
