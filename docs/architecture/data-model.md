@@ -19,8 +19,8 @@ Property
 
 - Project: named development such as condominium project or housing estate.
 - Building: physical building in a project or standalone.
-- Property: primary managed real-estate asset such as house, land or whole building.
-- Unit: separately transactable subdivision such as condominium/apartment room.
+- Property: independently brokered asset, including a single condominium room, house, land or whole building. A standalone room does not require a brokered building Property.
+- Unit: separately transactable subdivision of a larger managed Property, such as a room within a whole apartment building. Physical room type alone does not determine this boundary. See [ADR-0022](../adr/0022-model-brokered-assets-as-properties.md).
 - Listing always references a Property and may additionally target one Unit. A null Unit means whole-property offer.
 
 ## 2. Core Entities
@@ -36,6 +36,12 @@ Property
 ### Property
 
 `id`, immutable `propertyCode`, `propertyTypeId`, optional `projectId/buildingId`, canonical area sqm, private/public location and coordinates, optional location override reason, status, creator, timestamps.
+
+Under `CATALOG-Q02: A`, initial draft intake requires an internal name and Property Type only; the system supplies identity, code, creator and timestamps. Area, room facts, location and attribute completeness are checked when required by later workflows, especially publication. Internal names are not bilingual Listing titles and must not automatically become Public content. `CATALOG-Q03: A` assigns code generation to the system and keeps an optional legacy reference separate from immutable Property Code. The legacy reference is descriptive, not a unique import identity or a replacement for namespaced external IDs.
+
+The first physical foundation adds only the independently brokered Property root. Project/Building/Unit relations, room facts, location/private contact storage, Attribute Values and Listing/publication fields follow in separate reviewed packages. Catalog archive is separate from Listing publication status; no public offering is created by inserting a Property.
+
+The implemented `properties` root has a UUID identity, unique immutable business code, internal name, restricted Property Type/creator references, optional legacy reference and `numeric(18,6)` area, creation/update timestamps and nullable archive timestamp. Supplied area must be positive and finite; omitted area remains unknown rather than zero. Names and supplied legacy references cannot be blank. An owned database trigger preserves ID/code/creator/creation time; archived rows retain their code. Migration `20261214030000_property_catalog_root` does not modify existing business rows. Code generation is a later Nest application responsibility; its business format is not implied by the Demo fixture code.
 
 ### Unit
 

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ Nest/Next User Grant ตาม GRANT-Q01: A / GRANT-Q02: A แล้ว; ชุดถัดไป Property Catalog เริ่มจากทบทวน Core Fields และ schema/migration ก่อน API ฝั่ง Nest
+- Active objective: Product Owner รับ Property Catalog root schema แล้ว; เตรียมยืนยันรูปแบบรหัสก่อน Nest Catalog create/list API ยังไม่เริ่ม Next หรือ Project/Building/Unit
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -33,7 +33,7 @@
 
 ## Next Decision Gate
 
-Product Owner รับ Attribute Definition create/list/edit/deprecation และ User Grant ฝั่ง Nest/Next แล้ว ตาม `ATTR-Q02: A` คีย์และชนิดข้อมูลคงที่ตั้งแต่สร้าง สิทธิ์ Manager ใช้ GRANT-Q01: A / GRANT-Q02: A ใน [Open Items](./docs/planning/open-items.md#phase-1--exit-and-user-grant) ชุดถัดไป Property Catalog: ทบทวน Core Fields และ Project/Building/Property/Unit ก่อนแบ่ง schema/migration กับ Nest API เป็นชุดตรวจรับย่อย ดูหลักฐานและจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+Product Owner รับ Attribute Definition lifecycle, User Grant ฝั่ง Nest/Next และ Property Catalog root schema แล้ว CATALOG-Q01/Q02/Q03 เป็น A ทั้งหมดใน [Open Items](./docs/planning/open-items.md#phase-2--property-catalog-foundation): ทรัพย์รับฝากเดี่ยวเป็น Property, draft ขั้นต่ำชื่อภายใน/ประเภททรัพย์ และระบบสร้างรหัสแยกจากรหัสเดิม ชุดถัดไปยืนยันรูปแบบ business code ก่อน Nest create/list API; Project/Building/Unit และรายละเอียดทรัพย์เพิ่มเป็นชุดย่อยต่อไป ดูหลักฐานและจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
 
 ## Phase 2 Review Order
 

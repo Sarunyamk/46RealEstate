@@ -132,6 +132,9 @@ Acceptance:
 
 ### FR-A02 Property, Unit and Listing CRUD
 
+- `CATALOG-Q01: A`: ทรัพย์ที่รับฝากเดี่ยวรวมถึงห้องคอนโดเป็น Property ของตัวเอง; Unit ใช้แบ่งทรัพย์ใหญ่ที่บริษัทจัดการ เช่น ห้องในอพาร์ตเมนต์ทั้งอาคาร
+- `CATALOG-Q02: A`: ฉบับร่างครั้งแรกบังคับชื่อเรียกภายในและประเภททรัพย์ พื้นที่/ห้อง/ทำเลเติมภายหลังได้ ตรวจความครบก่อนเผยแพร่ ชื่อภายในไม่ใช่หัวข้อประกาศสองภาษา
+- `CATALOG-Q03: A`: ระบบสร้าง Property Code ที่ไม่ซ้ำและเปลี่ยนไม่ได้ มีรหัสอ้างอิงเดิมแยกต่างหาก
 - Manager สร้าง ดู แก้ Archive Property/Unit และสร้าง Listing แยกขาย/เช่า/เซ้งได้
 - Listing เดียวมี Publication Status และ Transaction Status แยกกัน
 - Preview localized page ก่อน Publish

@@ -150,6 +150,20 @@ Decision IDs:
   - คำตอบนี้กำหนด validation, options และ schema version ของชุดฐานข้อมูลถัดไป ปิด decision gate แล้ว เริ่มชุดฐานข้อมูลก่อน Nest/OpenAPI และ Next
   - การเพิ่มฟิลด์ของผู้ใช้ต้องเป็นข้อมูลเฉพาะทรัพย์ตาม ADR เดิม ไม่เปลี่ยน Core Property Fields, สิทธิ์ หรือ workflow และไม่รวมการอัปโหลด Media
 
+## Phase 2 — Property Catalog Foundation
+
+- [x] `CATALOG-Q01: A` — Confirmed 2026-12-14: การรับฝากห้องคอนโดเดี่ยวกับความหมายของ Property/Unit
+  - A (แนะนำ): สิ่งที่รับฝากเดี่ยวเป็น Property ของตัวเอง รวมถึงห้องคอนโด; Unit ใช้แบ่งทรัพย์ใหญ่เป็นส่วนย่อย เช่น อพาร์ตเมนต์หลายห้อง Project/Building เป็นบริบทที่อ้างอิงได้ ไม่ต้องสร้างทรัพย์อาคารที่บริษัทไม่ได้รับฝากก่อนลงห้อง
+  - B: ห้องคอนโดเป็น Unit ใต้ Property ที่แทนอาคาร หลายห้องใช้ Property อาคารเดียวกัน
+  - ปรับ glossary/logical model/FR-A02 และบันทึก ADR-0022 ให้ห้องที่รับฝากเดี่ยวเป็น Property ก่อน physical schema แล้ว
+- [x] `CATALOG-Q02: A` — Confirmed 2026-12-14: ข้อมูลบังคับสำหรับบันทึกฉบับร่างครั้งแรก
+  - A (แนะนำ): ชื่อเรียกภายในและประเภททรัพย์ ส่วนพื้นที่ จำนวนห้อง ทำเล และ attribute เติมภายหลังได้ ตรวจความครบก่อนเผยแพร่ตาม workflow ใน Phase Listing; ชื่อภายในไม่ใช่ Listing Translation
+  - B: ชื่อ ประเภททรัพย์ พื้นที่ และทำเลต้องครบตั้งแต่บันทึกฉบับร่าง
+- [x] `CATALOG-Q03: A` — Confirmed 2026-12-14: ผู้สร้าง immutable unique Property Code
+  - A (แนะนำ): ระบบสร้างรหัสไม่ซ้ำ และเก็บรหัสอ้างอิงเดิมเป็นคนละ field สำหรับย้ายข้อมูล/CSV
+  - B: เจ้าหน้าที่กรอกรหัสเองและระบบตรวจไม่ให้ซ้ำ
+  - ยังไม่ล็อกรูปแบบ prefix/sequence ของรหัสด้วยคำถามนี้
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline
