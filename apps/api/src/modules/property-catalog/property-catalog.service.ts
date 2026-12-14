@@ -93,6 +93,17 @@ export class PropertyCatalogService {
       data: { ...this.pageEnvelope(page, result.totalItems), items: result.records },
     } as const;
   }
+  async buildingChoices(actor: CatalogActor, page: CatalogPage) {
+    if (!this.validPage(page)) return { status: "invalid-input" } as const;
+    const result = await this.repository.buildingChoices(actor, page, (context) =>
+      this.authorizedRole(context),
+    );
+    if (result.status !== "ok") return result;
+    return {
+      status: "ok",
+      data: { ...this.pageEnvelope(page, result.totalItems), items: result.records },
+    } as const;
+  }
   async createProject({
     actorId,
     actorSessionId,
@@ -144,7 +155,7 @@ export class PropertyCatalogService {
         this.repository.create(
           { ...parsed.data, actorId, actorSessionId, correlationId, propertyCode },
           (context) => this.authorizedRole(context),
-          (type) => type.archivedAt === null,
+          (reference) => reference.archivedAt === null,
         ),
     );
     if (result.status === "created")

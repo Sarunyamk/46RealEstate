@@ -17,6 +17,8 @@ import {
   propertySelect,
   catalogTypeSelect,
   toPropertyRecord,
+  buildingContextSelect,
+  propertyContextSelect,
 } from "./persistence/property.projection.js";
 import {
   projectSelect,
@@ -195,7 +197,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
   create(
     input: Parameters<PropertyCatalogRepositoryPort["create"]>[0],
     authorize: CatalogAuthorization,
-    acceptsType: Parameters<PropertyCatalogRepositoryPort["create"]>[2],
+    acceptsReference: Parameters<PropertyCatalogRepositoryPort["create"]>[2],
   ): ReturnType<PropertyCatalogRepositoryPort["create"]> {
     return this.prisma.client.$transaction(
       async (tx) => {
@@ -208,7 +210,31 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
           select: catalogTypeSelect,
         });
         if (!type) return { status: "missing-type" };
-        if (!acceptsType(type)) return { status: "archived-type" };
+        if (!acceptsReference(type)) return { status: "archived-type" };
+        // Lock order: actor/session -> Type -> Building (if any) -> effective Project.
+        // Take the Building write lock up front: the DB link fence performs an UPDATE,
+        // so taking SHARE first would introduce a lock-upgrade deadlock across actors.
+        let building = null;
+        let project = null;
+        if (input.buildingId) {
+          await tx.$queryRaw`SELECT id FROM buildings WHERE id=${input.buildingId}::uuid FOR UPDATE`;
+          building = await tx.building.findUnique({
+            where: { id: input.buildingId },
+            select: buildingContextSelect,
+          });
+          if (!building) return { status: "missing-building" };
+          if (!acceptsReference(building)) return { status: "archived-building" };
+        }
+        const projectId = building?.projectId ?? input.directProjectId;
+        if (projectId) {
+          await tx.$queryRaw`SELECT id FROM projects WHERE id=${projectId}::uuid FOR SHARE`;
+          project = await tx.project.findUnique({
+            where: { id: projectId },
+            select: projectReferenceSelect,
+          });
+          if (!project) return { status: "missing-project" };
+          if (!acceptsReference(project)) return { status: "archived-project" };
+        }
         const now = new Date();
         const [created] = await tx.property.createManyAndReturn({
           data: {
@@ -217,6 +243,8 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
             propertyTypeId: input.propertyTypeId,
             legacyReference: input.legacyReference ?? null,
             areaSqm: input.areaSqm ?? null,
+            directProjectId: input.directProjectId ?? null,
+            buildingId: input.buildingId ?? null,
             createdById: input.actorId,
             createdAt: now,
             updatedAt: now,
@@ -236,10 +264,21 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
             result: "SUCCEEDED",
             correlationId: input.correlationId,
             occurredAt: now,
-            safeChanges: { propertyCode: created.propertyCode, propertyTypeId: type.id },
+            safeChanges: {
+              propertyCode: created.propertyCode,
+              propertyTypeId: type.id,
+              directProjectId: input.directProjectId ?? null,
+              buildingId: input.buildingId ?? null,
+            },
           },
         });
-        return { status: "created", record: toPropertyRecord(created, type, actor.displayName) };
+        return {
+          status: "created",
+          record: toPropertyRecord(created, type, actor.displayName, {
+            directProject: building ? null : project,
+            building: building ? { ...building, project } : null,
+          }),
+        };
       },
       { isolationLevel: "ReadCommitted" },
     );
@@ -259,6 +298,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         take: pageSize,
         select: {
           ...propertySelect,
+          ...propertyContextSelect,
           propertyType: { select: catalogTypeSelect },
           createdBy: { select: { displayName: true } },
         },
@@ -266,10 +306,37 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
       const totalItems = await tx.property.count({ where });
       return {
         records: rows.map((row) =>
-          toPropertyRecord(row, row.propertyType, row.createdBy.displayName),
+          toPropertyRecord(row, row.propertyType, row.createdBy.displayName, row),
         ),
         totalItems,
       };
+    });
+  }
+
+  buildingChoices(
+    actor: CatalogActor,
+    { page, pageSize }: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["buildingChoices"]> {
+    return this.readPage(actor, authorize, async (tx) => {
+      const where = {
+        archivedAt: null,
+        OR: [{ projectId: null }, { project: { archivedAt: null } }],
+      };
+      const rows = await tx.building.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          buildingCode: true,
+          nameTh: true,
+          nameEn: true,
+          project: { select: projectChoiceSelect },
+        },
+      });
+      return { records: rows, totalItems: await tx.building.count({ where }) };
     });
   }
 

@@ -20,6 +20,19 @@ export const projectReferenceSelect = {
   ...projectChoiceSelect,
   archivedAt: true,
 } satisfies Prisma.ProjectSelect;
+export function toProjectReference(
+  project: Prisma.ProjectGetPayload<{ select: typeof projectReferenceSelect }> | null,
+) {
+  return project
+    ? {
+        id: project.id,
+        projectCode: project.projectCode,
+        nameTh: project.nameTh,
+        nameEn: project.nameEn,
+        archived: project.archivedAt !== null,
+      }
+    : null;
+}
 export function toProjectRecord(
   row: Prisma.ProjectGetPayload<{ select: typeof projectSelect }>,
   createdByName: string,

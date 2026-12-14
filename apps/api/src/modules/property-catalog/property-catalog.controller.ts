@@ -10,6 +10,8 @@ import {
   ApiCreateProperty,
   ApiListProperties,
   ApiPropertyTypeChoices,
+  ApiPropertyProjectChoices,
+  ApiPropertyBuildingChoices,
 } from "./openapi/property-catalog.openapi.js";
 import {
   propertyInputSchema,
@@ -17,6 +19,8 @@ import {
   propertyRecordSchema,
   propertyQuerySchema,
   propertyTypeChoicesSchema,
+  propertyProjectChoicesSchema,
+  propertyBuildingChoicesSchema,
   type PropertyInput,
 } from "./schemas/property-catalog.schema.js";
 import type { CatalogPage } from "./interfaces/property-catalog-repository.interface.js";
@@ -54,6 +58,36 @@ export class PropertyCatalogController {
     @CurrentSession() session: CurrentSessionData,
   ) {
     const result = await this.catalog.typeChoices(
+      { actorId: session.userId, actorSessionId: session.id },
+      query,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.data;
+  }
+
+  @Get("project-choices")
+  @ApiPropertyProjectChoices()
+  @SerializeOptions({ schema: propertyProjectChoicesSchema })
+  async propertyProjectChoices(
+    @Query({ schema: propertyQuerySchema }) query: CatalogPage,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.projectChoices(
+      { actorId: session.userId, actorSessionId: session.id },
+      query,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.data;
+  }
+
+  @Get("building-choices")
+  @ApiPropertyBuildingChoices()
+  @SerializeOptions({ schema: propertyBuildingChoicesSchema })
+  async propertyBuildingChoices(
+    @Query({ schema: propertyQuerySchema }) query: CatalogPage,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.buildingChoices(
       { actorId: session.userId, actorSessionId: session.id },
       query,
     );

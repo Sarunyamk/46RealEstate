@@ -164,6 +164,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
           "propertyType",
           "legacyReference",
           "areaSqm",
+          "project",
+          "building",
           "createdById",
           "createdByName",
           "createdAt",
@@ -485,5 +487,338 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
       request("superadmin", body()),
     ]);
     expect(responses.map((r) => r.status)).toEqual([201, 201]);
+  });
+
+  async function project() {
+    const response = await request(
+      "admin",
+      { nameTh: "Demo โครงการบริบท", nameEn: "Demo context project" },
+      "",
+      "/api/v1/admin/projects",
+    );
+    expect(response.status).toBe(201);
+    return response.json();
+  }
+  async function building(projectId = null) {
+    const response = await request(
+      "admin",
+      { nameTh: "Demo อาคารบริบท", nameEn: "Demo context building", projectId },
+      "",
+      "/api/v1/admin/buildings",
+    );
+    expect(response.status).toBe(201);
+    return response.json();
+  }
+  const contextChoices = (key, kind, query = "?pageSize=100") =>
+    request(key, undefined, query, `/api/v1/admin/properties/${kind}-choices`);
+
+  test("creates all four context modes, derives Project from Building and records only normalized references", async () => {
+    const parent = await project(),
+      linked = await building(parent.id),
+      alone = await building();
+    for (const [input, projectId, buildingId] of [
+      [{}, null, null],
+      [{ directProjectId: parent.id.toUpperCase() }, parent.id, null],
+      [{ buildingId: linked.id.toUpperCase() }, parent.id, linked.id],
+      [{ buildingId: alone.id }, null, alone.id],
+    ]) {
+      const response = await request("manager", body(input));
+      expect(response.status).toBe(201);
+      const record = await response.json();
+      expect(record.project?.id ?? null).toBe(projectId);
+      expect(record.building?.id ?? null).toBe(buildingId);
+      if (projectId)
+        expect(record.project).toEqual({
+          id: parent.id,
+          projectCode: parent.projectCode,
+          nameTh: parent.nameTh,
+          nameEn: parent.nameEn,
+          archived: false,
+        });
+      if (buildingId)
+        expect(record.building).toEqual({
+          id: buildingId,
+          buildingCode: (buildingId === linked.id ? linked : alone).buildingCode,
+          nameTh: linked.nameTh,
+          nameEn: linked.nameEn,
+          archived: false,
+        });
+      const stored = await db.property.findUniqueOrThrow({ where: { id: record.id } });
+      expect(stored.directProjectId).toBe(buildingId ? null : projectId);
+      expect(stored.buildingId).toBe(buildingId);
+      const events = await db.auditEvent.findMany({
+        where: { targetId: record.id, action: "property.created" },
+      });
+      expect(events).toHaveLength(1);
+      expect(events[0].safeChanges).toEqual({
+        propertyCode: record.propertyCode,
+        propertyTypeId: type.id,
+        directProjectId: stored.directProjectId,
+        buildingId,
+      });
+    }
+    const list = await (await request("admin", undefined, "?pageSize=100")).json();
+    expect(
+      list.items.some((row) => row.building?.id === linked.id && row.project?.id === parent.id),
+    ).toBe(true);
+  });
+
+  test("rejects conflicting, forged, missing and archived contexts without inserting records", async () => {
+    const parent = await project(),
+      linked = await building(parent.id);
+    const before = await db.property.count();
+    for (const extra of [
+      { directProjectId: parent.id, buildingId: linked.id },
+      { directProjectId: "bad" },
+      { buildingId: "bad" },
+      { projectId: parent.id },
+      { project: parent },
+      { building: linked },
+    ])
+      expect((await request("admin", body(extra))).status).toBe(400);
+    for (const extra of [{ directProjectId: randomUUID() }, { buildingId: randomUUID() }])
+      expect((await request("admin", body(extra))).status).toBe(404);
+    await db.project.update({ where: { id: parent.id }, data: { archivedAt: new Date() } });
+    expect((await request("admin", body({ directProjectId: parent.id }))).status).toBe(409);
+    expect((await request("admin", body({ buildingId: linked.id }))).status).toBe(409);
+    const alone = await building();
+    await db.building.update({ where: { id: alone.id }, data: { archivedAt: new Date() } });
+    expect((await request("admin", body({ buildingId: alone.id }))).status).toBe(409);
+    expect(await db.property.count()).toBe(before);
+    // Explicit nulls retain the old standalone intake contract.
+    expect((await request("admin", body({ directProjectId: null, buildingId: null }))).status).toBe(
+      201,
+    );
+    const actor = await actorInput("manager");
+    expect(
+      (
+        await catalog.createProperty({
+          ...body({ directProjectId: parent.id, buildingId: linked.id }),
+          ...actor,
+        })
+      ).status,
+    ).toBe("invalid-input");
+  });
+
+  test("choices exclude archived parents while existing context labels remain current and private", async () => {
+    const parent = await project(),
+      linked = await building(parent.id),
+      alone = await building();
+    const direct = await (await request("admin", body({ directProjectId: parent.id }))).json();
+    const attached = await (await request("admin", body({ buildingId: linked.id }))).json();
+    const initial = await contextChoices("manager", "building");
+    expect(initial.status).toBe(200);
+    expect(initial.headers.get("cache-control")).toBe("no-store");
+    const initialPage = await initial.json();
+    expect(initialPage.items.find((row) => row.id === linked.id)).toEqual({
+      id: linked.id,
+      buildingCode: linked.buildingCode,
+      nameTh: linked.nameTh,
+      nameEn: linked.nameEn,
+      project: {
+        id: parent.id,
+        projectCode: parent.projectCode,
+        nameTh: parent.nameTh,
+        nameEn: parent.nameEn,
+      },
+    });
+    expect(initialPage.items.find((row) => row.id === alone.id)?.project).toBeNull();
+    await db.project.update({
+      where: { id: parent.id },
+      data: { nameTh: "Demo ชื่อโครงการปัจจุบัน", archivedAt: new Date() },
+    });
+    await db.building.update({
+      where: { id: linked.id },
+      data: { nameTh: "Demo ชื่ออาคารปัจจุบัน", archivedAt: new Date() },
+    });
+    for (const kind of ["project", "building"]) {
+      const response = await contextChoices("manager", kind);
+      expect(response.status).toBe(200);
+      const page = await response.json();
+      expect(
+        page.items.some((row) => row.id === (kind === "project" ? parent.id : linked.id)),
+      ).toBe(false);
+      for (const item of page.items) {
+        expect(Object.keys(item).sort()).toEqual(
+          (kind === "project"
+            ? ["id", "projectCode", "nameTh", "nameEn"]
+            : ["id", "buildingCode", "nameTh", "nameEn", "project"]
+          ).sort(),
+        );
+      }
+    }
+    const list = await (await request("manager", undefined, "?pageSize=100")).json();
+    for (const id of [direct.id, attached.id])
+      expect(list.items.find((row) => row.id === id).project).toMatchObject({
+        id: parent.id,
+        nameTh: "Demo ชื่อโครงการปัจจุบัน",
+        archived: true,
+      });
+    expect(list.items.find((row) => row.id === attached.id).building).toMatchObject({
+      id: linked.id,
+      nameTh: "Demo ชื่ออาคารปัจจุบัน",
+      archived: true,
+    });
+    expect(
+      (await db.property.findUniqueOrThrow({ where: { id: attached.id } })).archivedAt,
+    ).toBeNull();
+    const activeInArchived = await building();
+    // Parent fixture change has no Property references; choices must inspect indirect eligibility too.
+    await db.building.update({
+      where: { id: activeInArchived.id },
+      data: { projectId: parent.id },
+    });
+    expect(
+      (await (await contextChoices("admin", "building")).json()).items.some(
+        (row) => row.id === activeInArchived.id,
+      ),
+    ).toBe(false);
+  });
+
+  test("context choices enforce live Catalog authorization and bounded deterministic pagination", async () => {
+    for (const kind of ["project", "building"]) {
+      for (const [key, status] of [
+        [undefined, 401],
+        ["agent", 403],
+        ["other", 403],
+        ["denied", 403],
+      ])
+        expect((await contextChoices(key, kind)).status).toBe(status);
+      for (const query of [
+        "?page=0",
+        "?page=1001",
+        "?pageSize=11",
+        "?page=1&page=2",
+        "?search=Demo",
+      ])
+        expect((await contextChoices("admin", kind, query)).status).toBe(400);
+      const where =
+        kind === "project"
+          ? { archivedAt: null }
+          : { archivedAt: null, OR: [{ projectId: null }, { project: { archivedAt: null } }] };
+      const expected = await db[kind].findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 10,
+      });
+      const page = await (await contextChoices("manager", kind, "?pageSize=10")).json();
+      expect(page.items.map((row) => row.id)).toEqual(expected.map((row) => row.id));
+      expect(page.totalItems).toBe(await db[kind].count({ where }));
+      expect(
+        (await (await contextChoices("admin", kind, "?page=1000&pageSize=10")).json()).items,
+      ).toEqual([]);
+      const original = auth.getSession.bind(auth);
+      const key = "context-live-" + kind;
+      await account(key);
+      const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+        const session = await original(token);
+        await grant(key, "DENY");
+        return session;
+      });
+      try {
+        expect((await contextChoices(key, kind)).status).toBe(403);
+      } finally {
+        spy.mockRestore();
+      }
+      await expect(
+        catalog[kind === "project" ? "projectChoices" : "buildingChoices"](
+          await actorInput("admin"),
+          { page: 0, pageSize: 25 },
+        ),
+      ).resolves.toMatchObject({ status: "invalid-input" });
+    }
+    const before = await db.property.count();
+    expect((await request("agent", body({ buildingId: randomUUID() }))).status).toBe(403);
+    expect(await db.property.count()).toBe(before);
+  });
+
+  test("rolls back linked intake and its Building fence when audit fails; parallel actors can link the same Building", async () => {
+    const parent = await project(),
+      linked = await building(parent.id);
+    const before = await db.building.findUniqueOrThrow({ where: { id: linked.id } });
+    const marker = "Demo linked rollback " + randomUUID();
+    await expect(
+      catalog.createProperty({
+        ...body({ internalName: marker, buildingId: linked.id }),
+        ...(await actorInput("manager")),
+        correlationId: "bad",
+      }),
+    ).rejects.toThrow();
+    expect(await db.property.count({ where: { internalName: marker } })).toBe(0);
+    expect(await db.building.findUniqueOrThrow({ where: { id: linked.id } })).toEqual(before);
+    const responses = await Promise.all([
+      request("manager", body({ buildingId: linked.id })),
+      request("superadmin", body({ buildingId: linked.id })),
+    ]);
+    expect(responses.map((r) => r.status)).toEqual([201, 201]);
+    expect(await db.building.findUniqueOrThrow({ where: { id: linked.id } })).toEqual(before);
+    for (const response of responses) {
+      const row = await response.json();
+      expect(
+        await db.auditEvent.count({ where: { targetId: row.id, action: "property.created" } }),
+      ).toBe(1);
+    }
+    await expect(
+      db.building.update({ where: { id: linked.id }, data: { projectId: null } }),
+    ).rejects.toThrow();
+  });
+
+  test("waits for concurrent context archive or Building move and validates the locked current hierarchy", async () => {
+    for (const scenario of [
+      "direct-project-archive",
+      "indirect-project-archive",
+      "building-archive",
+      "building-move",
+    ]) {
+      const parent = await project(),
+        destination = scenario === "building-move" ? await project() : null;
+      const linked = await building(parent.id);
+      let release, locked;
+      const ready = new Promise((resolve) => (locked = resolve)),
+        hold = new Promise((resolve) => (release = resolve));
+      const change = db.$transaction(async (tx) => {
+        if (scenario.startsWith("building"))
+          await tx.$queryRaw`SELECT id FROM buildings WHERE id=${linked.id}::uuid FOR UPDATE`;
+        else await tx.$queryRaw`SELECT id FROM projects WHERE id=${parent.id}::uuid FOR UPDATE`;
+        locked();
+        await hold;
+        if (scenario === "building-move")
+          await tx.building.update({
+            where: { id: linked.id },
+            data: { projectId: destination.id },
+          });
+        else if (scenario === "building-archive")
+          await tx.building.update({ where: { id: linked.id }, data: { archivedAt: new Date() } });
+        else
+          await tx.project.update({ where: { id: parent.id }, data: { archivedAt: new Date() } });
+      });
+      await ready;
+      let completed = false;
+      const marker = "Demo context race " + randomUUID();
+      const creation = request(
+        "manager",
+        body({
+          internalName: marker,
+          ...(scenario === "direct-project-archive"
+            ? { directProjectId: parent.id }
+            : { buildingId: linked.id }),
+        }),
+      ).then((response) => {
+        completed = true;
+        return response;
+      });
+      try {
+        await setTimeout(100);
+        expect(completed).toBe(false);
+      } finally {
+        release();
+      }
+      await change;
+      const response = await creation;
+      expect(response.status, scenario).toBe(scenario === "building-move" ? 201 : 409);
+      if (scenario === "building-move")
+        expect((await response.json()).project.id).toBe(destination.id);
+      else expect(await db.property.count({ where: { internalName: marker } })).toBe(0);
+    }
   });
 });

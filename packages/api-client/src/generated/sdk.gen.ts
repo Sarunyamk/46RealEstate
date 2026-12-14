@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, BuildingProjectChoicesData, BuildingProjectChoicesErrors, BuildingProjectChoicesResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, ChangePropertySchemaGrantData, ChangePropertySchemaGrantErrors, ChangePropertySchemaGrantResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreateBuildingData, CreateBuildingErrors, CreateBuildingResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePropertyData, CreatePropertyErrors, CreatePropertyResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListBuildingsData, ListBuildingsErrors, ListBuildingsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListPropertiesData, ListPropertiesErrors, ListPropertiesResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PropertyTypeChoicesData, PropertyTypeChoicesErrors, PropertyTypeChoicesResponses, ReadPropertySchemaGrantData, ReadPropertySchemaGrantErrors, ReadPropertySchemaGrantResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, BuildingProjectChoicesData, BuildingProjectChoicesErrors, BuildingProjectChoicesResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, ChangePropertySchemaGrantData, ChangePropertySchemaGrantErrors, ChangePropertySchemaGrantResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreateBuildingData, CreateBuildingErrors, CreateBuildingResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePropertyData, CreatePropertyErrors, CreatePropertyResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListBuildingsData, ListBuildingsErrors, ListBuildingsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListPropertiesData, ListPropertiesErrors, ListPropertiesResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PropertyBuildingChoicesData, PropertyBuildingChoicesErrors, PropertyBuildingChoicesResponses, PropertyProjectChoicesData, PropertyProjectChoicesErrors, PropertyProjectChoicesResponses, PropertyTypeChoicesData, PropertyTypeChoicesErrors, PropertyTypeChoicesResponses, ReadPropertySchemaGrantData, ReadPropertySchemaGrantErrors, ReadPropertySchemaGrantResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -273,7 +273,7 @@ export const createAttributeDefinition = <ThrowOnError extends boolean = false>(
 });
 
 /**
- * List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Internal metadata is private/no-store; archived type names remain readable. This is not the public Listing API.
+ * List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.
  */
 export const listProperties = <ThrowOnError extends boolean = false>(options?: Options<ListPropertiesData, ThrowOnError>): RequestResult<ListPropertiesResponses, ListPropertiesErrors, ThrowOnError> => (options?.client ?? client).get<ListPropertiesResponses, ListPropertiesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -282,7 +282,7 @@ export const listProperties = <ThrowOnError extends boolean = false>(options?: O
 });
 
 /**
- * Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code, attributes the creator from the session, validates an active Property Type under locks and records an Audit Event atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing or public publication is created. Code collision retries are bounded.
+ * Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.
  */
 export const createProperty = <ThrowOnError extends boolean = false>(options: Options<CreatePropertyData, ThrowOnError>): RequestResult<CreatePropertyResponses, CreatePropertyErrors, ThrowOnError> => (options.client ?? client).post<CreatePropertyResponses, CreatePropertyErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -300,6 +300,24 @@ export const createProperty = <ThrowOnError extends boolean = false>(options: Op
 export const propertyTypeChoices = <ThrowOnError extends boolean = false>(options?: Options<PropertyTypeChoicesData, ThrowOnError>): RequestResult<PropertyTypeChoicesResponses, PropertyTypeChoicesErrors, ThrowOnError> => (options?.client ?? client).get<PropertyTypeChoicesResponses, PropertyTypeChoicesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/admin/properties/property-type-choices',
+    ...options
+});
+
+/**
+ * Read bounded active Project identity/code/bilingual names for direct Property intake under Catalog authorization. Private/no-store. Selection does not reserve eligibility; creation checks again.
+ */
+export const propertyProjectChoices = <ThrowOnError extends boolean = false>(options?: Options<PropertyProjectChoicesData, ThrowOnError>): RequestResult<PropertyProjectChoicesResponses, PropertyProjectChoicesErrors, ThrowOnError> => (options?.client ?? client).get<PropertyProjectChoicesResponses, PropertyProjectChoicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/properties/project-choices',
+    ...options
+});
+
+/**
+ * Read bounded active Building identity/code/bilingual names with effective Project identity/code/names, or null for standalone Buildings. Buildings in archived Projects are excluded. Catalog authorization, consistent snapshot and private/no-store. Creation rechecks eligibility.
+ */
+export const propertyBuildingChoices = <ThrowOnError extends boolean = false>(options?: Options<PropertyBuildingChoicesData, ThrowOnError>): RequestResult<PropertyBuildingChoicesResponses, PropertyBuildingChoicesErrors, ThrowOnError> => (options?.client ?? client).get<PropertyBuildingChoicesResponses, PropertyBuildingChoicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/properties/building-choices',
     ...options
 });
 

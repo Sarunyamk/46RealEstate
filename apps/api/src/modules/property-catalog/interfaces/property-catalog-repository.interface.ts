@@ -24,6 +24,8 @@ export interface PropertyRecord {
   propertyType: PropertyTypeChoice & { archived: boolean };
   legacyReference: string | null;
   areaSqm: string | null;
+  project: (ProjectChoice & { archived: boolean }) | null;
+  building: (Omit<BuildingChoice, "project"> & { archived: boolean }) | null;
   createdById: string;
   createdByName: string;
   createdAt: Date;
@@ -58,6 +60,13 @@ export interface BuildingRecord {
   createdAt: Date;
   updatedAt: Date;
 }
+export interface BuildingChoice {
+  id: string;
+  buildingCode: string;
+  nameTh: string;
+  nameEn: string;
+  project: ProjectChoice | null;
+}
 export interface PropertyCatalogRepositoryPort {
   createBuilding(
     input: BuildingInput & CatalogActor & { buildingCode: string; correlationId: string },
@@ -90,10 +99,19 @@ export interface PropertyCatalogRepositoryPort {
   create(
     input: PropertyInput & CatalogActor & { propertyCode: string; correlationId: string },
     authorize: CatalogAuthorization,
-    acceptsType: (type: { archivedAt: Date | null }) => boolean,
+    acceptsReference: (reference: { archivedAt: Date | null }) => boolean,
   ): Promise<
     | Denied
-    | { status: "missing-type" | "archived-type" | "duplicate-code" }
+    | {
+        status:
+          | "missing-type"
+          | "archived-type"
+          | "duplicate-code"
+          | "missing-project"
+          | "archived-project"
+          | "missing-building"
+          | "archived-building";
+      }
     | { status: "created"; record: PropertyRecord }
   >;
   list(
@@ -106,4 +124,9 @@ export interface PropertyCatalogRepositoryPort {
     page: CatalogPage,
     authorize: CatalogAuthorization,
   ): Promise<Denied | { status: "ok"; records: PropertyTypeChoice[]; totalItems: number }>;
+  buildingChoices(
+    actor: CatalogActor,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): Promise<Denied | { status: "ok"; records: BuildingChoice[]; totalItems: number }>;
 }

@@ -17,9 +17,11 @@ export function throwCatalogHttpError(status: string): never {
       throw new ForbiddenException();
     case "missing-type":
     case "missing-project":
+    case "missing-building":
       throw new NotFoundException();
     case "archived-type":
     case "archived-project":
+    case "archived-building":
       throw new ConflictException();
     default:
       throw new ServiceUnavailableException();

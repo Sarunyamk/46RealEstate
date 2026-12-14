@@ -1,6 +1,6 @@
 import type { Prisma } from "#api/generated/prisma/client";
 import type { BuildingRecord } from "../interfaces/property-catalog-repository.interface.js";
-import { projectReferenceSelect } from "./project.projection.js";
+import { projectReferenceSelect, toProjectReference } from "./project.projection.js";
 export const buildingSelect = {
   id: true,
   buildingCode: true,
@@ -20,14 +20,6 @@ export function toBuildingRecord(
   return {
     ...row,
     createdByName,
-    project: project
-      ? {
-          id: project.id,
-          projectCode: project.projectCode,
-          nameTh: project.nameTh,
-          nameEn: project.nameEn,
-          archived: project.archivedAt !== null,
-        }
-      : null,
+    project: toProjectReference(project),
   };
 }

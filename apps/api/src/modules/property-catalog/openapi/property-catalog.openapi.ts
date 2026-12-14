@@ -20,6 +20,8 @@ import {
   propertyListSchema,
   propertyRecordSchema,
   propertyTypeChoicesSchema,
+  propertyProjectChoicesSchema,
+  propertyBuildingChoicesSchema,
 } from "../schemas/property-catalog.schema.js";
 
 export function ApiPropertyCatalogAccess() {
@@ -35,18 +37,18 @@ export function ApiCreateProperty() {
   return applyDecorators(
     ApiOperation({
       description:
-        "Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code, attributes the creator from the session, validates an active Property Type under locks and records an Audit Event atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing or public publication is created. Code collision retries are bounded.",
+        "Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.",
     }),
     ApiBody({ schema: openApiInput(propertyInputSchema) }),
     ApiResponse({ status: 201, schema: openApiOutput(propertyRecordSchema) }),
     ApiResponse({
       status: 404,
-      description: "Referenced Property Type does not exist",
+      description: "Referenced Property Type, Project or Building does not exist",
       content: problemDetailsContent,
     }),
     ApiResponse({
       status: 409,
-      description: "Referenced Property Type is archived",
+      description: "Referenced Property Type, Building or effective Project is archived",
       content: problemDetailsContent,
     }),
     ApiResponse({ status: 415, content: problemDetailsContent }),
@@ -63,7 +65,7 @@ export function ApiListProperties() {
     ApiCatalogPagination(),
     ApiOperation({
       description:
-        "List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Internal metadata is private/no-store; archived type names remain readable. This is not the public Listing API.",
+        "List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.",
     }),
     ApiResponse({ status: 200, schema: openApiOutput(propertyListSchema) }),
   );
@@ -76,5 +78,25 @@ export function ApiPropertyTypeChoices() {
         "Read bounded active Property Type choices for Catalog intake. Uses property.catalog.manage rather than property.schema.manage and never grants schema editing rights. Returns only identity and Thai/English labels.",
     }),
     ApiResponse({ status: 200, schema: openApiOutput(propertyTypeChoicesSchema) }),
+  );
+}
+export function ApiPropertyProjectChoices() {
+  return applyDecorators(
+    ApiCatalogPagination(),
+    ApiOperation({
+      description:
+        "Read bounded active Project identity/code/bilingual names for direct Property intake under Catalog authorization. Private/no-store. Selection does not reserve eligibility; creation checks again.",
+    }),
+    ApiResponse({ status: 200, schema: openApiOutput(propertyProjectChoicesSchema) }),
+  );
+}
+export function ApiPropertyBuildingChoices() {
+  return applyDecorators(
+    ApiCatalogPagination(),
+    ApiOperation({
+      description:
+        "Read bounded active Building identity/code/bilingual names with effective Project identity/code/names, or null for standalone Buildings. Buildings in archived Projects are excluded. Catalog authorization, consistent snapshot and private/no-store. Creation rechecks eligibility.",
+    }),
+    ApiResponse({ status: 200, schema: openApiOutput(propertyBuildingChoicesSchema) }),
   );
 }

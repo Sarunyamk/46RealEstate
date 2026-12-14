@@ -1814,6 +1814,20 @@ export type ListPropertiesResponses = {
             };
             legacyReference: string | null;
             areaSqm: string | null;
+            project: {
+                id: string;
+                projectCode: string;
+                nameTh: string;
+                nameEn: string;
+                archived: boolean;
+            } | null;
+            building: {
+                id: string;
+                buildingCode: string;
+                nameTh: string;
+                nameEn: string;
+                archived: boolean;
+            } | null;
             createdById: string;
             createdByName: string;
             createdAt: string;
@@ -1830,6 +1844,8 @@ export type CreatePropertyData = {
         propertyTypeId: string;
         legacyReference?: string | null;
         areaSqm?: string | null;
+        directProjectId?: string | null;
+        buildingId?: string | null;
     };
     path?: never;
     query?: never;
@@ -1859,7 +1875,7 @@ export type CreatePropertyErrors = {
         correlationId: string;
     };
     /**
-     * Referenced Property Type does not exist
+     * Referenced Property Type, Project or Building does not exist
      */
     404: {
         type: 'about:blank';
@@ -1869,7 +1885,7 @@ export type CreatePropertyErrors = {
         correlationId: string;
     };
     /**
-     * Referenced Property Type is archived
+     * Referenced Property Type, Building or effective Project is archived
      */
     409: {
         type: 'about:blank';
@@ -1909,6 +1925,20 @@ export type CreatePropertyResponses = {
         };
         legacyReference: string | null;
         areaSqm: string | null;
+        project: {
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+        building: {
+            id: string;
+            buildingCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
         createdById: string;
         createdByName: string;
         createdAt: string;
@@ -1976,6 +2006,132 @@ export type PropertyTypeChoicesResponses = {
 };
 
 export type PropertyTypeChoicesResponse = PropertyTypeChoicesResponses[keyof PropertyTypeChoicesResponses];
+
+export type PropertyProjectChoicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties/project-choices';
+};
+
+export type PropertyProjectChoicesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type PropertyProjectChoicesError = PropertyProjectChoicesErrors[keyof PropertyProjectChoicesErrors];
+
+export type PropertyProjectChoicesResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+        }>;
+    };
+};
+
+export type PropertyProjectChoicesResponse = PropertyProjectChoicesResponses[keyof PropertyProjectChoicesResponses];
+
+export type PropertyBuildingChoicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties/building-choices';
+};
+
+export type PropertyBuildingChoicesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type PropertyBuildingChoicesError = PropertyBuildingChoicesErrors[keyof PropertyBuildingChoicesErrors];
+
+export type PropertyBuildingChoicesResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            buildingCode: string;
+            nameTh: string;
+            nameEn: string;
+            project: {
+                id: string;
+                projectCode: string;
+                nameTh: string;
+                nameEn: string;
+            } | null;
+        }>;
+    };
+};
+
+export type PropertyBuildingChoicesResponse = PropertyBuildingChoicesResponses[keyof PropertyBuildingChoicesResponses];
 
 export type ListProjectsData = {
     body?: never;
