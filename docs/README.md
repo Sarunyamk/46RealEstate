@@ -137,6 +137,7 @@ ADR เก็บเหตุผลของการตัดสินใจท�
 | [`0020`](./adr/0020-core-location-poi-and-derived-distance.md) | Location/POI เป็น Core Domain และ distance เป็น derived data |
 | [`0021`](./adr/0021-version-guide-with-product.md) | Version Project Guide ร่วมกับ Product |
 | [`0022`](./adr/0022-model-brokered-assets-as-properties.md) | Property เป็นทรัพย์ที่รับฝากเดี่ยว; Unit เป็นส่วนย่อยของทรัพย์ใหญ่ที่จัดการ |
+| [`0023`](./adr/0023-derive-property-project-through-building.md) | Property ใช้ Project จาก Building โดยไม่เก็บซ้ำ และตรึงบริบท Building เมื่อมี Property อ้าง |
 
 เลข ADR ไม่จำเป็นต้องต่อเนื่อง เพราะ ADR ที่ถูกแทนที่หรือตกเกณฑ์อาจถูกลบโดย Git ยังคงเก็บประวัติ
 

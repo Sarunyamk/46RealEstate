@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Nest/Next Building list/create รับแล้ว; เตรียม Property–Project/Building association schema โดยยืนยัน source-of-truth และการย้ายบริบทก่อน implementation
+- Active objective: Property context association schema/migration รับแล้ว; ต่อ Nest Property create/read และ eligible Project/Building choices ก่อนส่งตรวจ API แยกจาก Next
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -38,6 +38,8 @@ Product Owner รับ Attribute Definition lifecycle, User Grant ฝั่ง 
 Project decisions ยืนยัน `PROJECT-Q01: B`, `PROJECT-Q02: A`, `PROJECT-Q03: A`: ชื่อบังคับสองภาษา ระบบสร้าง immutable PJ code และ archive โดยเก็บ references เดิม ชุด Project root schema รับแล้ว; Building/Property association และการบังคับนโยบาย reference ยังไม่เริ่ม
 
 Building decisions ยืนยัน `BUILDING-Q01/Q02/Q03: A`: required TH/EN names, server-owned immutable BL code และ archive โดยเก็บ references เดิม ชุด root รับแล้ว; Nest create/list และ active-Project eligibility รับแล้ว ส่วน archive workflow และ Property/Unit association ยังไม่เริ่ม
+
+Property context ยืนยัน `REL-Q01/Q02: A` และบันทึก ADR-0023: อ้าง direct Project หรือ Building อย่างใดอย่างหนึ่ง; กรณี Building อ่าน Project จาก Building เท่านั้น และห้ามเปลี่ยน Project ของ Building เมื่อมี Property อ้าง (รวม archived) Product Owner รับ schema เมื่อ 2026-12-14 ยังไม่มี association API/UI; ชุด Nest ถัดไปจำกัด create/read/choices ไม่รวมเปลี่ยนบริบททรัพย์เดิม
 
 Local preview: พอร์ต API `56531` กลับมาว่างและ `pnpm preview` รันด้วย defaults แล้ว (Web `56532`, Studio `51212`); fallback `56530` จาก AnyDesk blocker เดิมหยุดแล้ว ดูจุด Resume ใน PROGRESS ก่อน restart เพื่อไม่ให้เปิด process ซ้อน
 

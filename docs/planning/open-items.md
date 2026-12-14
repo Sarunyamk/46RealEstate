@@ -197,6 +197,19 @@ Next Project list/create รับแล้ว (`0ede507`) ชุดถัดไ
   - A (แนะนำ): archive ได้ คงความสัมพันธ์เดิมให้อ่านได้ แต่ห้ามเลือกผูกใหม่ ไม่เปลี่ยนสถานะ Property/Listing โดยอัตโนมัติ
   - B: ห้าม archive จนไม่มีทรัพย์อ้างอิง
 
+## Phase 2 — Property Context Associations
+
+Next Building รับแล้ว (`b771c45`) เตรียม bounded schema package เชื่อม Property กับ optional Project/Building ตาม logical hierarchy เดิม รองรับ standalone Property, Project-only context และ Building context ไม่รวม Core room facts, location, Unit หรือ Listing ในชุดนี้ Product Owner ยืนยัน A ทั้งสองข้อแล้ว ใช้กติกาต่อไปนี้ก่อนเริ่ม physical schema/flows
+
+- [x] `REL-Q01: A` — Confirmed 2026-12-14 — เมื่อเลือก Building ที่อยู่ใน Project ให้ผู้ใช้กำหนดโครงการอย่างไร
+  - A (แนะนำ): ใช้ Project ของ Building อัตโนมัติ และไม่ให้ Property เลือก Project อีกอันแยก เช่น เลือกอาคาร A ของโครงการ X แล้ว Property อยู่ใน X ทันที
+  - B: ให้เลือก Project ก่อน แล้วเลือกได้เฉพาะ Building ที่ตรงกับ Project นั้น โดยระบบปฏิเสธคู่ที่ไม่ตรง
+  - ทั้งสองทางต้องมี Project source of truth เดียวและไม่ยอมให้ความสัมพันธ์ขัดกัน แนวทาง physical ที่เสนอตามกฎ SSOT คืออ้าง Building แล้ว derive Project; direct Project reference ใช้เฉพาะ Property ที่ไม่ผูก Building การตั้งชื่อ physical fields/constraints ให้สรุปหลังตอบคำถาม ไม่เก็บ redundant Project ID โดยไม่มีเหตุผล/ADR
+- [x] `REL-Q02: A` — Confirmed 2026-12-14 — เปลี่ยน Project ของ Building หลังมี Property อ้างแล้วได้หรือไม่
+  - A (แนะนำสำหรับ MVP): ไม่อนุญาตเมื่อมี Property อ้าง (รวม archived references) เพื่อไม่ให้ Property/ข้อมูลอ้างอิงเดิมย้ายโครงการตามโดยไม่ตั้งใจ การแก้ข้อมูลต้องผ่าน workflow แยกที่ตรวจสอบได้
+  - B: อนุญาตให้ย้าย Building และให้ Property ที่อ้างอ่าน Project ใหม่ตามกัน ต้องมีการแจ้งผลกระทบ การตรวจสิทธิ์และ Audit ก่อนดำเนินการ
+  - การห้ามผูกใหม่กับ archived Project/Building และการคง reference เดิมยืนยันแล้วจาก PROJECT-Q03/BUILDING-Q03 ไม่ถามซ้ำ; active parent eligibility ต้องครอบคลุมการอ้าง Project ผ่าน Building ด้วย
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline

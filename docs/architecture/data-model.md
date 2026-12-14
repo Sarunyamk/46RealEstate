@@ -43,7 +43,11 @@ The implemented `buildings` root (migration `20261214150000_building_context_roo
 
 ### Property
 
-`id`, immutable `propertyCode`, `propertyTypeId`, optional `projectId/buildingId`, canonical area sqm, private/public location and coordinates, optional location override reason, status, creator, timestamps.
+`id`, immutable `propertyCode`, `propertyTypeId`, optional Project or Building context, canonical area sqm, private/public location and coordinates, optional location override reason, status, creator, timestamps.
+
+Under `REL-Q01/Q02: A`, a Property may be standalone, directly in a Project without a Building, or in a Building. The physical references are nullable `directProjectId` and `buildingId`, with at most one populated. A Building-linked Property reads its Project only from Building.projectId; it cannot override that membership, and a standalone Building implies no Project. This membership rule is distinct from the separately governed location-coordinate override. See [ADR-0023](../adr/0023-derive-property-project-through-building.md) for the normalization and concurrency trade-off.
+
+Project/Building references restrict deletion and identity updates. Building.projectId cannot change while any Property references that Building, including archived Properties; unchanged membership and ordinary Building name/archive edits are unaffected. A value-preserving parent write fences concurrent Property assignments against Building moves, including stale RepeatableRead transactions, without modifying Building business values or timestamps. The buildingId index supports this reference guard. New-reference active/archive eligibility, authorization and Audit stay in the later Nest workflow. This schema package adds no association HTTP endpoints or UI, room facts, location, Unit or Listing behavior. Existing Properties migrate with both references null.
 
 Under `CATALOG-Q02: A`, initial draft intake requires an internal name and Property Type only; the system supplies identity, code, creator and timestamps. Area, room facts, location and attribute completeness are checked when required by later workflows, especially publication. Internal names are not bilingual Listing titles and must not automatically become Public content. `CATALOG-Q03: A` assigns code generation to the system and keeps an optional legacy reference separate from immutable Property Code. The legacy reference is descriptive, not a unique import identity or a replacement for namespaced external IDs.
 
