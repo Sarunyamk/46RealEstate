@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, ChangePropertySchemaGrantData, ChangePropertySchemaGrantErrors, ChangePropertySchemaGrantResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePropertyData, CreatePropertyErrors, CreatePropertyResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListPropertiesData, ListPropertiesErrors, ListPropertiesResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PropertyTypeChoicesData, PropertyTypeChoicesErrors, PropertyTypeChoicesResponses, ReadPropertySchemaGrantData, ReadPropertySchemaGrantErrors, ReadPropertySchemaGrantResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
+import type { AcceptInvitationData, AcceptInvitationErrors, AcceptInvitationResponses, ArchivePropertyTypeData, ArchivePropertyTypeErrors, ArchivePropertyTypeResponses, BuildingProjectChoicesData, BuildingProjectChoicesErrors, BuildingProjectChoicesResponses, CancelInvitationData, CancelInvitationErrors, CancelInvitationResponses, ChangeAccountRoleData, ChangeAccountRoleErrors, ChangeAccountRoleResponses, ChangeAccountStatusData, ChangeAccountStatusErrors, ChangeAccountStatusResponses, ChangePropertySchemaGrantData, ChangePropertySchemaGrantErrors, ChangePropertySchemaGrantResponses, CompletePasswordResetData, CompletePasswordResetErrors, CompletePasswordResetResponses, CreateAttributeDefinitionData, CreateAttributeDefinitionErrors, CreateAttributeDefinitionResponses, CreateBackOfficeAccountData, CreateBackOfficeAccountErrors, CreateBackOfficeAccountResponses, CreateBuildingData, CreateBuildingErrors, CreateBuildingResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreatePropertyData, CreatePropertyErrors, CreatePropertyResponses, CreatePropertyTypeData, CreatePropertyTypeErrors, CreatePropertyTypeResponses, DeprecateAttributeDefinitionData, DeprecateAttributeDefinitionErrors, DeprecateAttributeDefinitionResponses, GetLivenessData, GetLivenessResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetSessionData, GetSessionErrors, GetSessionResponses, IssueInvitationData, IssueInvitationErrors, IssueInvitationResponses, ListAttributeDefinitionsData, ListAttributeDefinitionsErrors, ListAttributeDefinitionsResponses, ListAuditEventsData, ListAuditEventsErrors, ListAuditEventsResponses, ListBuildingsData, ListBuildingsErrors, ListBuildingsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListPropertiesData, ListPropertiesErrors, ListPropertiesResponses, ListPropertyTypesData, ListPropertyTypesErrors, ListPropertyTypesResponses, ListUsersData, ListUsersErrors, ListUsersResponses, LoginData, LoginErrors, LoginResponses, LogoutData, LogoutErrors, LogoutResponses, PropertyTypeChoicesData, PropertyTypeChoicesErrors, PropertyTypeChoicesResponses, ReadPropertySchemaGrantData, ReadPropertySchemaGrantErrors, ReadPropertySchemaGrantResponses, RequestPasswordResetData, RequestPasswordResetErrors, RequestPasswordResetResponses, UpdateAttributeDefinitionData, UpdateAttributeDefinitionErrors, UpdateAttributeDefinitionResponses, UpdatePropertyTypeData, UpdatePropertyTypeErrors, UpdatePropertyTypeResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -323,4 +323,35 @@ export const createProject = <ThrowOnError extends boolean = false>(options: Opt
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * List non-archived Buildings in a consistent Catalog-authorized snapshot, ordered by createdAt/id descending. Standalone Project is null; existing archived Project references retain current names/code/archive flag. Private/no-store; no creator contacts or location data.
+ */
+export const listBuildings = <ThrowOnError extends boolean = false>(options?: Options<ListBuildingsData, ThrowOnError>): RequestResult<ListBuildingsResponses, ListBuildingsErrors, ThrowOnError> => (options?.client ?? client).get<ListBuildingsResponses, ListBuildingsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/buildings',
+    ...options
+});
+
+/**
+ * Create Building context with required Thai/English names and optional Project. Requires an active Superadmin/Admin/Manager with property.catalog.manage. Server assigns immutable BL code, creator and timestamps; Building and building.created Audit commit atomically. Referenced Project is checked under a shared row lock; missing returns 404, archived returns 409. No Property/Unit/Listing is created. Bounded code collision retries.
+ */
+export const createBuilding = <ThrowOnError extends boolean = false>(options: Options<CreateBuildingData, ThrowOnError>): RequestResult<CreateBuildingResponses, CreateBuildingErrors, ThrowOnError> => (options.client ?? client).post<CreateBuildingResponses, CreateBuildingErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/buildings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read bounded active Project identity/code/bilingual names for Building intake using Catalog authorization. No contact, creator, lifecycle timestamps or location fields.
+ */
+export const buildingProjectChoices = <ThrowOnError extends boolean = false>(options?: Options<BuildingProjectChoicesData, ThrowOnError>): RequestResult<BuildingProjectChoicesResponses, BuildingProjectChoicesErrors, ThrowOnError> => (options?.client ?? client).get<BuildingProjectChoicesResponses, BuildingProjectChoicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/admin/buildings/project-choices',
+    ...options
 });

@@ -1,5 +1,6 @@
 import type { PropertyInput } from "../schemas/property-catalog.schema.js";
 import type { ProjectInput } from "../schemas/project.schema.js";
+import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
 
 export const PROPERTY_CATALOG_REPOSITORY = Symbol("PROPERTY_CATALOG_REPOSITORY");
@@ -40,7 +41,43 @@ export interface ProjectRecord {
   updatedAt: Date;
 }
 type Denied = { status: "invalid-session" | "forbidden" | "busy" };
+export interface ProjectChoice {
+  id: string;
+  projectCode: string;
+  nameTh: string;
+  nameEn: string;
+}
+export interface BuildingRecord {
+  id: string;
+  buildingCode: string;
+  nameTh: string;
+  nameEn: string;
+  project: (ProjectChoice & { archived: boolean }) | null;
+  createdById: string;
+  createdByName: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
 export interface PropertyCatalogRepositoryPort {
+  createBuilding(
+    input: BuildingInput & CatalogActor & { buildingCode: string; correlationId: string },
+    authorize: CatalogAuthorization,
+    acceptsProject: (project: { archivedAt: Date | null }) => boolean,
+  ): Promise<
+    | Denied
+    | { status: "duplicate-code" | "missing-project" | "archived-project" }
+    | { status: "created"; record: BuildingRecord }
+  >;
+  listBuildings(
+    actor: CatalogActor,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): Promise<Denied | { status: "ok"; records: BuildingRecord[]; totalItems: number }>;
+  projectChoices(
+    actor: CatalogActor,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): Promise<Denied | { status: "ok"; records: ProjectChoice[]; totalItems: number }>;
   createProject(
     input: ProjectInput & CatalogActor & { projectCode: string; correlationId: string },
     authorize: CatalogAuthorization,

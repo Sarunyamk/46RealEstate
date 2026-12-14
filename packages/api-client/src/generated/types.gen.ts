@@ -2028,13 +2028,13 @@ export type ListProjectsResponses = {
         totalPages: number;
         items: Array<{
             id: string;
-            projectCode: string;
-            nameTh: string;
-            nameEn: string;
             createdById: string;
             createdByName: string;
             createdAt: string;
             updatedAt: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
         }>;
     };
 };
@@ -2094,14 +2094,232 @@ export type CreateProjectError = CreateProjectErrors[keyof CreateProjectErrors];
 export type CreateProjectResponses = {
     201: {
         id: string;
-        projectCode: string;
-        nameTh: string;
-        nameEn: string;
         createdById: string;
         createdByName: string;
         createdAt: string;
         updatedAt: string;
+        projectCode: string;
+        nameTh: string;
+        nameEn: string;
     };
 };
 
 export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
+
+export type ListBuildingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/buildings';
+};
+
+export type ListBuildingsErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListBuildingsError = ListBuildingsErrors[keyof ListBuildingsErrors];
+
+export type ListBuildingsResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            createdById: string;
+            createdByName: string;
+            createdAt: string;
+            updatedAt: string;
+            buildingCode: string;
+            nameTh: string;
+            nameEn: string;
+            project: {
+                id: string;
+                projectCode: string;
+                nameTh: string;
+                nameEn: string;
+                archived: boolean;
+            } | null;
+        }>;
+    };
+};
+
+export type ListBuildingsResponse = ListBuildingsResponses[keyof ListBuildingsResponses];
+
+export type CreateBuildingData = {
+    body: {
+        nameTh: string;
+        nameEn: string;
+        projectId?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/buildings';
+};
+
+export type CreateBuildingErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CreateBuildingError = CreateBuildingErrors[keyof CreateBuildingErrors];
+
+export type CreateBuildingResponses = {
+    201: {
+        id: string;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+        buildingCode: string;
+        nameTh: string;
+        nameEn: string;
+        project: {
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+    };
+};
+
+export type CreateBuildingResponse = CreateBuildingResponses[keyof CreateBuildingResponses];
+
+export type BuildingProjectChoicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/buildings/project-choices';
+};
+
+export type BuildingProjectChoicesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type BuildingProjectChoicesError = BuildingProjectChoicesErrors[keyof BuildingProjectChoicesErrors];
+
+export type BuildingProjectChoicesResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+        }>;
+    };
+};
+
+export type BuildingProjectChoicesResponse = BuildingProjectChoicesResponses[keyof BuildingProjectChoicesResponses];

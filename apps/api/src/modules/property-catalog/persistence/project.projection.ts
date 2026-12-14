@@ -10,6 +10,16 @@ export const projectSelect = {
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.ProjectSelect;
+export const projectChoiceSelect = {
+  id: true,
+  projectCode: true,
+  nameTh: true,
+  nameEn: true,
+} satisfies Prisma.ProjectSelect;
+export const projectReferenceSelect = {
+  ...projectChoiceSelect,
+  archivedAt: true,
+} satisfies Prisma.ProjectSelect;
 export function toProjectRecord(
   row: Prisma.ProjectGetPayload<{ select: typeof projectSelect }>,
   createdByName: string,

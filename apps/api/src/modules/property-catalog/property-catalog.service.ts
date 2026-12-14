@@ -6,7 +6,6 @@ import {
   type PropertyCatalogRepositoryPort,
   type CatalogActor,
   type CatalogPage,
-  type PropertyRecord,
 } from "./interfaces/property-catalog-repository.interface.js";
 import {
   PROPERTY_CODE_GENERATOR,
@@ -28,6 +27,11 @@ import {
   PROJECT_CODE_GENERATOR,
   type ProjectCodeGeneratorPort,
 } from "./interfaces/project-code-generator.interface.js";
+import { buildingInputSchema, type BuildingInput } from "./schemas/building.schema.js";
+import {
+  BUILDING_CODE_GENERATOR,
+  type BuildingCodeGeneratorPort,
+} from "./interfaces/building-code-generator.interface.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -36,11 +40,58 @@ export class PropertyCatalogService {
     @Inject(PROPERTY_CATALOG_REPOSITORY) private readonly repository: PropertyCatalogRepositoryPort,
     @Inject(PROPERTY_CODE_GENERATOR) private readonly codes: PropertyCodeGeneratorPort,
     @Inject(PROJECT_CODE_GENERATOR) private readonly projectCodes: ProjectCodeGeneratorPort,
+    @Inject(BUILDING_CODE_GENERATOR) private readonly buildingCodes: BuildingCodeGeneratorPort,
   ) {}
 
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async createBuilding({
+    actorId,
+    actorSessionId,
+    correlationId,
+    ...fields
+  }: BuildingInput & CatalogActor & { correlationId: string }) {
+    const parsed = buildingInputSchema.safeParse(fields);
+    if (!parsed.success) return { status: "invalid-input" } as const;
+    const result = await this.createWithCode(
+      () => this.buildingCodes.next(),
+      (buildingCode) =>
+        this.repository.createBuilding(
+          { ...parsed.data, actorId, actorSessionId, correlationId, buildingCode },
+          (context) => this.authorizedRole(context),
+          (project) => project.archivedAt === null,
+        ),
+    );
+    if (result.status === "created")
+      return { status: "created", record: this.toResponse(result.record) } as const;
+    return result;
+  }
+  async listBuildings(actor: CatalogActor, page: CatalogPage) {
+    if (!this.validPage(page)) return { status: "invalid-input" } as const;
+    const result = await this.repository.listBuildings(actor, page, (context) =>
+      this.authorizedRole(context),
+    );
+    if (result.status !== "ok") return result;
+    return {
+      status: "ok",
+      data: {
+        ...this.pageEnvelope(page, result.totalItems),
+        items: result.records.map((row) => this.toResponse(row)),
+      },
+    } as const;
+  }
+  async projectChoices(actor: CatalogActor, page: CatalogPage) {
+    if (!this.validPage(page)) return { status: "invalid-input" } as const;
+    const result = await this.repository.projectChoices(actor, page, (context) =>
+      this.authorizedRole(context),
+    );
+    if (result.status !== "ok") return result;
+    return {
+      status: "ok",
+      data: { ...this.pageEnvelope(page, result.totalItems), items: result.records },
+    } as const;
   }
   async createProject({
     actorId,
@@ -61,11 +112,7 @@ export class PropertyCatalogService {
     if (result.status === "created")
       return {
         status: "created",
-        record: {
-          ...result.record,
-          createdAt: result.record.createdAt.toISOString(),
-          updatedAt: result.record.updatedAt.toISOString(),
-        },
+        record: this.toResponse(result.record),
       } as const;
     return result;
   }
@@ -79,11 +126,7 @@ export class PropertyCatalogService {
       status: "ok",
       data: {
         ...this.pageEnvelope(page, result.totalItems),
-        items: result.records.map((row) => ({
-          ...row,
-          createdAt: row.createdAt.toISOString(),
-          updatedAt: row.updatedAt.toISOString(),
-        })),
+        items: result.records.map((row) => this.toResponse(row)),
       },
     } as const;
   }
@@ -156,7 +199,11 @@ export class PropertyCatalogService {
       totalPages: Math.min(Math.ceil(totalItems / page.pageSize), PROPERTY_CATALOG_MAX_PAGE),
     };
   }
-  private toResponse({ createdAt, updatedAt, ...record }: PropertyRecord) {
+  private toResponse<T extends { createdAt: Date; updatedAt: Date }>({
+    createdAt,
+    updatedAt,
+    ...record
+  }: T) {
     return { ...record, createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString() };
   }
 }

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Building root schema/migration รับแล้ว; ชุดถัดไป Nest Building create/list/project choices ก่อน Next
+- Active objective: Nest Building create/list/project choices รับแล้ว; ชุดถัดไป Next Building list/create พร้อม UX/UI
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -37,9 +37,9 @@ Product Owner รับ Attribute Definition lifecycle, User Grant ฝั่ง 
 
 Project decisions ยืนยัน `PROJECT-Q01: B`, `PROJECT-Q02: A`, `PROJECT-Q03: A`: ชื่อบังคับสองภาษา ระบบสร้าง immutable PJ code และ archive โดยเก็บ references เดิม ชุด Project root schema รับแล้ว; Building/Property association และการบังคับนโยบาย reference ยังไม่เริ่ม
 
-Building decisions ยืนยัน `BUILDING-Q01/Q02/Q03: A`: required TH/EN names, server-owned immutable BL code และ archive โดยเก็บ references เดิม ชุด root มี optional Project relation และรับแล้ว; Nest Building workflow, active-reference eligibility และ Property/Unit association ยังไม่เริ่ม
+Building decisions ยืนยัน `BUILDING-Q01/Q02/Q03: A`: required TH/EN names, server-owned immutable BL code และ archive โดยเก็บ references เดิม ชุด root รับแล้ว; Nest create/list และ active-Project eligibility รับแล้ว ส่วน archive workflow และ Property/Unit association ยังไม่เริ่ม
 
-Local preview blocker: AnyDesk ใช้ TCP พอร์ต `56531` และ Windows ปฏิเสธ bind (`EACCES`); review นี้เปิด API ชั่วคราว `56530`, Web ยัง `56532`, Studio `51212` โดยไม่เปลี่ยน repository defaults ดูวิธี resume ใน PROGRESS ก่อน restart preview
+Local preview: พอร์ต API `56531` กลับมาว่างและ `pnpm preview` รันด้วย defaults แล้ว (Web `56532`, Studio `51212`); fallback `56530` จาก AnyDesk blocker เดิมหยุดแล้ว ดูจุด Resume ใน PROGRESS ก่อน restart เพื่อไม่ให้เปิด process ซ้อน
 
 ## Phase 2 Review Order
 

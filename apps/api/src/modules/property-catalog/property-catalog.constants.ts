@@ -8,3 +8,5 @@ export const CATALOG_CODE_ATTEMPTS = 5;
 export const PROPERTY_CREATED_ACTION = "property.created";
 export const PROJECT_CODE_PREFIX = "PJ-";
 export const PROJECT_CREATED_ACTION = "project.created";
+export const BUILDING_CODE_PREFIX = "BL-";
+export const BUILDING_CREATED_ACTION = "building.created";
