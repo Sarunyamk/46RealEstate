@@ -159,6 +159,8 @@ Next renders the private Thai Catalog list/create screens using the generated se
 
 `POST /api/v1/admin/projects` requires both trimmed Thai and English names and returns `201` with server-owned immutable PJ code, creator identity/current display name and timestamps. It rejects unknown identity/workflow fields and commits `project.created` atomically; duplicate codes retry at most five times, exhaustion returns `503`. `GET` on the same path returns only non-archived Projects, ordered by createdAt/id descending with a consistent count and bounded Catalog pagination. Both endpoints use the existing Catalog role/capability policy and recheck the active session under account/session locks. Responses are private/no-store with no creator contact details. No Building, Property assignment or publication is created. Exact schemas are owned by OpenAPI and its generated client.
 
+Next Project list/create renders a Thai Back Office UI at `/th/back-office/projects`. Server reads use the generated Nest client; browser creation goes through private `POST /api/projects`. Project and Property creates share an owned Catalog BFF boundary for origin/session checks, a 4096-byte JSON limit, empty no-store responses and approved status forwarding. Payload validation and authorization stay in Nest. The form requires both localized names, prevents concurrent submissions and preserves input on an uncertain save without automatic POST retry. Lists display creator names, code and timestamps; success feedback survives past-end pagination.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Nest Project create/list รับแล้ว; ชุดถัดไป Next Project list/create พร้อม UX/UI ก่อน Building/reference
+- Active objective: Nest/Next Project list/create รับแล้ว; เตรียม Building root schema โดยยืนยัน required names/code/archive policy ก่อน implementation
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline

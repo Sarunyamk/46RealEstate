@@ -1255,6 +1255,88 @@ async function testBackOffice() {
     /ตัวเลือกหน้ารายการไม่ถูกต้อง/,
   );
   console.log("Back Office Property Catalog list/create smoke passed");
+
+  const projectPath = "/th/back-office/projects";
+  const projectForm = await (
+    await fetch(web + projectPath + "/new", { headers: { cookie: catalogManagerCookie } })
+  ).text();
+  assert.match(projectForm, /id="project-nameTh"/);
+  assert.match(projectForm, /id="project-nameEn"/);
+  assert.doesNotMatch(projectForm, /<input[^>]*name="projectCode"/);
+  assert.match(
+    await (await fetch(web + projectPath, { headers: { cookie: viewerCookie } })).text(),
+    /คุณไม่มีสิทธิ์จัดการโครงการ/,
+  );
+  assert.match(
+    await (await fetch(web + projectPath + "/new", { headers: { cookie: viewerCookie } })).text(),
+    /คุณไม่มีสิทธิ์จัดการโครงการ/,
+  );
+  const guestProject = await fetch(web + projectPath + "/new", { redirect: "manual" });
+  if (guestProject.status === 307) assert.match(guestProject.headers.get("location"), /sign-in/);
+  else {
+    assert.equal(guestProject.status, 200);
+    assert.match(await guestProject.text(), /http-equiv="refresh"[^>]*sign-in/);
+  }
+  const projectBody = { nameTh: "Demo โครงการ BFF smoke", nameEn: "Demo Project BFF smoke" };
+  const postProject = (input, cookie = catalogManagerCookie, origin = web) =>
+    fetch(web + "/api/projects", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(input),
+    });
+  assert.equal((await postProject(projectBody, "", "https://cross-origin.invalid")).status, 403);
+  assert.equal((await postProject(projectBody, "")).status, 401);
+  assert.equal((await postProject(projectBody, viewerCookie)).status, 403);
+  assert.equal(
+    (
+      await fetch(web + "/api/projects", {
+        method: "POST",
+        headers: { origin: web, cookie: catalogManagerCookie },
+        body: "{}",
+      })
+    ).status,
+    415,
+  );
+  assert.equal((await postProject({ ...projectBody, padding: "x".repeat(5000) })).status, 413);
+  for (const input of [
+    { nameTh: "ไทย" },
+    { nameEn: "English" },
+    { ...projectBody, nameEn: " " },
+    { ...projectBody, projectCode: "PJ-23456789" },
+    { ...projectBody, createdById: randomUUID() },
+  ])
+    assert.equal((await postProject(input)).status, 400);
+  const savedProject = await postProject(projectBody);
+  assert.equal(savedProject.status, 201);
+  assert.equal(await savedProject.text(), "");
+  assert.equal(savedProject.headers.get("cache-control"), "no-store");
+  const projectHtml = await (
+    await fetch(web + projectPath + "?created=1&pageSize=100", {
+      headers: { cookie: catalogManagerCookie },
+    })
+  ).text();
+  assert.match(projectHtml, /บันทึกโครงการแล้ว/);
+  assert.match(projectHtml, /Demo Project BFF smoke/);
+  assert.match(projectHtml, /Catalog Manager smoke fixture/);
+  const projectRow = Array.from(
+    projectHtml.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs),
+    ([, value]) => value,
+  ).find((row) => row.includes("Demo Project BFF smoke"));
+  assert.ok(projectRow);
+  assert.doesNotMatch(
+    projectRow,
+    /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i,
+  );
+  assert.match(
+    await (
+      await fetch(web + projectPath + "?page=1&page=2", {
+        headers: { cookie: catalogManagerCookie },
+      })
+    ).text(),
+    /ตัวเลือกหน้ารายการไม่ถูกต้อง/,
+  );
+  assert.equal((await fetch(web + "/en/back-office/projects", { redirect: "manual" })).status, 308);
+  console.log("Back Office Project list/create smoke passed");
 }
 
 try {

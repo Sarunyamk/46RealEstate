@@ -5,24 +5,17 @@ import { z } from "zod";
 import { backOfficePageQuery } from "@/features/identity/back-office-table-query";
 import { propertyTypeChoicePageSchema } from "@/features/property-schema/forms/property-type-choice.schema";
 import { createCatalogProperty, fetchCatalogTypes } from "@/server/api/properties";
-import { isSameOrigin, privateResponse, readJsonMutation } from "@/server/auth/bff";
+import { privateResponse } from "@/server/auth/bff";
+import { postCatalogMutation } from "./catalog-mutation";
 import { requestSessionToken } from "@/server/auth/session";
-const MAX_CATALOG_BODY_BYTES = 4096;
 const mutationStatuses = new Set([201, 400, 401, 403, 404, 409, 415, 503]);
 const choicesQuery = z.strictObject(backOfficePageQuery);
 export async function postProperty(request: NextRequest) {
-  if (!isSameOrigin(request)) return privateResponse(403);
-  const token = requestSessionToken(request);
-  if (!token) return privateResponse(401);
-  const parsed = await readJsonMutation(request, MAX_CATALOG_BODY_BYTES);
-  if (!parsed.ok) return privateResponse(parsed.status);
-  try {
-    const result = await createCatalogProperty(parsed.body as CreatePropertyData["body"], token);
-    const status = result.response?.status;
-    return privateResponse(status && mutationStatuses.has(status) ? status : 503);
-  } catch {
-    return privateResponse(503);
-  }
+  return postCatalogMutation(
+    request,
+    (body, token) => createCatalogProperty(body as CreatePropertyData["body"], token),
+    mutationStatuses,
+  );
 }
 export async function getCatalogTypeChoices(request: NextRequest) {
   const token = requestSessionToken(request);

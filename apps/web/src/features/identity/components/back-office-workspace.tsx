@@ -5,6 +5,8 @@ import { backOfficeMessages } from "@/i18n/messages/back-office/th";
 import { siteName } from "@/site";
 import { propertyCatalogPath } from "@/features/property-catalog/property-catalog-routes";
 import { propertyCatalogMessages } from "@/i18n/messages/back-office/property-catalog.th";
+import { projectMessages } from "@/i18n/messages/back-office/project.th";
+import { projectsPath } from "@/features/property-catalog/project-routes";
 import { propertyTypesPath } from "@/features/property-schema/property-type-routes";
 import { attributeDefinitionsPath } from "@/features/property-schema/attribute-definition-routes";
 import { propertySchemaMessages } from "@/i18n/messages/back-office/property-schema.th";
@@ -18,7 +20,14 @@ export function BackOfficeWorkspace({
   showSignOut = true,
 }: {
   children: ReactNode;
-  active: "overview" | "users" | "audit" | "propertyTypes" | "attributes" | "properties";
+  active:
+    | "overview"
+    | "users"
+    | "audit"
+    | "propertyTypes"
+    | "attributes"
+    | "properties"
+    | "projects";
   showSignOut?: boolean;
 }) {
   const { backOffice, accounts, audit } = backOfficeMessages;
@@ -27,6 +36,7 @@ export function BackOfficeWorkspace({
     users: { label: accounts.heading, href: accountListPath() },
     audit: { label: audit.heading, href: auditEventsPath },
     properties: { label: propertyCatalogMessages.heading, href: propertyCatalogPath },
+    projects: { label: projectMessages.heading, href: projectsPath },
     propertyTypes: { label: propertySchemaMessages.heading, href: propertyTypesPath },
     attributes: { label: attributeDefinitionMessages.heading, href: attributeDefinitionsPath },
   };
