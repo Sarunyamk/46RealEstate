@@ -15,7 +15,7 @@ import {
 import {
   PROPERTY_CATALOG_ROLES,
   PROPERTY_CATALOG_MAX_PAGE,
-  PROPERTY_CODE_ATTEMPTS,
+  CATALOG_CODE_ATTEMPTS,
 } from "./property-catalog.constants.js";
 import {
   propertyInputSchema,
@@ -23,6 +23,11 @@ import {
   catalogPageSizeSchema,
   type PropertyInput,
 } from "./schemas/property-catalog.schema.js";
+import { projectInputSchema, type ProjectInput } from "./schemas/project.schema.js";
+import {
+  PROJECT_CODE_GENERATOR,
+  type ProjectCodeGeneratorPort,
+} from "./interfaces/project-code-generator.interface.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -30,11 +35,57 @@ export class PropertyCatalogService {
     private readonly users: UserService,
     @Inject(PROPERTY_CATALOG_REPOSITORY) private readonly repository: PropertyCatalogRepositoryPort,
     @Inject(PROPERTY_CODE_GENERATOR) private readonly codes: PropertyCodeGeneratorPort,
+    @Inject(PROJECT_CODE_GENERATOR) private readonly projectCodes: ProjectCodeGeneratorPort,
   ) {}
 
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async createProject({
+    actorId,
+    actorSessionId,
+    correlationId,
+    ...fields
+  }: ProjectInput & CatalogActor & { correlationId: string }) {
+    const parsed = projectInputSchema.safeParse(fields);
+    if (!parsed.success) return { status: "invalid-input" } as const;
+    const result = await this.createWithCode(
+      () => this.projectCodes.next(),
+      (projectCode) =>
+        this.repository.createProject(
+          { ...parsed.data, actorId, actorSessionId, correlationId, projectCode },
+          (context) => this.authorizedRole(context),
+        ),
+    );
+    if (result.status === "created")
+      return {
+        status: "created",
+        record: {
+          ...result.record,
+          createdAt: result.record.createdAt.toISOString(),
+          updatedAt: result.record.updatedAt.toISOString(),
+        },
+      } as const;
+    return result;
+  }
+  async listProjects(actor: CatalogActor, page: CatalogPage) {
+    if (!this.validPage(page)) return { status: "invalid-input" } as const;
+    const result = await this.repository.listProjects(actor, page, (context) =>
+      this.authorizedRole(context),
+    );
+    if (result.status !== "ok") return result;
+    return {
+      status: "ok",
+      data: {
+        ...this.pageEnvelope(page, result.totalItems),
+        items: result.records.map((row) => ({
+          ...row,
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
+        })),
+      },
+    } as const;
   }
   async createProperty({
     actorId,
@@ -44,16 +95,26 @@ export class PropertyCatalogService {
   }: PropertyInput & CatalogActor & { correlationId: string }) {
     const parsed = propertyInputSchema.safeParse(fields);
     if (!parsed.success) return { status: "invalid-input" } as const;
-    for (let attempt = 0; attempt < PROPERTY_CODE_ATTEMPTS; attempt++) {
-      const result = await this.repository.create(
-        { ...parsed.data, actorId, actorSessionId, correlationId, propertyCode: this.codes.next() },
-        (context) => this.authorizedRole(context),
-        (type) => type.archivedAt === null,
-      );
-      if (result.status === "duplicate-code") continue;
-      if (result.status === "created")
-        return { status: "created", record: this.toResponse(result.record) } as const;
-      return result;
+    const result = await this.createWithCode(
+      () => this.codes.next(),
+      (propertyCode) =>
+        this.repository.create(
+          { ...parsed.data, actorId, actorSessionId, correlationId, propertyCode },
+          (context) => this.authorizedRole(context),
+          (type) => type.archivedAt === null,
+        ),
+    );
+    if (result.status === "created")
+      return { status: "created", record: this.toResponse(result.record) } as const;
+    return result;
+  }
+  private async createWithCode<T extends { status: string }>(
+    next: () => string,
+    create: (code: string) => Promise<T>,
+  ) {
+    for (let attempt = 0; attempt < CATALOG_CODE_ATTEMPTS; attempt++) {
+      const result = await create(next());
+      if (result.status !== "duplicate-code") return result;
     }
     return { status: "code-unavailable" } as const;
   }

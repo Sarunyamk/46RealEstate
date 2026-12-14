@@ -46,13 +46,15 @@ export const propertyRecordSchema = z.object({
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });
-const pageEnvelope = z.object({
+export const catalogPageEnvelopeSchema = z.object({
   page: catalogPageSchema,
   pageSize: catalogPageSizeSchema,
   totalItems: z.number().int().nonnegative(),
   totalPages: z.number().int().nonnegative().max(PROPERTY_CATALOG_MAX_PAGE),
 });
-export const propertyListSchema = pageEnvelope.extend({ items: z.array(propertyRecordSchema) });
-export const propertyTypeChoicesSchema = pageEnvelope.extend({
+export const propertyListSchema = catalogPageEnvelopeSchema.extend({
+  items: z.array(propertyRecordSchema),
+});
+export const propertyTypeChoicesSchema = catalogPageEnvelopeSchema.extend({
   items: z.array(propertyTypeChoiceSchema),
 });

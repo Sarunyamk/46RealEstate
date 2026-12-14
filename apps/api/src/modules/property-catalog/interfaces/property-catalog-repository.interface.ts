@@ -1,4 +1,5 @@
 import type { PropertyInput } from "../schemas/property-catalog.schema.js";
+import type { ProjectInput } from "../schemas/project.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
 
 export const PROPERTY_CATALOG_REPOSITORY = Symbol("PROPERTY_CATALOG_REPOSITORY");
@@ -28,8 +29,27 @@ export interface PropertyRecord {
   updatedAt: Date;
 }
 export type CatalogAuthorization = (context: CapabilityContext) => string | null;
+export interface ProjectRecord {
+  id: string;
+  projectCode: string;
+  nameTh: string;
+  nameEn: string;
+  createdById: string;
+  createdByName: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
 type Denied = { status: "invalid-session" | "forbidden" | "busy" };
 export interface PropertyCatalogRepositoryPort {
+  createProject(
+    input: ProjectInput & CatalogActor & { projectCode: string; correlationId: string },
+    authorize: CatalogAuthorization,
+  ): Promise<Denied | { status: "duplicate-code" } | { status: "created"; record: ProjectRecord }>;
+  listProjects(
+    actor: CatalogActor,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): Promise<Denied | { status: "ok"; records: ProjectRecord[]; totalItems: number }>;
   create(
     input: PropertyInput & CatalogActor & { propertyCode: string; correlationId: string },
     authorize: CatalogAuthorization,

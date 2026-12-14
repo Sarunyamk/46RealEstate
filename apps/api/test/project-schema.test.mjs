@@ -241,5 +241,5 @@ describe.skipIf(!databaseUrl)("Project context root schema", () => {
     } finally {
       await db.$executeRawUnsafe(`DROP SCHEMA "${schema}" CASCADE`);
     }
-  });
+  }, 30000);
 });

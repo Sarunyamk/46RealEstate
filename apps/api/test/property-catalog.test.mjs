@@ -8,7 +8,7 @@ import { PASSWORD_HASHER } from "../dist/platform/password-hasher/interfaces/pas
 import { AuthService } from "../dist/modules/auth/auth.service.js";
 import { PropertyCatalogService } from "../dist/modules/property-catalog/property-catalog.service.js";
 import { PROPERTY_CODE_GENERATOR } from "../dist/modules/property-catalog/interfaces/property-code-generator.interface.js";
-import { PROPERTY_CODE_ATTEMPTS } from "../dist/modules/property-catalog/property-catalog.constants.js";
+import { CATALOG_CODE_ATTEMPTS } from "../dist/modules/property-catalog/property-catalog.constants.js";
 import { PropertySchemaService } from "../dist/modules/property-schema/property-schema.service.js";
 import { ensureInternalRole } from "./fixtures/internal-role.mjs";
 
@@ -321,7 +321,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
       const marker = "Demo collision exhaustion " + randomUUID();
       generate.mockReset().mockReturnValue(first.propertyCode);
       expect((await request("admin", body({ internalName: marker }))).status).toBe(503);
-      expect(generate).toHaveBeenCalledTimes(PROPERTY_CODE_ATTEMPTS);
+      expect(generate).toHaveBeenCalledTimes(CATALOG_CODE_ATTEMPTS);
       expect(await db.property.count({ where: { internalName: marker } })).toBe(0);
       expect(
         await db.auditEvent.count({ where: { action: "property.created", targetId: first.id } }),

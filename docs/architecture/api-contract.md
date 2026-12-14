@@ -155,6 +155,10 @@ Next exposes private `GET`/`PUT /api/users/{userId}/property-schema-grant` throu
 
 Next renders the private Thai Catalog list/create screens using the generated server client. Browser creation uses `POST /api/properties` with same-origin/session checks and a 4096-byte JSON limit; success is empty `201` with `no-store`. The type picker uses private `GET /api/properties/type-choices`, projecting only IDs, bilingual names and page totals from the Catalog-scoped endpoint. Nest remains authoritative for type eligibility and creation. The form preserves exact decimal strings and does not accept a user-supplied Property Code or creator. It prevents concurrent submissions but does not automatically retry POST: an uncertain result asks the operator to check the register before retrying. Success navigation and past-end page correction preserve the creation notice; archived type names remain readable in existing rows.
 
+## Project context create and list
+
+`POST /api/v1/admin/projects` requires both trimmed Thai and English names and returns `201` with server-owned immutable PJ code, creator identity/current display name and timestamps. It rejects unknown identity/workflow fields and commits `project.created` atomically; duplicate codes retry at most five times, exhaustion returns `503`. `GET` on the same path returns only non-archived Projects, ordered by createdAt/id descending with a consistent count and bounded Catalog pagination. Both endpoints use the existing Catalog role/capability policy and recheck the active session under account/session locks. Responses are private/no-store with no creator contact details. No Building, Property assignment or publication is created. Exact schemas are owned by OpenAPI and its generated client.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

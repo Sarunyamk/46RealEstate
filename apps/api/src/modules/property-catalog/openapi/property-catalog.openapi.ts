@@ -52,7 +52,7 @@ export function ApiCreateProperty() {
     ApiResponse({ status: 415, content: problemDetailsContent }),
   );
 }
-function ApiCatalogPagination() {
+export function ApiCatalogPagination() {
   return applyDecorators(
     ApiQuery({ name: "page", required: false, schema: openApiOutput(catalogPageSchema) }),
     ApiQuery({ name: "pageSize", required: false, schema: openApiOutput(catalogPageSizeSchema) }),

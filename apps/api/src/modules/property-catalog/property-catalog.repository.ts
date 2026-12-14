@@ -3,22 +3,88 @@ import { Prisma } from "#api/generated/prisma/client";
 import { PrismaService } from "#api/platform/database/prisma.service";
 import type {
   CatalogActor,
+  CatalogPage,
   CatalogAuthorization,
   PropertyCatalogRepositoryPort,
 } from "./interfaces/property-catalog-repository.interface.js";
 import {
   PROPERTY_CATALOG_MANAGE_CAPABILITY,
   PROPERTY_CREATED_ACTION,
+  PROJECT_CREATED_ACTION,
 } from "./property-catalog.constants.js";
 import {
   propertySelect,
   catalogTypeSelect,
   toPropertyRecord,
 } from "./persistence/property.projection.js";
+import { projectSelect, toProjectRecord } from "./persistence/project.projection.js";
 
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  createProject(
+    input: Parameters<PropertyCatalogRepositoryPort["createProject"]>[0],
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["createProject"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.authorizeActor(tx, input, authorize);
+        if (actor.status !== "authorized") return actor;
+        const now = new Date();
+        const [created] = await tx.project.createManyAndReturn({
+          data: {
+            projectCode: input.projectCode,
+            nameTh: input.nameTh,
+            nameEn: input.nameEn,
+            createdById: input.actorId,
+            createdAt: now,
+            updatedAt: now,
+          },
+          select: projectSelect,
+          skipDuplicates: true,
+        });
+        if (!created) return { status: "duplicate-code" };
+        await tx.auditEvent.create({
+          data: {
+            actorId: input.actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY,
+            action: PROJECT_CREATED_ACTION,
+            targetType: "Project",
+            targetId: created.id,
+            result: "SUCCEEDED",
+            correlationId: input.correlationId,
+            occurredAt: now,
+            safeChanges: { projectCode: created.projectCode },
+          },
+        });
+        return { status: "created", record: toProjectRecord(created, actor.displayName) };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
+
+  listProjects(
+    actor: CatalogActor,
+    { page, pageSize }: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["listProjects"]> {
+    return this.readPage(actor, authorize, async (tx) => {
+      const where = { archivedAt: null };
+      const rows = await tx.project.findMany({
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: { ...projectSelect, createdBy: { select: { displayName: true } } },
+      });
+      return {
+        records: rows.map(({ createdBy, ...row }) => toProjectRecord(row, createdBy.displayName)),
+        totalItems: await tx.project.count({ where }),
+      };
+    });
+  }
 
   create(
     input: Parameters<PropertyCatalogRepositoryPort["create"]>[0],
