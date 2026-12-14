@@ -46,12 +46,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Project Catalog HTTP", () => {
     hash = await app.get(PASSWORD_HASHER).hash(password);
     for (const role of ["superadmin", "admin", "manager"]) {
       const record = await ensureInternalRole(db, role);
-      await db.roleCapability.upsert({
-        where: {
-          roleId_capabilityKey: { roleId: record.id, capabilityKey: "property.catalog.manage" },
-        },
-        create: { roleId: record.id, capabilityKey: "property.catalog.manage" },
-        update: {},
+      await db.roleCapability.createMany({
+        data: [{ roleId: record.id, capabilityKey: "property.catalog.manage" }],
+        skipDuplicates: true,
       });
     }
     for (const role of ["superadmin", "admin", "manager", "agent"]) await account(role, role);

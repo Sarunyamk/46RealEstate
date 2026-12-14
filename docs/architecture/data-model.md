@@ -37,6 +37,10 @@ The implemented `projects` root (migration `20261214070000_project_context_root`
 
 `id`, optional `projectId`, localized name, building facts, public/private coordinates, timestamps.
 
+Under `BUILDING-Q01/Q02/Q03: A`, Building creation requires Thai and English names; the server owns an immutable unique `BL-` code with eight characters from the PR/PJ alphabet and bounded collision retry. Archive retains the code and existing references, forbids new assignments and does not cascade to Property/Listing status. A Building may belong to a Project or stand alone; it does not imply a brokered Property.
+
+The implemented `buildings` root (migration `20261214150000_building_context_root`) stores UUID/code, both names, optional Project reference, creator, createdAt/updatedAt and nullable archivedAt. Creator and Project foreign keys restrict deletion/update; identity/code/creator/creation time are immutable. Names are nonblank display labels and may repeat in different or the same Projects. Building facts, location and Property/Unit associations follow in separate packages. This foundation introduces no HTTP API or production generator. Active-reference eligibility and lifecycle commands belong to later Nest workflows; the schema keeps historical associations intact when a Project is archived.
+
 ### Property
 
 `id`, immutable `propertyCode`, `propertyTypeId`, optional `projectId/buildingId`, canonical area sqm, private/public location and coordinates, optional location override reason, status, creator, timestamps.

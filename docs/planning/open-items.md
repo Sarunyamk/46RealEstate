@@ -183,6 +183,20 @@ Decision IDs:
   - A (แนะนำ): archive ได้ เก็บโครงการและความสัมพันธ์เดิมให้อ่านได้ แต่ห้ามเลือกผูกใหม่; ไม่เปลี่ยนสถานะของทรัพย์หรือ Listing โดยอัตโนมัติ
   - B: ห้าม archive จนไม่มีทรัพย์อ้างอิง
 
+## Phase 2 — Building Context Foundation
+
+Next Project list/create รับแล้ว (`0ede507`) ชุดถัดไปเตรียม Building root schema ก่อน Nest API/Next ตามลำดับ Building เป็นบริบทอาคาร ไม่จำเป็นต้องเป็น Property ที่บริษัทรับฝาก ตาม logical model สามารถมี optional Project หรือเป็น standalone ได้ ขอบเขตเสนอเริ่มจาก identity/code/names/optional project/creator/timestamps/archive; building facts/location และ Property association แยกเป็นชุดตรวจภายหลัง Product Owner ยืนยัน A ทั้งสามข้อแล้ว เริ่ม schema foundation ตามคำตอบด้านล่าง
+
+- [x] `BUILDING-Q01: A` — Confirmed 2026-12-14 — ชื่ออาคารตอนสร้าง
+  - A (แนะนำ): บังคับชื่อไทยและอังกฤษ เช่น “อาคาร A” / “Building A” เพื่อสอดคล้องกับ Project และ Public สองภาษา
+  - B: บังคับเฉพาะชื่อไทย อังกฤษเติมภายหลัง
+- [x] `BUILDING-Q02: A` — Confirmed 2026-12-14 — รหัสอาคาร
+  - A (แนะนำ): ระบบสร้าง immutable unique `BL-` + 8 ตัวจาก alphabet เดียวกับ PR/PJ, bounded collision retry และเก็บรหัสไว้หลัง archive
+  - B: เจ้าหน้าที่กรอกรหัสเอง โดยต้องไม่ซ้ำและแก้ย้อนหลังไม่ได้
+- [x] `BUILDING-Q03: A` — Confirmed 2026-12-14 — เลิกใช้อาคารที่มีทรัพย์อ้างอิง
+  - A (แนะนำ): archive ได้ คงความสัมพันธ์เดิมให้อ่านได้ แต่ห้ามเลือกผูกใหม่ ไม่เปลี่ยนสถานะ Property/Listing โดยอัตโนมัติ
+  - B: ห้าม archive จนไม่มีทรัพย์อ้างอิง
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline
