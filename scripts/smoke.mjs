@@ -1337,6 +1337,191 @@ async function testBackOffice() {
   );
   assert.equal((await fetch(web + "/en/back-office/projects", { redirect: "manual" })).status, 308);
   console.log("Back Office Project list/create smoke passed");
+
+  const buildingPath = "/th/back-office/buildings";
+  const buildingForm = await (
+    await fetch(web + buildingPath + "/new", { headers: { cookie: catalogManagerCookie } })
+  ).text();
+  for (const id of ["building-nameTh", "building-nameEn", "building-projectId"])
+    assert.ok(buildingForm.includes(`id="${id}"`));
+  assert.match(buildingForm, /อาคารเดี่ยว/);
+  assert.doesNotMatch(buildingForm, /<input[^>]*name="buildingCode"/);
+  for (const suffix of ["", "/new"])
+    assert.match(
+      await (
+        await fetch(web + buildingPath + suffix, { headers: { cookie: viewerCookie } })
+      ).text(),
+      /คุณไม่มีสิทธิ์จัดการอาคาร/,
+    );
+  const guestBuilding = await fetch(web + buildingPath + "/new", { redirect: "manual" });
+  if (guestBuilding.status === 307) assert.match(guestBuilding.headers.get("location"), /sign-in/);
+  else {
+    assert.equal(guestBuilding.status, 200);
+    assert.match(await guestBuilding.text(), /http-equiv="refresh"[^>]*sign-in/);
+  }
+  const buildingOptionsUrl = web + "/api/buildings/project-choices?pageSize=100";
+  assert.equal((await fetch(buildingOptionsUrl)).status, 401);
+  assert.equal(
+    (await fetch(buildingOptionsUrl, { headers: { cookie: viewerCookie } })).status,
+    403,
+  );
+  const buildingOptions = await fetch(buildingOptionsUrl, {
+    headers: { cookie: catalogManagerCookie },
+  });
+  assert.equal(buildingOptions.status, 200);
+  assert.equal(buildingOptions.headers.get("cache-control"), "no-store");
+  const buildingChoices = await buildingOptions.json();
+  assert.deepEqual(Object.keys(buildingChoices).sort(), ["items", "page", "totalPages"]);
+  assert.ok(
+    buildingChoices.items.every((item) => Object.keys(item).sort().join(",") === "id,label"),
+  );
+  const buildingProject = buildingChoices.items.find((item) =>
+    item.label.includes(projectBody.nameTh),
+  );
+  assert.ok(buildingProject);
+  assert.equal(
+    (
+      await fetch(buildingOptionsUrl + "&page=1&page=2", {
+        headers: { cookie: catalogManagerCookie },
+      })
+    ).status,
+    400,
+  );
+  const buildingBody = {
+    nameTh: "Demo อาคาร BFF smoke",
+    nameEn: "Demo Building BFF smoke",
+    projectId: buildingProject.id,
+  };
+  const postBuilding = (input, cookie = catalogManagerCookie, origin = web) =>
+    fetch(web + "/api/buildings", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(input),
+    });
+  assert.equal((await postBuilding(buildingBody, "", "https://cross-origin.invalid")).status, 403);
+  assert.equal((await postBuilding(buildingBody, "")).status, 401);
+  assert.equal((await postBuilding(buildingBody, viewerCookie)).status, 403);
+  assert.equal(
+    (
+      await fetch(web + "/api/buildings", {
+        method: "POST",
+        headers: { origin: web, cookie: catalogManagerCookie },
+        body: "{}",
+      })
+    ).status,
+    415,
+  );
+  assert.equal((await postBuilding({ ...buildingBody, padding: "x".repeat(5000) })).status, 413);
+  for (const input of [
+    { nameTh: "ไทย" },
+    { ...buildingBody, nameEn: " " },
+    { ...buildingBody, projectId: "bad" },
+    { ...buildingBody, buildingCode: "BL-23456789" },
+    { ...buildingBody, createdById: randomUUID() },
+  ])
+    assert.equal((await postBuilding(input)).status, 400);
+  assert.equal((await postBuilding({ ...buildingBody, projectId: randomUUID() })).status, 404);
+  const savedBuilding = await postBuilding(buildingBody);
+  assert.equal(savedBuilding.status, 201);
+  assert.equal(await savedBuilding.text(), "");
+  assert.equal(savedBuilding.headers.get("cache-control"), "no-store");
+  assert.equal(
+    (
+      await postBuilding({
+        nameTh: "Demo อาคารเดี่ยว BFF",
+        nameEn: "Demo Standalone BFF",
+        projectId: null,
+      })
+    ).status,
+    201,
+  );
+  const buildingFixtureDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  try {
+    await buildingFixtureDb.project.update({
+      where: { id: buildingProject.id },
+      data: { archivedAt: new Date() },
+    });
+  } finally {
+    await buildingFixtureDb.$disconnect();
+  }
+  assert.equal((await postBuilding(buildingBody)).status, 409);
+  const buildingHtml = await (
+    await fetch(web + buildingPath + "?created=1&pageSize=100", {
+      headers: { cookie: catalogManagerCookie },
+    })
+  ).text();
+  assert.match(buildingHtml, /บันทึกอาคารแล้ว/);
+  assert.match(buildingHtml, /Demo Building BFF smoke/);
+  assert.match(buildingHtml, /โครงการเลิกใช้แล้ว/);
+  assert.match(buildingHtml, /Catalog Manager smoke fixture/);
+  const buildingRow = Array.from(
+    buildingHtml.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs),
+    ([, value]) => value,
+  ).find((row) => row.includes("Demo Building BFF smoke"));
+  assert.ok(buildingRow);
+  assert.doesNotMatch(
+    buildingRow,
+    /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i,
+  );
+  assert.match(
+    await (
+      await fetch(web + buildingPath + "?page=1&page=2", {
+        headers: { cookie: catalogManagerCookie },
+      })
+    ).text(),
+    /ตัวเลือกหน้ารายการไม่ถูกต้อง/,
+  );
+  assert.equal(
+    (await fetch(web + "/en/back-office/buildings", { redirect: "manual" })).status,
+    308,
+  );
+  const emptyBuildingDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  const activeBuildingRows = await emptyBuildingDb.building.findMany({
+    where: { archivedAt: null },
+    select: { id: true, updatedAt: true },
+  });
+  const activeProjectRows = await emptyBuildingDb.project.findMany({
+    where: { archivedAt: null },
+    select: { id: true, updatedAt: true },
+  });
+  try {
+    await emptyBuildingDb.building.updateMany({
+      where: { id: { in: activeBuildingRows.map((row) => row.id) } },
+      data: { archivedAt: new Date() },
+    });
+    assert.match(
+      await (await fetch(web + buildingPath, { headers: { cookie: catalogManagerCookie } })).text(),
+      /ยังไม่มีอาคาร/,
+    );
+    await emptyBuildingDb.project.updateMany({
+      where: { id: { in: activeProjectRows.map((row) => row.id) } },
+      data: { archivedAt: new Date() },
+    });
+    const noProjectsForm = await (
+      await fetch(web + buildingPath + "/new", { headers: { cookie: catalogManagerCookie } })
+    ).text();
+    assert.match(noProjectsForm, /ไม่มีโครงการให้เลือก/);
+    assert.match(noProjectsForm, /id="building-nameTh"/);
+    assert.match(noProjectsForm, /data-slot="skeleton"/);
+    assert.match(noProjectsForm, /กำลังโหลดอาคาร/);
+  } finally {
+    for (const row of activeProjectRows)
+      await emptyBuildingDb.project.update({
+        where: { id: row.id },
+        data: { archivedAt: null, updatedAt: row.updatedAt },
+      });
+    for (const row of activeBuildingRows)
+      await emptyBuildingDb.building.update({
+        where: { id: row.id },
+        data: { archivedAt: null, updatedAt: row.updatedAt },
+      });
+    await emptyBuildingDb.$disconnect();
+  }
+  console.log("Back Office Building list/create smoke passed");
 }
 
 try {
