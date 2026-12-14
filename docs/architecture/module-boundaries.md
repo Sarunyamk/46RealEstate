@@ -97,7 +97,11 @@ Search index -> become authoritative write source
 - Transactions that require writes across owned tables use an explicit application orchestration and transaction boundary, not nested repository side effects
 - Circular module dependency is a design failure to resolve, not a reason to use `forwardRef` by default
 
-## 6. Review Questions for Every New Capability
+## 6. Catalog Reference Read Models
+
+Property Catalog persistence owns bounded read projections of Property Type identity/Thai-English names/archive state and Identity actor/session/role/capability facts and current creator display names for its transaction boundary. These projections never write the owning modules' data or expose Prisma types across modules. Catalog uses the public Identity `roleFromCapabilityContext` application decision, then applies its own eligible-role policy; it does not duplicate ALLOW/DENY rules. Keeping reads on the transaction connection avoids extra pool acquisition while row locks are held. Actor/session and referenced-type locks serialize relevant concurrent changes. Catalog writes only its Property aggregate and the required atomic Audit Event; Property Schema remains the only writer of its types/definitions.
+
+## 7. Review Questions for Every New Capability
 
 1. Which Module owns the truth and invariant?
 2. Is this a synchronous requirement or an after-commit side effect?

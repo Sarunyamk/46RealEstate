@@ -149,6 +149,14 @@ Next exposes private `GET`/`PUT /api/users/{userId}/property-schema-grant` throu
 
 ## Versioning
 
+## Property Catalog intake and list
+
+`POST /api/v1/admin/properties` creates an independently brokered draft from internal name, active Property Type and optional exact decimal area/legacy reference. The server supplies immutable `PR-` + eight non-confusing random characters, creator and timestamps. Code collisions retry at most five times; exhaustion returns `503` without inserting another record. Creation and `property.created` Audit Event commit together. Unknown identity/workflow/publication fields are rejected. Missing types return `404`; archived types return `409`.
+
+`GET /api/v1/admin/properties` returns non-archived records with current type names/archive flags and `createdByName`, the current creator display name rather than contact information. It preserves immutable creator identity separately. Results sort by createdAt/id descending and share a snapshot with the authorized count. `GET /api/v1/admin/properties/property-type-choices` exposes only active type identity and Thai/English names for Catalog intake, without granting Schema access. These private no-store endpoints require active Admin/Superadmin/Manager with `property.catalog.manage`; page/pageSize are bounded. OpenAPI owns exact schemas and generated operations. They create no Listing or public publication.
+
+## API version policy
+
 - Start with `/v1`; additive compatible changes stay in v1.
 - Breaking public/admin contract changes require migration/deprecation plan and generated-client update.
 - CSV templates are independently versioned and rejected with actionable guidance when unsupported.

@@ -1752,3 +1752,227 @@ export type CreateAttributeDefinitionResponses = {
 };
 
 export type CreateAttributeDefinitionResponse = CreateAttributeDefinitionResponses[keyof CreateAttributeDefinitionResponses];
+
+export type ListPropertiesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties';
+};
+
+export type ListPropertiesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ListPropertiesError = ListPropertiesErrors[keyof ListPropertiesErrors];
+
+export type ListPropertiesResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            propertyCode: string;
+            internalName: string;
+            propertyType: {
+                id: string;
+                nameTh: string;
+                nameEn: string;
+                archived: boolean;
+            };
+            legacyReference: string | null;
+            areaSqm: string | null;
+            createdById: string;
+            createdByName: string;
+            createdAt: string;
+            updatedAt: string;
+        }>;
+    };
+};
+
+export type ListPropertiesResponse = ListPropertiesResponses[keyof ListPropertiesResponses];
+
+export type CreatePropertyData = {
+    body: {
+        internalName: string;
+        propertyTypeId: string;
+        legacyReference?: string | null;
+        areaSqm?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/properties';
+};
+
+export type CreatePropertyErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Referenced Property Type does not exist
+     */
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    /**
+     * Referenced Property Type is archived
+     */
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type CreatePropertyError = CreatePropertyErrors[keyof CreatePropertyErrors];
+
+export type CreatePropertyResponses = {
+    201: {
+        id: string;
+        propertyCode: string;
+        internalName: string;
+        propertyType: {
+            id: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        };
+        legacyReference: string | null;
+        areaSqm: string | null;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+    };
+};
+
+export type CreatePropertyResponse = CreatePropertyResponses[keyof CreatePropertyResponses];
+
+export type PropertyTypeChoicesData = {
+    body?: never;
+    path?: never;
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties/property-type-choices';
+};
+
+export type PropertyTypeChoicesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type PropertyTypeChoicesError = PropertyTypeChoicesErrors[keyof PropertyTypeChoicesErrors];
+
+export type PropertyTypeChoicesResponses = {
+    200: {
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        items: Array<{
+            id: string;
+            nameTh: string;
+            nameEn: string;
+        }>;
+    };
+};
+
+export type PropertyTypeChoicesResponse = PropertyTypeChoicesResponses[keyof PropertyTypeChoicesResponses];

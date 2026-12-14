@@ -43,6 +43,8 @@ The first physical foundation adds only the independently brokered Property root
 
 The implemented `properties` root has a UUID identity, unique immutable business code, internal name, restricted Property Type/creator references, optional legacy reference and `numeric(18,6)` area, creation/update timestamps and nullable archive timestamp. Supplied area must be positive and finite; omitted area remains unknown rather than zero. Names and supplied legacy references cannot be blank. An owned database trigger preserves ID/code/creator/creation time; archived rows retain their code. Migration `20261214030000_property_catalog_root` does not modify existing business rows. Code generation is a later Nest application responsibility; its business format is not implied by the Demo fixture code.
 
+Nest Catalog intake now generates `PR-` codes under `CATALOG-Q04: A` and appends `property.created` atomically. Migration `20261214050000_property_catalog_capability` adds Catalog management to existing Admin/Superadmin/Manager bundles without changing individual overrides. Private read models include current creator display names while preserving immutable creator IDs. See the API contract for intake/list/type-choice behavior; the original schema Demo code is retained as a legacy fixture.
+
 ### Unit
 
 `id`, `propertyId`, immutable `unitCode`, private unit identifier, floor/position where approved, canonical area sqm, status, timestamps. Exact unit number is private by default.

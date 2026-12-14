@@ -164,6 +164,11 @@ Decision IDs:
   - B: เจ้าหน้าที่กรอกรหัสเองและระบบตรวจไม่ให้ซ้ำ
   - ยังไม่ล็อกรูปแบบ prefix/sequence ของรหัสด้วยคำถามนี้
 
+- [x] `CATALOG-Q04: A` — Confirmed 2026-12-14: รูปแบบ business Property Code สำหรับ Nest create workflow
+  - A (แนะนำ): `PR-7K9M2X4Q` — prefix PR ตามด้วยอักษร/ตัวเลขสุ่ม 8 ตัว ตัดตัวอ่านสับสน ตรวจ unique ที่ฐานข้อมูลและรองรับ collision แบบ bounded retry ไม่ใช้รหัสนี้แทน authorization
+  - B: `PR-000001` — รหัสเลขเรียงลำดับ อนุญาตให้มีเลขข้ามจาก rollback/คำขอที่ยกเลิก
+  - Product Owner ยืนยัน A แล้ว ใช้ alphabet 23456789ABCDEFGHJKMNPQRSTUVWXYZ (ไม่ใช้ 0/1/I/L/O) และ retry เมื่อฐานข้อมูลตรวจพบ collision โดยมีขอบเขต Demo fixture เดิมยังไม่ต้องเปลี่ยนรหัสและไม่ใช่รหัสที่ generator สร้าง
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline

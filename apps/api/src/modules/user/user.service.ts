@@ -136,6 +136,10 @@ export class UserService {
 
   async roleWithCapability(userId: string, capabilityKey: string): Promise<string | null> {
     const context = await this.users.findCapabilityContext(userId, capabilityKey);
+    return this.roleFromCapabilityContext(context);
+  }
+
+  roleFromCapabilityContext(context: CapabilityContext | null): string | null {
     return context && this.permitsCapability(context) ? context.actorRole : null;
   }
 

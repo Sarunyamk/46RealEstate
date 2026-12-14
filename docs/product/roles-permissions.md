@@ -54,6 +54,10 @@ Public actors cannot create, edit or publish Property/Listing records.
 - Sensitive data access is least-privilege and audited.
 - There is no Agent commission, sales performance or revenue permission in MVP.
 
+## Property Catalog Authorization
+
+Property Catalog intake/list/Property Type choices use `property.catalog.manage`, with default bundles for Superadmin/Admin/Manager. Agent and other roles cannot access these private Catalog endpoints even with an explicit ALLOW. This is separate from `property.schema.manage`: denying schema management does not remove the ability to select an existing active type and create a draft Property. The existing Manager schema-grant editor does not edit Catalog permissions.
+
 ## Property Schema User Grant
 
 ตาม `GRANT-Q01: A` และ `GRANT-Q02: A` Admin/Superadmin ที่มี `user.grant.manage` จัดการ override ของ `property.schema.manage` ได้เฉพาะบัญชี Manager โดยระงับด้วย DENY หรือคืน role default ด้วยการลบ override ไม่สร้าง ALLOW ผ่าน workflow นี้ ไม่เปลี่ยนบทบาท/สถานะบัญชี และไม่ยกเลิก session/invitation/reset links สิทธิ์ปัจจุบันถูกตรวจใหม่ที่ Nest ทุกคำขอ รวมการเขียน Property Schema ที่ต้อง serialize กับการเปลี่ยน grant การเปลี่ยนจริงและ Audit Event ต้อง commit พร้อมกัน; no-op ไม่เพิ่ม Audit หรือต่อ timestamp กฎ ALLOW ที่มีอยู่เดิมยังใช้กับ authorization ตามปกติ แต่ทำได้เฉพาะลบหรือแทนด้วย DENY ผ่าน workflow นี้
