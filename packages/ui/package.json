@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./mutation-notice": "./src/components/shared/mutation-notice.tsx",
     "./alert-dialog": "./src/components/shadcn/alert-dialog.tsx",
     "./alert-dialog-trigger": "./src/components/shadcn/alert-dialog-trigger.tsx",
     "./alert-dialog-content": "./src/components/shadcn/alert-dialog-content.tsx",

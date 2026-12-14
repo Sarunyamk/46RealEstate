@@ -1,0 +1,32 @@
+import { Skeleton } from "@46/ui/skeleton";
+import { TableSkeleton } from "@46/ui/table-skeleton";
+import { BackOfficeWorkspace } from "@/features/identity/components/back-office-workspace";
+import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
+export function PropertyCatalogLoading({ create = false }: { create?: boolean }) {
+  return (
+    <BackOfficeWorkspace active="properties" showSignOut={false}>
+      <section aria-busy="true" className="grid gap-6">
+        <h1 className="text-3xl font-semibold">{create ? labels.create : labels.heading}</h1>
+        <p role="status" className="sr-only">
+          {labels.loading}
+        </p>
+        {create ? (
+          <div
+            aria-hidden="true"
+            className="grid max-w-2xl gap-5 rounded-xl border border-border bg-card p-6"
+          >
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className="h-20 w-full" />
+            ))}
+          </div>
+        ) : (
+          <>
+            <Skeleton className="h-11 w-48" />
+            <TableSkeleton columns={8} />
+            <Skeleton className="mx-auto h-11 w-64" />
+          </>
+        )}
+      </section>
+    </BackOfficeWorkspace>
+  );
+}

@@ -182,7 +182,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
   });
 
   test("rejects core fields, unknown payload, arbitrary configuration and invalid type-specific constraints", async () => {
-    const before = await db.attributeDefinition.count();
+    const invalidActorScope = { createdById: actors.admin.id };
+    const before = await db.attributeDefinition.count({ where: invalidActorScope });
     const invalid = [
       { key: "property-code" },
       { key: "publication-status" },
@@ -230,7 +231,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
       expect(response.status, JSON.stringify(overrides)).toBe(400);
     }
     expect((await request("admin", body(), "", "text/plain")).status).toBe(415);
-    expect(await db.attributeDefinition.count()).toBe(before);
+    expect(await db.attributeDefinition.count({ where: invalidActorScope })).toBe(before);
     expect(
       (
         await request(

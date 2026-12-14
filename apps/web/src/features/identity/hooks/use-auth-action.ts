@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 
 type AuthError = "denied" | "rateLimited" | "unavailable";
 
@@ -9,6 +9,7 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
 ) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<AuthError | ErrorCode>();
+  const inFlight = useRef(false);
 
   function submit(
     endpoint: string,
@@ -16,14 +17,18 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
     request: RequestInit,
     successStatus: 200 | 201 | 202 | 204 = 204,
   ) {
-    if (pending) return;
+    if (inFlight.current) return;
+    inFlight.current = true;
     setError(undefined);
     startTransition(async () => {
+      let navigating = false;
       try {
         const result = await fetch(endpoint, { ...request, method: request.method ?? "POST" });
         if (result.status === successStatus) {
-          if (typeof destination === "string") window.location.replace(destination);
-          else destination();
+          if (typeof destination === "string") {
+            navigating = true;
+            window.location.replace(destination);
+          } else destination();
           return;
         }
         const mappedError = mapError?.(result.status);
@@ -33,6 +38,8 @@ export function useAuthAction<ErrorCode extends string = AuthError>(
         else setError("unavailable");
       } catch {
         setError("unavailable");
+      } finally {
+        if (!navigating) inFlight.current = false;
       }
     });
   }

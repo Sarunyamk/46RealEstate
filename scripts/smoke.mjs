@@ -47,6 +47,8 @@ async function testBackOffice() {
     await import("../apps/api/dist/modules/audit/audit.constants.js");
   const { PROPERTY_SCHEMA_MANAGE_CAPABILITY } =
     await import("../apps/api/dist/modules/property-schema/property-schema.constants.js");
+  const { PROPERTY_CATALOG_MANAGE_CAPABILITY } =
+    await import("../apps/api/dist/modules/property-catalog/property-catalog.constants.js");
   const {
     ACCOUNT_CREATE_CAPABILITY,
     USER_GRANT_MANAGE_CAPABILITY,
@@ -62,6 +64,7 @@ async function testBackOffice() {
   const email = `${randomUUID()}@example.test`;
   const resetEmail = `${randomUUID()}@example.test`;
   const adminEmail = `${randomUUID()}@example.test`;
+  const catalogManagerEmail = `${randomUUID()}@example.test`;
   const invitedEmail = `${randomUUID()}@example.test`;
   const invitationToken = randomBytes(32).toString("base64url");
   const resetToken = randomBytes(32).toString("base64url");
@@ -106,6 +109,7 @@ async function testBackOffice() {
       INVITATION_ISSUE_CAPABILITY,
       AUDIT_EVENTS_READ_CAPABILITY,
       PROPERTY_SCHEMA_MANAGE_CAPABILITY,
+      PROPERTY_CATALOG_MANAGE_CAPABILITY,
       USER_GRANT_MANAGE_CAPABILITY,
     ];
     await prisma.capability.createMany({
@@ -175,6 +179,26 @@ async function testBackOffice() {
         roleId: agentRole.id,
         status: "ACTIVE",
       })),
+    });
+    const catalogRole = await prisma.role.upsert({
+      where: { key: "manager" },
+      update: {},
+      create: { key: "manager" },
+    });
+    await prisma.internalUser.create({
+      data: {
+        email: catalogManagerEmail,
+        displayName: "Catalog Manager smoke fixture",
+        roleId: catalogRole.id,
+        status: "ACTIVE",
+        passwordHash,
+        grants: {
+          create: [
+            { capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY, effect: "ALLOW" },
+            { capabilityKey: PROPERTY_SCHEMA_MANAGE_CAPABILITY, effect: "DENY" },
+          ],
+        },
+      },
     });
     activeAccountCount = await prisma.internalUser.count({
       where: { status: "ACTIVE", role: { key: { in: STAFF_ACCOUNT_ROLES } } },
@@ -1108,6 +1132,129 @@ async function testBackOffice() {
     (await (await readAccounts(archiveLastPagePath)).text()).includes("เก็บประเภททรัพย์เข้าคลังแล้ว"),
   );
   console.log("Back Office Property Type archive smoke passed");
+
+  const catalogPath = "/th/back-office/properties";
+  const catalogGuest = await fetch(web + catalogPath, { redirect: "manual" });
+  if (catalogGuest.status === 307)
+    assert.equal(catalogGuest.headers.get("location"), "/th/back-office/sign-in");
+  else {
+    assert.equal(catalogGuest.status, 200);
+    const html = await catalogGuest.text();
+    assert.match(html, /<meta\b[^>]*http-equiv="refresh"[^>]*sign-in/i);
+    assert.doesNotMatch(html, /<td\b/);
+  }
+  assert.equal(
+    (
+      await fetch(web + catalogPath.replace("/th/", "/en/"), {
+        redirect: "manual",
+        headers: { cookie: adminCookie },
+      })
+    ).status,
+    308,
+  );
+  const catalogTypeResponse = await fetch(api + "/api/v1/admin/property-types", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + adminCookie.slice(adminCookie.indexOf("=") + 1),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      key: "catalog-smoke-" + randomUUID(),
+      group: "RESIDENTIAL",
+      nameTh: "Demo ประเภท Catalog smoke",
+      nameEn: "Demo Catalog smoke",
+    }),
+  });
+  assert.equal(catalogTypeResponse.status, 201);
+  const catalogType = await catalogTypeResponse.json();
+  const catalogManagerLogin = await requestLogin(web, { email: catalogManagerEmail, password });
+  assert.equal(catalogManagerLogin.status, 204);
+  const catalogManagerCookie = catalogManagerLogin.headers.get("set-cookie").split(";", 1)[0];
+  const catalogForm = await (
+    await fetch(web + catalogPath + "/new", { headers: { cookie: catalogManagerCookie } })
+  ).text();
+  assert.match(catalogForm, /id="catalog-internalName"/);
+  assert.match(catalogForm, /id="catalog-propertyTypeId"/);
+  assert.match(catalogForm, /id="catalog-areaSqm"/);
+  assert.doesNotMatch(catalogForm, /<input[^>]*name="propertyCode"/);
+  const deniedCatalog = await (
+    await fetch(web + catalogPath, { headers: { cookie: viewerCookie } })
+  ).text();
+  assert.match(deniedCatalog, /ไม่มีสิทธิ์จัดการทะเบียนทรัพย์/);
+  const catalogBody = {
+    internalName: "Demo Catalog BFF smoke",
+    propertyTypeId: catalogType.id,
+    areaSqm: "35.125",
+    legacyReference: "DEMO-REF",
+  };
+  const postCatalog = (input, cookie = catalogManagerCookie, origin = web) =>
+    fetch(web + "/api/properties", {
+      method: "POST",
+      headers: { origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(input),
+    });
+  assert.equal(
+    (await postCatalog(catalogBody, undefined, "https://cross-origin.invalid")).status,
+    403,
+  );
+  assert.equal((await postCatalog(catalogBody, "")).status, 401);
+  assert.equal((await postCatalog(catalogBody, viewerCookie)).status, 403);
+  assert.equal(
+    (
+      await fetch(web + "/api/properties", {
+        method: "POST",
+        headers: { origin: web, cookie: catalogManagerCookie },
+        body: "{}",
+      })
+    ).status,
+    415,
+  );
+  assert.equal((await postCatalog({ ...catalogBody, padding: "x".repeat(5000) })).status, 413);
+  assert.equal((await postCatalog({ ...catalogBody, createdByName: "Forged" })).status, 400);
+  assert.equal((await postCatalog({ ...catalogBody, areaSqm: 35.125 })).status, 400);
+  assert.equal((await postCatalog({ ...catalogBody, propertyTypeId: randomUUID() })).status, 404);
+  assert.equal((await postCatalog({ ...catalogBody, propertyTypeId: typeRecord.id })).status, 409);
+  const savedCatalog = await postCatalog(catalogBody);
+  assert.equal(savedCatalog.status, 201);
+  assert.equal(await savedCatalog.text(), "");
+  assert.equal(savedCatalog.headers.get("cache-control"), "no-store");
+  const catalogHtml = await (await readAccounts(catalogPath + "?created=1&pageSize=100")).text();
+  assert.match(catalogHtml, /บันทึกทรัพย์ฉบับร่างแล้ว/);
+  assert.match(catalogHtml, /Demo Catalog BFF smoke/);
+  assert.match(catalogHtml, /Catalog Manager smoke fixture/);
+  assert.match(catalogHtml, /35\.125/);
+  const catalogRow = Array.from(
+    catalogHtml.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs),
+    ([, value]) => value,
+  ).find((row) => row.includes("Demo Catalog BFF smoke"));
+  assert.ok(catalogRow);
+  const cells = Array.from(catalogRow.matchAll(/<td\b[^>]*>(.*?)<\/td>/gs), ([, value]) => value);
+  assert.ok(
+    cells.every(
+      (cell) =>
+        !/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(cell),
+    ),
+  );
+  const optionsUrl = web + "/api/properties/type-choices?page=1&pageSize=25";
+  assert.equal((await fetch(optionsUrl)).status, 401);
+  assert.equal((await fetch(optionsUrl, { headers: { cookie: viewerCookie } })).status, 403);
+  const catalogOptions = await fetch(optionsUrl, { headers: { cookie: catalogManagerCookie } });
+  assert.equal(catalogOptions.status, 200);
+  assert.equal(catalogOptions.headers.get("cache-control"), "no-store");
+  const projection = await catalogOptions.json();
+  assert.deepEqual(Object.keys(projection).sort(), ["items", "page", "totalPages"]);
+  assert.ok(
+    projection.items.every((item) => Object.keys(item).sort().join(",") === "id,nameEn,nameTh"),
+  );
+  assert.equal(
+    (await fetch(optionsUrl + "&page=2", { headers: { cookie: catalogManagerCookie } })).status,
+    400,
+  );
+  assert.match(
+    await (await readAccounts(catalogPath + "?page=1&page=2")).text(),
+    /ตัวเลือกหน้ารายการไม่ถูกต้อง/,
+  );
+  console.log("Back Office Property Catalog list/create smoke passed");
 }
 
 try {

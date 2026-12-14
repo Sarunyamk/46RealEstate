@@ -147,15 +147,15 @@ Next forwards Attribute Definition edits through its private same-origin `PUT /a
 
 Next exposes private `GET`/`PUT /api/users/{userId}/property-schema-grant` through the generated client. The GET projection includes only display name, email, account status, role default, override and effective permission. PUT uses the shared account mutation boundary with same-origin/session checks, a 256-byte JSON limit and empty no-store responses preserving approved Nest statuses. The dialog loads current data when opened; stale conflicts reload the record and clear the selection before another confirmation. Next does not decide eligibility or effective permission.
 
-## Versioning
-
 ## Property Catalog intake and list
 
 `POST /api/v1/admin/properties` creates an independently brokered draft from internal name, active Property Type and optional exact decimal area/legacy reference. The server supplies immutable `PR-` + eight non-confusing random characters, creator and timestamps. Code collisions retry at most five times; exhaustion returns `503` without inserting another record. Creation and `property.created` Audit Event commit together. Unknown identity/workflow/publication fields are rejected. Missing types return `404`; archived types return `409`.
 
 `GET /api/v1/admin/properties` returns non-archived records with current type names/archive flags and `createdByName`, the current creator display name rather than contact information. It preserves immutable creator identity separately. Results sort by createdAt/id descending and share a snapshot with the authorized count. `GET /api/v1/admin/properties/property-type-choices` exposes only active type identity and Thai/English names for Catalog intake, without granting Schema access. These private no-store endpoints require active Admin/Superadmin/Manager with `property.catalog.manage`; page/pageSize are bounded. OpenAPI owns exact schemas and generated operations. They create no Listing or public publication.
 
-## API version policy
+Next renders the private Thai Catalog list/create screens using the generated server client. Browser creation uses `POST /api/properties` with same-origin/session checks and a 4096-byte JSON limit; success is empty `201` with `no-store`. The type picker uses private `GET /api/properties/type-choices`, projecting only IDs, bilingual names and page totals from the Catalog-scoped endpoint. Nest remains authoritative for type eligibility and creation. The form preserves exact decimal strings and does not accept a user-supplied Property Code or creator. It prevents concurrent submissions but does not automatically retry POST: an uncertain result asks the operator to check the register before retrying. Success navigation and past-end page correction preserve the creation notice; archived type names remain readable in existing rows.
+
+## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.
 - Breaking public/admin contract changes require migration/deprecation plan and generated-client update.
