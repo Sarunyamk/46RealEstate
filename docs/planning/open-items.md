@@ -169,6 +169,20 @@ Decision IDs:
   - B: `PR-000001` — รหัสเลขเรียงลำดับ อนุญาตให้มีเลขข้ามจาก rollback/คำขอที่ยกเลิก
   - Product Owner ยืนยัน A แล้ว ใช้ alphabet 23456789ABCDEFGHJKMNPQRSTUVWXYZ (ไม่ใช้ 0/1/I/L/O) และ retry เมื่อฐานข้อมูลตรวจพบ collision โดยมีขอบเขต Demo fixture เดิมยังไม่ต้องเปลี่ยนรหัสและไม่ใช่รหัสที่ generator สร้าง
 
+## Phase 2 — Project Context Foundation
+
+ยืนยันคำตอบเมื่อ 2026-12-14 และเริ่มเฉพาะ Project schema/constraints ก่อน Nest API และ Next ตามลำดับ; Building และการเชื่อม Property เป็นชุดตรวจแยกภายหลัง Project เป็นข้อมูลบริบทโครงการ ไม่ใช่ทรัพย์ที่บริษัทรับฝากหรือ Listing
+
+- [x] `PROJECT-Q01: B` — Confirmed 2026-12-14 — ชื่อโครงการตอนสร้าง
+  - A (แนะนำ): บังคับชื่อไทย ชื่ออังกฤษเติมภายหลังได้; ก่อนเผยแพร่ข้อมูล Public สองภาษาต้องมีชื่อครบตาม publication gate
+  - B: บังคับชื่อไทยและอังกฤษตั้งแต่สร้าง
+- [x] `PROJECT-Q02: A` — Confirmed 2026-12-14 — รหัสโครงการ
+  - A (แนะนำ): ระบบสร้าง immutable unique `PJ-` + 8 ตัวจาก alphabet เดียวกับ Property Code, bounded collision retry และเก็บรหัสไว้แม้ archive
+  - B: เจ้าหน้าที่กำหนดรหัสเอง โดยต้องไม่ซ้ำและแก้ย้อนหลังไม่ได้
+- [x] `PROJECT-Q03: A` — Confirmed 2026-12-14 — เลิกใช้โครงการที่มีทรัพย์อ้างอิงแล้ว
+  - A (แนะนำ): archive ได้ เก็บโครงการและความสัมพันธ์เดิมให้อ่านได้ แต่ห้ามเลือกผูกใหม่; ไม่เปลี่ยนสถานะของทรัพย์หรือ Listing โดยอัตโนมัติ
+  - B: ห้าม archive จนไม่มีทรัพย์อ้างอิง
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline

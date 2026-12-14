@@ -73,6 +73,7 @@ model InternalUser {
   role                        Role                         @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdPropertyTypes        PropertyType[]
   createdProperties           Property[]
+  createdProjects             Project[]
   createdAttributeDefinitions AttributeDefinition[]
   createdAttributeVersions    AttributeDefinitionVersion[]
   grants                      UserGrant[]
@@ -177,6 +178,21 @@ model PropertyType {
   properties           Property[]
 
   @@map("property_types")
+}
+
+// Project context foundation; Building/location/Property associations follow separately.
+model Project {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectCode String       @unique(map: "uq_projects_project_code") @map("project_code") @db.VarChar(11)
+  nameTh      String       @map("name_th") @db.VarChar(160)
+  nameEn      String       @map("name_en") @db.VarChar(160)
+  createdById String       @map("created_by_id") @db.Uuid
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt  DateTime?    @map("archived_at") @db.Timestamptz(3)
+  createdBy   InternalUser @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@map("projects")
 }
 
 // First Catalog package: independently brokered assets only.

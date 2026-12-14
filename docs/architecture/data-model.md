@@ -29,6 +29,10 @@ Property
 
 `id`, `code`, localized names, developer optional, public location, status, timestamps.
 
+Under `PROJECT-Q01: B`, both Thai and English Project names are required from creation. `PROJECT-Q02: A` assigns immutable unique `PJ-` + eight characters from `23456789ABCDEFGHJKMNPQRSTUVWXYZ` to the server, with bounded collision retry. Archived Projects retain their codes. `PROJECT-Q03: A` allows archive while keeping existing Property references readable, forbids new assignments to archived Projects and does not change Property or Listing status automatically.
+
+The implemented `projects` root (migration `20261214070000_project_context_root`) stores only identity/code, both names, creator, createdAt/updatedAt and nullable archivedAt. Developer, location, Building and Property associations follow in separately reviewed packages. It introduces no API, code generator or archive workflow yet; assignment policy will be enforced when references are implemented. Nonblank names, the agreed code format, restricted creator references and immutable identity/creator/creation time are database invariants. Display names are not unique identifiers.
+
 ### Building
 
 `id`, optional `projectId`, localized name, building facts, public/private coordinates, timestamps.

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ Nest/Next Property Catalog list/create แล้ว; เตรียม Project/Building context schema เป็นชุดถัดไป โดยยืนยัน field/lifecycle ที่ยังไม่ชัดก่อน implementation
+- Active objective: Product Owner รับ Nest/Next Property Catalog list/create แล้ว; Project root schema/migration รับแล้ว; ชุดถัดไป Nest Project create/list ก่อน Next
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -34,6 +34,8 @@
 ## Next Decision Gate
 
 Product Owner รับ Attribute Definition lifecycle, User Grant ฝั่ง Nest/Next และ Property Catalog root schema แล้ว CATALOG-Q01/Q02/Q03/Q04 เป็น A ทั้งหมดใน [Open Items](./docs/planning/open-items.md#phase-2--property-catalog-foundation) Nest/Next Catalog create/list/type choices รับแล้ว; Project/Building/Unit และรายละเอียดทรัพย์เพิ่มเป็นชุดย่อยต่อไป ดูหลักฐานและจุด Resume ใน [PROGRESS.md](./PROGRESS.md)
+
+Project decisions ยืนยัน `PROJECT-Q01: B`, `PROJECT-Q02: A`, `PROJECT-Q03: A`: ชื่อบังคับสองภาษา ระบบสร้าง immutable PJ code และ archive โดยเก็บ references เดิม ชุด Project root schema รับแล้ว; Building/Property association และการบังคับนโยบาย reference ยังไม่เริ่ม
 
 ## Phase 2 Review Order
 
