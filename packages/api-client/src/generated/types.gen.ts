@@ -1877,6 +1877,98 @@ export type ReadPropertyAttributesResponses = {
 
 export type ReadPropertyAttributesResponse = ReadPropertyAttributesResponses[keyof ReadPropertyAttributesResponses];
 
+export type WritePropertyAttributesData = {
+    body: {
+        expectedPropertyVersion: number;
+        changes: Array<{
+            operation: 'set';
+            definitionId: string;
+            definitionVersionId: string;
+            value: string | boolean | Array<string>;
+        } | {
+            operation: 'clear';
+            definitionId: string;
+        }>;
+    };
+    path: {
+        propertyId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/properties/{propertyId}/attributes';
+};
+
+export type WritePropertyAttributesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    413: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type WritePropertyAttributesError = WritePropertyAttributesErrors[keyof WritePropertyAttributesErrors];
+
+export type WritePropertyAttributesResponses = {
+    200: {
+        propertyId: string;
+        propertyVersion: number;
+        updatedAt: string;
+        changed: boolean;
+    };
+};
+
+export type WritePropertyAttributesResponse = WritePropertyAttributesResponses[keyof WritePropertyAttributesResponses];
+
 export type ArchivePropertyData = {
     body: {
         expectedVersion: number;

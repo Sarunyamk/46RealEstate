@@ -123,6 +123,628 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
 
   const attributes = (id, key = "admin", query = "") =>
     request(key, undefined, query, `/api/v1/admin/properties/${id}/attributes`);
+  const setAttribute = (field, value, versionId = field.version.id) => ({
+    operation: "set",
+    definitionId: field.definition.id,
+    definitionVersionId: versionId,
+    value,
+  });
+  const clearAttribute = (field) => ({ operation: "clear", definitionId: field.definition.id });
+  const writeAttributes = (id, expectedPropertyVersion, changes, key = "admin", extra = {}) =>
+    fetch(base + `/api/v1/admin/properties/${id}/attributes` + (extra.query ?? ""), {
+      method: "PATCH",
+      headers: {
+        "content-type": "application/json",
+        ...(key ? { authorization: "Bearer " + tokens[key] } : {}),
+        ...extra.headers,
+      },
+      body: JSON.stringify(extra.body ?? { expectedPropertyVersion, changes }),
+    });
+  const currentAttributeRows = (id) =>
+    db.propertyAttributeValue.findMany({ where: { propertyId: id }, orderBy: { id: "asc" } });
+
+  test("blocks unconfirmed type changes with 409 while retaining compatible values and missing-Type behavior", async () => {
+    const own = await createType(),
+      other = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    await writeAttributes(row.id, 1, [setAttribute(field, "Demo retained history")]);
+    const current = await (await propertyDetail(row.id)).json(),
+      before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 2,
+          snapshot: snapshot(current, { propertyTypeId: other.id }),
+        })
+      ).status,
+    ).toBe(409);
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 2,
+          snapshot: snapshot(current, { propertyTypeId: randomUUID() }),
+        })
+      ).status,
+    ).toBe(404);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 2,
+          snapshot: snapshot(current, { internalName: "Demo independent core edit" }),
+        })
+      ).status,
+    ).toBe(200);
+    await writeAttributes(row.id, 3, [clearAttribute(field)]);
+    let detail = await (await propertyDetail(row.id)).json();
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 4,
+          snapshot: snapshot(detail, { propertyTypeId: other.id }),
+        })
+      ).status,
+    ).toBe(200);
+    detail = await (await propertyDetail(row.id)).json();
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 5,
+          snapshot: snapshot(detail, { propertyTypeId: own.id }),
+        })
+      ).status,
+    ).toBe(200);
+    expect((await (await attributes(row.id)).json()).items[0].currentValue).toBeNull();
+    const shared = await attributeField(own.id, "TEXT", {
+        propertyTypes: { create: [{ propertyTypeId: own.id }, { propertyTypeId: other.id }] },
+      }),
+      compatible = await draft({ propertyTypeId: own.id });
+    await writeAttributes(compatible.id, 1, [setAttribute(shared, "Demo compatible")]);
+    const saved = await currentAttributeRows(compatible.id),
+      compatibleDetail = await (await propertyDetail(compatible.id)).json();
+    expect(
+      (
+        await putProperty(compatible.id, {
+          expectedVersion: 2,
+          snapshot: snapshot(compatibleDetail, { propertyTypeId: other.id }),
+        })
+      ).status,
+    ).toBe(200);
+    expect(await currentAttributeRows(compatible.id)).toEqual(saved);
+  });
+
+  test("atomically creates all six Attribute Value types with one version/Audit and safe exact timestamps", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id, bedrooms: 0, floorLabel: "G" });
+    const fields = [],
+      values = [
+        "PRIVATE-ATTRIBUTE-TEXT",
+        "999999999999.999999",
+        false,
+        "garden",
+        ["garden"],
+        "2024-02-29",
+      ];
+    for (const kind of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"])
+      fields.push(await attributeField(own.id, kind));
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const response = await writeAttributes(
+      row.id,
+      1,
+      fields.map((field, i) => setAttribute(field, values[i])),
+      "manager",
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const result = await response.json();
+    expect(result).toMatchObject({ propertyId: row.id, propertyVersion: 2, changed: true });
+    const after = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toEqual({ ...before, version: 2, updatedAt: new Date(result.updatedAt) });
+    const saved = await currentAttributeRows(row.id);
+    expect(saved).toHaveLength(6);
+    for (const value of saved)
+      expect(value).toMatchObject({
+        createdById: actors.manager.id,
+        createdAt: after.updatedAt,
+        updatedAt: after.updatedAt,
+        retiredAt: null,
+      });
+    const audits = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.attributes.updated" },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0].occurredAt).toEqual(after.updatedAt);
+    expect(audits[0].correlationId).toBe(response.headers.get("x-correlation-id"));
+    expect(audits[0].safeChanges).toMatchObject({
+      propertyCode: row.propertyCode,
+      fromVersion: 1,
+      toVersion: 2,
+    });
+    expect(audits[0].safeChanges.changes).toHaveLength(6);
+    expect(JSON.stringify(audits)).not.toContain("PRIVATE-ATTRIBUTE-TEXT");
+    const read = await (await attributes(row.id)).json();
+    expect(read.propertyVersion).toBe(2);
+    for (const [i, field] of fields.entries())
+      expect(
+        read.items.find((item) => item.definitionId === field.definition.id).currentValue.value,
+      ).toEqual(values[i]);
+  });
+
+  test("replaces and explicitly clears values while preserving history and untouched fields", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const text = await attributeField(own.id, "TEXT", {
+        isRequired: true,
+        validation: { minLength: 1 },
+      }),
+      bool = await attributeField(own.id, "BOOLEAN"),
+      keep = await attributeField(own.id, "NUMBER");
+    expect(
+      (
+        await writeAttributes(row.id, 1, [
+          setAttribute(text, "Demo old"),
+          setAttribute(bool, true),
+          setAttribute(keep, "2.000000"),
+        ])
+      ).status,
+    ).toBe(200);
+    const before = await currentAttributeRows(row.id),
+      unchanged = before.find((value) => value.definitionId === keep.definition.id);
+    const response = await writeAttributes(row.id, 2, [
+      setAttribute(text, "Demo new"),
+      clearAttribute(bool),
+    ]);
+    expect(response.status).toBe(200);
+    const result = await response.json(),
+      after = await currentAttributeRows(row.id);
+    expect(result).toMatchObject({ propertyVersion: 3, changed: true });
+    expect(after).toHaveLength(4);
+    for (const old of before.filter((value) => value.id !== unchanged.id))
+      expect(after.find((value) => value.id === old.id)).toEqual({
+        ...old,
+        retiredAt: new Date(result.updatedAt),
+        updatedAt: new Date(result.updatedAt),
+      });
+    expect(after.find((value) => value.id === unchanged.id)).toEqual(unchanged);
+    expect(
+      after.find((value) => value.definitionId === text.definition.id && value.retiredAt === null)
+        .value,
+    ).toBe("Demo new");
+    expect((await writeAttributes(row.id, 3, [clearAttribute(text)])).status).toBe(200); // Draft completeness is not publication validation.
+    expect(
+      (await currentAttributeRows(row.id)).filter((value) => value.retiredAt === null),
+    ).toEqual([unchanged]);
+  });
+
+  test("keeps equivalent numeric/set values and empty clears as true no-ops with stale checks intact", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const number = await attributeField(own.id, "NUMBER"),
+      multi = await attributeField(own.id, "MULTI_SELECT", {
+        options: {
+          create: [
+            { key: "garden", labelTh: "Demo", labelEn: "Demo" },
+            { key: "pool", labelTh: "Demo", labelEn: "Demo" },
+          ],
+        },
+      }),
+      empty = await attributeField(own.id);
+    expect(
+      (
+        await writeAttributes(row.id, 1, [
+          setAttribute(number, "1.00"),
+          setAttribute(multi, ["garden", "pool"]),
+        ])
+      ).status,
+    ).toBe(200);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id),
+      count = await db.auditEvent.count({ where: { targetId: row.id } });
+    const changes = [
+      setAttribute(number, "1"),
+      setAttribute(multi, ["pool", "garden"]),
+      clearAttribute(empty),
+    ];
+    const response = await writeAttributes(row.id, 2, changes);
+    expect(await response.json()).toEqual({
+      propertyId: row.id,
+      propertyVersion: 2,
+      updatedAt: before.updatedAt.toISOString(),
+      changed: false,
+    });
+    expect((await writeAttributes(row.id, 1, changes)).status).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 2, [setAttribute(multi, ["garden", "garden"])])).status,
+    ).toBe(400);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(count);
+  });
+
+  test("requires latest versions for first/re-entry but edits existing saved versions without implicit adoption", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "SINGLE_SELECT");
+    const second = await attributeVersion(field.definition.id, own.id, "SINGLE_SELECT", {
+      version: 2,
+      options: {
+        create: [
+          { key: "pool", labelTh: "Demo", labelEn: "Demo" },
+          { key: "gym", labelTh: "Demo", labelEn: "Demo" },
+        ],
+      },
+    });
+    expect((await writeAttributes(row.id, 1, [setAttribute(field, "garden")])).status).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 1, [setAttribute(field, "pool", second.id)])).status,
+    ).toBe(200);
+    const third = await attributeVersion(field.definition.id, own.id, "SINGLE_SELECT", {
+      version: 3,
+    });
+    expect((await writeAttributes(row.id, 2, [setAttribute(field, "gym", second.id)])).status).toBe(
+      200,
+    );
+    expect(
+      (await writeAttributes(row.id, 3, [setAttribute(field, "garden", third.id)])).status,
+    ).toBe(409);
+    expect((await writeAttributes(row.id, 3, [clearAttribute(field)])).status).toBe(200);
+    expect(
+      (await writeAttributes(row.id, 4, [setAttribute(field, "pool", second.id)])).status,
+    ).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 4, [setAttribute(field, "garden", third.id)])).status,
+    ).toBe(200);
+    const rows = await currentAttributeRows(row.id);
+    expect(rows).toHaveLength(3);
+    expect(rows.filter((value) => value.retiredAt === null)[0]).toMatchObject({
+      value: "garden",
+      definitionVersionId: third.id,
+    });
+  });
+
+  test("allows only clearing deprecated definitions and preserves archived type references", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "NUMBER");
+    await db.propertyType.update({ where: { id: own.id }, data: { archivedAt: new Date() } });
+    expect((await writeAttributes(row.id, 1, [setAttribute(field, "1")])).status).toBe(200);
+    await db.attributeDefinition.update({
+      where: { id: field.definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    expect((await writeAttributes(row.id, 2, [setAttribute(field, "1.00")])).status).toBe(409);
+    expect((await writeAttributes(row.id, 2, [clearAttribute(field)])).status).toBe(200);
+    expect((await writeAttributes(row.id, 3, [setAttribute(field, "2")])).status).toBe(409);
+    expect(await (await writeAttributes(row.id, 3, [clearAttribute(field)])).json()).toMatchObject({
+      changed: false,
+      propertyVersion: 3,
+    });
+    expect((await currentAttributeRows(row.id))[0].value).toBe("1");
+  });
+
+  test("rejects strict transport/identity/query/media/size violations without changing state", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    const change = setAttribute(field, "Demo"),
+      before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    for (const body of [
+      { expectedPropertyVersion: 1, changes: [] },
+      { expectedPropertyVersion: 0, changes: [change] },
+      { expectedPropertyVersion: 1, changes: [change], createdById: actors.admin.id },
+      { expectedPropertyVersion: 1, changes: [{ ...change, value: null }] },
+      { expectedPropertyVersion: 1, changes: [{ ...change, retiredAt: new Date().toISOString() }] },
+      {
+        expectedPropertyVersion: 1,
+        changes: [change, { ...change, definitionId: change.definitionId.toUpperCase() }],
+      },
+      { expectedPropertyVersion: 1, changes: [{ ...clearAttribute(field), value: "forged" }] },
+      {
+        expectedPropertyVersion: 1,
+        changes: Array.from({ length: 101 }, () => ({
+          operation: "clear",
+          definitionId: randomUUID(),
+        })),
+      },
+    ])
+      expect((await writeAttributes(row.id, 1, [change], "admin", { body })).status).toBe(400);
+    expect((await writeAttributes(row.id, 1, [change], "admin", { query: "?page=1" })).status).toBe(
+      400,
+    );
+    expect((await writeAttributes("bad", 1, [change])).status).toBe(400);
+    expect(
+      (
+        await writeAttributes(row.id, 1, [change], "admin", {
+          headers: { "content-type": "text/plain" },
+        })
+      ).status,
+    ).toBe(415);
+    expect(
+      (await writeAttributes(row.id, 1, [setAttribute(field, "x".repeat(120000))])).status,
+    ).toBe(413);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual([]);
+  });
+
+  test("rejects an entire batch when any member is invalid, missing, stale or inapplicable", async () => {
+    const own = await createType(),
+      other = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      good = await attributeField(own.id),
+      number = await attributeField(own.id, "NUMBER"),
+      foreign = await attributeField(other.id);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    for (const [bad, status] of [
+      [setAttribute(number, "bad"), 400],
+      [setAttribute(foreign, "Demo"), 409],
+      [{ ...setAttribute(number, "1"), definitionVersionId: randomUUID() }, 409],
+      [{ operation: "clear", definitionId: randomUUID() }, 404],
+    ]) {
+      expect(
+        (await writeAttributes(row.id, 1, [setAttribute(good, "PRIVATE-ATOMIC-VALUE"), bad]))
+          .status,
+      ).toBe(status);
+      expect(await currentAttributeRows(row.id)).toEqual([]);
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    }
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: "property.attributes.updated" },
+      }),
+    ).toBe(0);
+    for (const [kind, value] of [
+      ["TEXT", 123],
+      ["NUMBER", 0],
+      ["BOOLEAN", "false"],
+      ["SINGLE_SELECT", "unknown"],
+      ["MULTI_SELECT", ["garden", "garden"]],
+      ["DATE", "2023-02-29"],
+    ]) {
+      const field = await attributeField(own.id, kind);
+      expect((await writeAttributes(row.id, 1, [setAttribute(field, value)])).status).toBe(400);
+    }
+  });
+
+  test("enforces Catalog authorization before writes, no-ops and missing-resource lookup", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    expect((await writeAttributes(row.id, 1, [setAttribute(field, "Demo")], "")).status).toBe(401);
+    for (const key of ["agent", "other", "denied"]) {
+      expect((await writeAttributes(row.id, 1, [clearAttribute(field)], key)).status).toBe(403);
+      expect(
+        (await writeAttributes(randomUUID(), 1, [setAttribute(field, "Demo")], key)).status,
+      ).toBe(403);
+    }
+    expect((await writeAttributes(randomUUID(), 1, [clearAttribute(field)])).status).toBe(404);
+    const actor = await actorInput("admin"),
+      another = await actorInput("manager");
+    expect(
+      await catalog.writePropertyAttributes({
+        ...actor,
+        actorSessionId: another.actorSessionId,
+        propertyId: row.id,
+        expectedPropertyVersion: 1,
+        changes: [clearAttribute(field)],
+      }),
+    ).toMatchObject({ status: "invalid-session" });
+    expect(
+      (await writeAttributes(row.id, 1, [setAttribute(field, "Demo")], "manager")).status,
+    ).toBe(200);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await writeAttributes(row.id, 2, [clearAttribute(field)])).status).toBe(409);
+  });
+
+  test("rechecks live grants, role and session after the write guard before a would-be no-op", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id),
+      original = auth.getSession.bind(auth);
+    for (const change of ["grant", "role", "revocation", "expiry", "disabled"]) {
+      const key = "attribute-write-live-" + change;
+      await account(key);
+      const session = await original(tokens[key]);
+      const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+        const result = await original(token);
+        if (change === "grant") await grant(key, "DENY");
+        if (change === "role")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { roleId: actors.agent.roleId },
+          });
+        if (change === "revocation")
+          await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+        if (change === "expiry")
+          await db.session.update({
+            where: { id: session.id },
+            data: {
+              createdAt: new Date(Date.now() - 10000),
+              expiresAt: new Date(Date.now() - 1000),
+            },
+          });
+        if (change === "disabled")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { status: "DISABLED" },
+          });
+        return result;
+      });
+      try {
+        expect((await writeAttributes(row.id, 1, [clearAttribute(field)], key)).status).toBe(
+          ["grant", "role"].includes(change) ? 403 : 401,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    }
+    expect(await currentAttributeRows(row.id)).toEqual([]);
+  });
+
+  test("serializes competing attribute writers and competes with core edits on one Property version", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    const responses = await Promise.all([
+      writeAttributes(row.id, 1, [setAttribute(field, "Demo A")]),
+      writeAttributes(row.id, 1, [setAttribute(field, "Demo B")], "manager"),
+    ]);
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(await currentAttributeRows(row.id)).toHaveLength(1);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: "property.attributes.updated" },
+      }),
+    ).toBe(1);
+    const current = await (await propertyDetail(row.id)).json();
+    const raced = await Promise.all([
+      writeAttributes(row.id, 2, [setAttribute(field, "Demo C")]),
+      putProperty(
+        row.id,
+        { expectedVersion: 2, snapshot: snapshot(current, { internalName: "Demo changed core" }) },
+        "manager",
+      ),
+    ]);
+    expect(raced.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({
+      version: 3,
+    });
+  });
+
+  test("holds Definition root locks against concurrent revision and deprecation", async () => {
+    for (const change of ["revision", "deprecation"]) {
+      const own = await createType(),
+        row = await draft({ propertyTypeId: own.id }),
+        field = await attributeField(own.id);
+      let ready, release;
+      const started = new Promise((resolve) => {
+          ready = resolve;
+        }),
+        gate = new Promise((resolve) => {
+          release = resolve;
+        });
+      const mutation = db.$transaction(async (tx) => {
+        await tx.$queryRaw`SELECT id FROM attribute_definitions WHERE id=${field.definition.id}::uuid FOR UPDATE`;
+        if (change === "revision")
+          await tx.attributeDefinitionVersion.create({
+            data: {
+              definitionId: field.definition.id,
+              version: 2,
+              dataType: "TEXT",
+              labelTh: "Demo",
+              labelEn: "Demo",
+              createdById: actors.superadmin.id,
+              propertyTypes: { create: { propertyTypeId: own.id } },
+            },
+          });
+        else
+          await tx.attributeDefinition.update({
+            where: { id: field.definition.id },
+            data: { deprecatedAt: new Date() },
+          });
+        ready();
+        await gate;
+      });
+      await started;
+      const pending = writeAttributes(row.id, 1, [setAttribute(field, "Demo locked")]);
+      let waiting = false;
+      try {
+        for (let attempt = 0; attempt < 40 && !waiting; attempt++) {
+          const [state] =
+            await db.$queryRaw`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE pid<>pg_backend_pid() AND wait_event_type='Lock' AND query LIKE '%attribute_definitions%FOR SHARE%') AS waiting`;
+          waiting = state.waiting;
+          if (!waiting) await setTimeout(20);
+        }
+        expect(waiting).toBe(true);
+      } finally {
+        release();
+        await mutation;
+      }
+      expect((await pending).status).toBe(409);
+      expect(await currentAttributeRows(row.id)).toEqual([]);
+    }
+  });
+
+  test("rolls back Property version, replacement/retirement and Audit after downstream failures", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id),
+      second = await attributeField(own.id);
+    await writeAttributes(row.id, 1, [
+      setAttribute(field, "Demo old"),
+      setAttribute(second, "Demo keep"),
+    ]);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id),
+      actor = await actorInput("admin");
+    const input = {
+      ...actor,
+      propertyId: row.id,
+      expectedPropertyVersion: 2,
+      changes: [setAttribute(field, "PRIVATE-ROLLBACK-VALUE"), clearAttribute(second)],
+    };
+    await expect(
+      catalog.writePropertyAttributes({ ...input, correlationId: "invalid" }),
+    ).rejects.toThrow();
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const transaction = db.$transaction.bind(db);
+    const spy = vi.spyOn(db, "$transaction").mockImplementationOnce((action, options) =>
+      transaction(async (tx) => {
+        const local = vi
+          .spyOn(tx.propertyAttributeValue, "updateMany")
+          .mockResolvedValueOnce({ count: 0 });
+        try {
+          return await action(tx);
+        } finally {
+          local.mockRestore();
+        }
+      }, options),
+    );
+    try {
+      await expect(catalog.writePropertyAttributes(input)).rejects.toThrow(
+        /Locked attribute retirement/,
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: "property.attributes.updated" },
+      }),
+    ).toBe(1);
+  });
+
+  test("permits no-ops at counter exhaustion but rejects real writes and corrupt metadata", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "NUMBER");
+    await writeAttributes(row.id, 1, [setAttribute(field, "1.00")]);
+    await db.property.update({ where: { id: row.id }, data: { version: 2147483647 } });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    expect(
+      await (await writeAttributes(row.id, 2147483647, [setAttribute(field, "1")])).json(),
+    ).toMatchObject({ changed: false, propertyVersion: 2147483647 });
+    expect((await writeAttributes(row.id, 2147483647, [setAttribute(field, "2")])).status).toBe(
+      503,
+    );
+    expect((await writeAttributes(row.id, 2147483647, [clearAttribute(field)])).status).toBe(503);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const broken = await attributeField(own.id, "TEXT", {
+        validation: { providerSecret: "PRIVATE-METADATA" },
+      }),
+      fresh = await draft({ propertyTypeId: own.id });
+    const response = await writeAttributes(fresh.id, 1, [setAttribute(broken, "PRIVATE-VALUE")]);
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("PRIVATE");
+    expect(await currentAttributeRows(fresh.id)).toEqual([]);
+  });
   async function attributeVersion(definitionId, typeId, dataType = "TEXT", extra = {}) {
     return db.attributeDefinitionVersion.create({
       data: {

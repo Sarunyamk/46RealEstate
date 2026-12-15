@@ -6,6 +6,7 @@ import {
   HttpStatus,
   Post,
   Put,
+  Patch,
   Param,
   Query,
   SerializeOptions,
@@ -48,14 +49,46 @@ import {
   ApiArchiveProperty,
 } from "./openapi/property-edit.openapi.js";
 import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
-import { ApiReadPropertyAttributes } from "./openapi/property-attributes.openapi.js";
+import {
+  ApiReadPropertyAttributes,
+  ApiWritePropertyAttributes,
+} from "./openapi/property-attributes.openapi.js";
 import { propertyAttributesSchema } from "./schemas/property-attributes.schema.js";
+import {
+  propertyAttributeWriteSchema,
+  propertyAttributeWriteQuerySchema,
+  propertyAttributeWrittenSchema,
+  type PropertyAttributeWrite,
+} from "./schemas/property-attribute-write.schema.js";
 
 @ApiPropertyCatalogAccess()
 @Controller("api/v1/admin/properties")
 @UseGuards(SessionGuard)
 export class PropertyCatalogController {
   constructor(private readonly catalog: PropertyCatalogService) {}
+
+  @Patch(":propertyId/attributes")
+  @UseGuards(JsonBodyGuard)
+  @ApiWritePropertyAttributes()
+  @SerializeOptions({ schema: propertyAttributeWrittenSchema })
+  async writePropertyAttributes(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @Query({ schema: propertyAttributeWriteQuerySchema }) _query: Record<string, never>,
+    @Body({ schema: propertyAttributeWriteSchema }) body: PropertyAttributeWrite,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.catalog.writePropertyAttributes({
+      ...body,
+      propertyId: params.propertyId,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    if (result.status !== "updated" && result.status !== "unchanged")
+      throwCatalogHttpError(result.status);
+    return result.record;
+  }
 
   @Get(":propertyId/attributes")
   @ApiReadPropertyAttributes()

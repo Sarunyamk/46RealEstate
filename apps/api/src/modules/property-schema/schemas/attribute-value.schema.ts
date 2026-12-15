@@ -45,6 +45,28 @@ export function attributeValueRulesAreValid(rules: AttributeValueRules): boolean
   return attributeValidationSchemas[rules.dataType].safeParse(rules.validation).success;
 }
 
+// Equality is meaningful only for two values valid under the same supplied rules.
+// Preserve the stored representation on a no-op; do not normalize a new value here.
+export function attributeValuesEquivalent(
+  rules: AttributeValueRules,
+  before: unknown,
+  after: unknown,
+): boolean {
+  const old = validateAttributeValue(rules, before),
+    next = validateAttributeValue(rules, after);
+  if (old.status !== "valid" || next.status !== "valid") return false;
+  if (rules.dataType === "NUMBER")
+    return (
+      scaledAttributeDecimal(old.value as string) === scaledAttributeDecimal(next.value as string)
+    );
+  if (rules.dataType === "MULTI_SELECT") {
+    const oldKeys = old.value as string[],
+      nextKeys = next.value as string[];
+    return oldKeys.length === nextKeys.length && oldKeys.every((key) => nextKeys.includes(key));
+  }
+  return old.value === next.value;
+}
+
 function parseValue(
   schema: z.ZodType<ValidatedAttributeValue>,
   value: unknown,

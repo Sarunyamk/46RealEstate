@@ -43,8 +43,14 @@ import { decidePropertyArchive } from "./property-archive.policy.js";
 import {
   validateAttributeValue,
   attributeValueRulesAreValid,
+  attributeValuesEquivalent,
 } from "#api/modules/property-schema/schemas/attribute-value.schema";
 import { propertyAttributesSchema } from "./schemas/property-attributes.schema.js";
+import {
+  propertyAttributeWriteSchema,
+  type PropertyAttributeWrite,
+} from "./schemas/property-attribute-write.schema.js";
+import { decidePropertyAttributeWrite } from "./property-attribute-write.policy.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -59,6 +65,37 @@ export class PropertyCatalogService {
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async writePropertyAttributes({
+    actorId,
+    actorSessionId,
+    propertyId,
+    correlationId,
+    ...body
+  }: PropertyAttributeWrite & CatalogActor & { propertyId: string; correlationId: string }) {
+    const parsed = propertyAttributeWriteSchema.safeParse(body),
+      id = propertyIdSchema.safeParse(propertyId);
+    if (!parsed.success || !id.success) return { status: "invalid-input" } as const;
+    const result = await this.repository.writePropertyAttributes(
+      { ...parsed.data, actorId, actorSessionId, propertyId: id.data, correlationId },
+      (context) => this.authorizedRole(context),
+      (state) =>
+        decidePropertyAttributeWrite(
+          state,
+          parsed.data.expectedPropertyVersion,
+          parsed.data.changes,
+          {
+            rulesAreValid: attributeValueRulesAreValid,
+            validate: validateAttributeValue,
+            equivalent: attributeValuesEquivalent,
+          },
+        ),
+    );
+    if (result.status !== "updated" && result.status !== "unchanged") return result;
+    return {
+      status: result.status,
+      record: { ...result.record, updatedAt: result.record.updatedAt.toISOString() },
+    } as const;
   }
   async readPropertyAttributes(actor: CatalogActor, propertyId: string, page: CatalogPage) {
     const id = propertyIdSchema.safeParse(propertyId);

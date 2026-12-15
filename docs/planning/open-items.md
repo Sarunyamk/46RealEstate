@@ -271,6 +271,20 @@ Storage accepted in `5068afa`. The Product Owner confirmed the following Nest ed
 
 Recommended package order after answers: Property Schema-owned value validation using the confirmed six types; then Catalog-owned authorized reads/versioned writes/adoption/type reconciliation and generated OpenAPI/client; then separately reviewed Next controls. Maintain Controller → Service → owned repository port; do not introduce a separate login-style service per individual action or expose provider/database types across module boundaries.
 
+### Nest Attribute Value write semantics
+
+Attribute read accepted in `9e452b5`. These choices govern the next bounded value-write package; no write/adoption/type-change acknowledgment implementation is started while their answers are pending.
+
+- [x] `VALUE-Q06: A` — Confirmed 2026-12-15: Save a batch atomically. Any invalid/conflicting change saves none; a real successful batch increments Property version once and appends one safe Audit Event. Untouched fields remain unchanged.
+  - A (recommended): Atomic batch. If any requested change is invalid/conflicting, save none. A successful real change uses one Property version increment and one safe Audit Event for the batch; untouched fields remain unchanged.
+  - B: Save valid fields and report failed fields separately. This requires a separate partial-success/version contract before implementation.
+- [x] `VALUE-Q07: A` — Confirmed 2026-12-15: First entry/re-entry must use the latest applicable version. A stale loaded version requires reload/review. Existing current values still use VALUE-Q03: A.
+  - A (recommended): Reject the stale definition version and require reloading/review before saving. New entries use the current applicable version. Existing current values still follow VALUE-Q03: A and may be edited against their saved version.
+  - B: Allow new entries against the explicitly loaded older applicable version even if a newer version now exists.
+- [x] `VALUE-Q08: A` — Confirmed 2026-12-15: Equivalent numeric representations or multi-select key order are no-ops; preserve stored representation and do not change history/version/timestamps/Audit. Text remains exact and duplicate keys remain invalid.
+  - A (recommended): Numeric strings such as 1 and 1.00, and multi-select selections with identical keys in a different order, are unchanged. Preserve the stored representation and do not retire/reinsert, increment Property version/timestamps or append Audit for a batch with no real changes. Text remains exact; duplicate selection keys remain invalid.
+  - B: Treat representation/order differences as changes and create replacement/history/version/Audit.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

@@ -19,12 +19,17 @@ export function throwCatalogHttpError(status: string): never {
     case "missing-project":
     case "missing-building":
     case "missing-property":
+    case "missing-attribute":
       throw new NotFoundException();
     case "archived-type":
     case "archived-project":
     case "archived-building":
     case "archived-property":
     case "stale-property":
+    case "attribute-confirmation-required":
+    case "stale-attribute":
+    case "inactive-attribute":
+    case "inapplicable-attribute":
       throw new ConflictException();
     default:
       throw new ServiceUnavailableException();

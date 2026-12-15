@@ -214,6 +214,16 @@ Each row describes either a latest applicable non-deprecated empty field or a cu
 
 The Product Owner accepted this read package on 2026-12-15 with generated `readPropertyAttributes`. It adds no write, clearing, adoption, history or type-change acknowledgment operation. Native Demo PR-SN4J346F demonstrates an empty field, a deprecated-definition false value and saved-version selection with newer metadata; reading does not change Property/value/version/Audit. Exact schemas belong to OpenAPI/generated client and evidence to PROGRESS.
 
+## Property Attribute set/edit/clear
+
+`PATCH /api/v1/admin/properties/{propertyId}/attributes` accepts strict `{ expectedPropertyVersion, changes }`. The batch has 1–100 unique definition IDs and explicit `set` or `clear` operations. Set supplies definitionId, definitionVersionId and a bounded string/boolean/string-array value; clear supplies only definitionId. Omitted fields are untouched. Unknown query/body/identity fields, duplicate definitions and invalid values are rejected. The existing JSON/media/size boundary applies. Response200 contains only propertyId, propertyVersion, updatedAt and changed.
+
+Catalog rechecks live authorization before lookup/no-op, locks actor/session then Property then sorted Definition roots, and validates the whole batch before writes in a ReadCommitted transaction. First entry/re-entry requires the latest applicable version; existing values must use their saved version and cannot adopt a newer version through set. Deprecated definitions allow clear only. Missing resources return404; stale Property/definition versions, inapplicable or deprecated set operations and archived Properties return409. Invalid stored rules/values fail closed. Draft required-field completeness remains a publication concern.
+
+Numeric-equivalent strings and identical multi-select key sets are no-ops under the same rules; exact text/boolean/date comparisons remain unchanged. No-op preserves stored representation, rows, timestamps, Property version and Audit, but stale Property versions still conflict. Clear of an already empty known field is also a no-op at the current Property version. A real batch increments Property version once, retires replaced/cleared immutable records, inserts set values with the actor/timestamps and appends one `property.attributes.updated` Audit atomically. Audit contains business code, versions and definition/version IDs without values or labels. Downstream failures roll back every write. A real change at counter exhaustion returns503; a valid no-op still succeeds. Uncertain responses require reading current state before explicit resubmission, not automatic retries.
+
+The Product Owner accepted this package on 2026-12-15. Core Property editing now returns409 before writes if a type change would require retiring current values without confirmation; missing Type404 and compatible values retain their prior behavior. Explicit adoption/type-change acknowledgment and Next controls remain separate packages. OpenAPI/generated `writePropertyAttributes` owns exact transport shapes; PROGRESS owns test/native evidence.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

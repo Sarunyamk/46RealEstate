@@ -14,6 +14,7 @@ import {
   BUILDING_CREATED_ACTION,
   PROPERTY_UPDATED_ACTION,
   PROPERTY_ARCHIVED_ACTION,
+  PROPERTY_ATTRIBUTES_UPDATED_ACTION,
 } from "./property-catalog.constants.js";
 import {
   propertySelect,
@@ -39,10 +40,140 @@ import {
   attributeSavedValueSelect,
   toPropertyAttributeItem,
 } from "./persistence/property-attribute.projection.js";
+import {
+  attributeWriteDefinitionSelect,
+  attributeWriteCurrentSelect,
+  toAttributeWriteState,
+} from "./persistence/property-attribute-write.projection.js";
 
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  writePropertyAttributes(
+    input: Parameters<PropertyCatalogRepositoryPort["writePropertyAttributes"]>[0],
+    authorize: CatalogAuthorization,
+    decide: Parameters<PropertyCatalogRepositoryPort["writePropertyAttributes"]>[2],
+  ): ReturnType<PropertyCatalogRepositoryPort["writePropertyAttributes"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.authorizeActor(tx, input, authorize);
+        if (actor.status !== "authorized") return actor;
+        await tx.$queryRaw`SELECT id FROM properties WHERE id=${input.propertyId}::uuid FOR UPDATE`;
+        const property = await tx.property.findUnique({
+          where: { id: input.propertyId },
+          select: {
+            id: true,
+            propertyCode: true,
+            propertyTypeId: true,
+            version: true,
+            archivedAt: true,
+            updatedAt: true,
+          },
+        });
+        if (!property) return { status: "missing-property" };
+        // Deterministic root locks serialize metadata revisions and deprecation.
+        const ids = input.changes.map((change) => change.definitionId).sort();
+        await tx.$queryRaw(Prisma.sql`SELECT id FROM attribute_definitions
+        WHERE id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id FOR SHARE`);
+        const definitions = await tx.attributeDefinition.findMany({
+          where: { id: { in: ids } },
+          select: attributeWriteDefinitionSelect,
+        });
+        const current = await tx.propertyAttributeValue.findMany({
+          where: { propertyId: property.id, definitionId: { in: ids }, retiredAt: null },
+          select: attributeWriteCurrentSelect,
+        });
+        const byDefinition = new Map(current.map((row) => [row.definitionId, row]));
+        const decision = decide({
+          version: property.version,
+          archived: property.archivedAt !== null,
+          propertyTypeId: property.propertyTypeId,
+          fields: definitions.map((definition) =>
+            toAttributeWriteState(definition, byDefinition.get(definition.id)),
+          ),
+        });
+        if (decision.status === "unchanged")
+          return {
+            status: "unchanged",
+            record: {
+              propertyId: property.id,
+              propertyVersion: property.version,
+              updatedAt: property.updatedAt,
+              changed: false,
+            },
+          };
+        if (decision.status !== "apply") return decision;
+        const now = new Date();
+        const updated = await tx.property.updateMany({
+          where: { id: property.id, version: input.expectedPropertyVersion, archivedAt: null },
+          data: { version: { increment: 1 }, updatedAt: now },
+        });
+        if (updated.count !== 1) return { status: "stale-property" };
+        const retireIds = decision.changes.flatMap((change) =>
+          change.retireId ? [change.retireId] : [],
+        );
+        if (retireIds.length) {
+          const retired = await tx.propertyAttributeValue.updateMany({
+            where: { id: { in: retireIds }, propertyId: property.id, retiredAt: null },
+            data: { retiredAt: now, updatedAt: now },
+          });
+          if (retired.count !== retireIds.length)
+            throw new Error("Locked attribute retirement did not match its plan");
+        }
+        const values = decision.changes.flatMap((change) =>
+          change.operation === "set"
+            ? [
+                {
+                  propertyId: property.id,
+                  definitionId: change.definitionId,
+                  definitionVersionId: change.definitionVersionId,
+                  value: change.value,
+                  createdById: input.actorId,
+                  createdAt: now,
+                  updatedAt: now,
+                },
+              ]
+            : [],
+        );
+        if (values.length) await tx.propertyAttributeValue.createMany({ data: values });
+        await tx.auditEvent.create({
+          data: {
+            actorId: input.actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY,
+            action: PROPERTY_ATTRIBUTES_UPDATED_ACTION,
+            targetType: "Property",
+            targetId: property.id,
+            result: "SUCCEEDED",
+            correlationId: input.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              propertyCode: property.propertyCode,
+              fromVersion: property.version,
+              toVersion: property.version + 1,
+              changes: decision.changes.map((change) => ({
+                operation: change.operation,
+                definitionId: change.definitionId,
+                fromVersionId: byDefinition.get(change.definitionId)?.definitionVersion.id ?? null,
+                toVersionId: change.operation === "set" ? change.definitionVersionId : null,
+              })),
+            },
+          },
+        });
+        return {
+          status: "updated",
+          record: {
+            propertyId: property.id,
+            propertyVersion: property.version + 1,
+            updatedAt: now,
+            changed: true,
+          },
+        };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   async readPropertyAttributes(
     actor: CatalogActor,
@@ -178,10 +309,22 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         });
         if (!current) return { status: "missing-property" };
         const before = toPropertySnapshot(current);
+        // Count only against an existing target Type; normal reference handling
+        // retains the established 404 behavior for a missing target.
+        const [retirement] =
+          before.propertyTypeId === input.snapshot.propertyTypeId
+            ? [{ count: 0 }]
+            : await tx.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count
+            FROM property_attribute_values v JOIN property_types t ON t.id=${input.snapshot.propertyTypeId}::uuid
+            WHERE v.property_id=${current.id}::uuid AND v.retired_at IS NULL AND NOT EXISTS (
+              SELECT 1 FROM attribute_type_assignments a
+              WHERE a.version_id=v.definition_version_id AND a.property_type_id=t.id
+            )`;
         const decision = decide({
           snapshot: before,
           version: current.version,
           archived: current.archivedAt !== null,
+          attributeRetirementCount: retirement!.count,
         });
         if (decision.status === "unchanged")
           return { status: "unchanged", record: toPropertyDetailRecord(current) };

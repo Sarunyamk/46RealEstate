@@ -6,6 +6,11 @@ import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
 import type { PropertySnapshot, PropertyUpdate } from "../schemas/property-edit.schema.js";
 import type { PropertyAttributeItem } from "../schemas/property-attributes.schema.js";
+import type { PropertyAttributeWrite } from "../schemas/property-attribute-write.schema.js";
+import type {
+  PropertyAttributeWriteState,
+  PropertyAttributeWriteDecision,
+} from "../types/property-attribute-write.types.js";
 
 export const PROPERTY_CATALOG_REPOSITORY = Symbol("PROPERTY_CATALOG_REPOSITORY");
 export interface CatalogActor {
@@ -45,13 +50,20 @@ export interface PropertyEditState {
   snapshot: PropertySnapshot;
   version: number;
   archived: boolean;
+  attributeRetirementCount: number;
 }
 export type PropertyArchiveDecision =
   | { status: "archive" }
   | { status: "unchanged" | "stale-property" | "version-exhausted" };
 export type PropertyEditDecision =
   | { status: "unchanged" }
-  | { status: "stale-property" | "archived-property" | "version-exhausted" }
+  | {
+      status:
+        | "stale-property"
+        | "archived-property"
+        | "version-exhausted"
+        | "attribute-confirmation-required";
+    }
   | {
       status: "apply";
       snapshot: PropertySnapshot;
@@ -95,6 +107,19 @@ export interface BuildingChoice {
   project: ProjectChoice | null;
 }
 export interface PropertyCatalogRepositoryPort {
+  writePropertyAttributes(
+    input: PropertyAttributeWrite & CatalogActor & { propertyId: string; correlationId: string },
+    authorize: CatalogAuthorization,
+    decide: (state: PropertyAttributeWriteState) => PropertyAttributeWriteDecision,
+  ): Promise<
+    | Denied
+    | { status: "missing-property" }
+    | Exclude<PropertyAttributeWriteDecision, { status: "apply" } | { status: "unchanged" }>
+    | {
+        status: "updated" | "unchanged";
+        record: { propertyId: string; propertyVersion: number; updatedAt: Date; changed: boolean };
+      }
+  >;
   readPropertyAttributes(
     actor: CatalogActor,
     propertyId: string,
@@ -145,6 +170,7 @@ export interface PropertyCatalogRepositoryPort {
         status:
           | "missing-property"
           | "archived-property"
+          | "attribute-confirmation-required"
           | "stale-property"
           | "version-exhausted"
           | "missing-type"

@@ -2,6 +2,7 @@ import { describe, test, expect } from "vitest";
 import {
   validateAttributeValue,
   attributeValueRulesAreValid,
+  attributeValuesEquivalent,
 } from "../dist/modules/property-schema/schemas/attribute-value.schema.js";
 import { attributeDefinitionInputSchema } from "../dist/modules/property-schema/schemas/attribute-definition.schema.js";
 
@@ -16,6 +17,24 @@ const invalid = (definition, value) =>
   expect(validateAttributeValue(definition, value)).toEqual({ status: "invalid-value" });
 
 describe("Property Schema Attribute Value validation", () => {
+  test("compares meaning without rewriting numeric representations, selection order or exact text", () => {
+    for (const [definition, before, after, expected] of [
+      [rules("NUMBER"), "1", "1.000000", true],
+      [rules("NUMBER"), "-0", "0.00", true],
+      [rules("NUMBER"), "999999999999.999998", "999999999999.999999", false],
+      [rules("NUMBER"), "bad", "1", false],
+      [rules("NUMBER"), 1, "1", false],
+      [rules("MULTI_SELECT", {}, ["garden", "pool"]), ["garden", "pool"], ["pool", "garden"], true],
+      [rules("MULTI_SELECT", {}, ["garden", "pool"]), ["garden"], ["pool"], false],
+      [rules("MULTI_SELECT", {}, ["garden"]), ["garden", "garden"], ["garden"], false],
+      [rules("TEXT"), "Demo ", "Demo", false],
+      [rules("TEXT"), "Demo", "Demo", true],
+      [rules("BOOLEAN"), false, false, true],
+      [rules("BOOLEAN"), false, "false", false],
+      [rules("DATE"), "2024-02-29", "2024-02-29", true],
+    ])
+      expect(attributeValuesEquivalent(definition, before, after)).toBe(expected);
+  });
   test("validates read metadata without manufacturing a candidate value", () => {
     for (const kind of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"])
       expect(

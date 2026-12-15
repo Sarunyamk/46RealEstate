@@ -1,9 +1,32 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import { openApiOutput, problemDetailsContent } from "#api/platform/openapi/openapi-schema";
+import { ApiOperation, ApiResponse, ApiBody } from "@nestjs/swagger";
+import {
+  openApiOutput,
+  openApiInput,
+  problemDetailsContent,
+} from "#api/platform/openapi/openapi-schema";
 import { ApiCatalogPagination } from "./property-catalog.openapi.js";
 import { propertyAttributesSchema } from "../schemas/property-attributes.schema.js";
 import { ApiPropertyParameter } from "./property-edit.openapi.js";
+import {
+  propertyAttributeWriteSchema,
+  propertyAttributeWrittenSchema,
+} from "../schemas/property-attribute-write.schema.js";
+
+export function ApiWritePropertyAttributes() {
+  return applyDecorators(
+    ApiPropertyParameter(),
+    ApiOperation({
+      description:
+        "Atomic partial set/clear batch under live Catalog authorization and expectedPropertyVersion. Each definition occurs once; omitted fields are untouched. New/re-entered values require the latest applicable version; existing values must use their saved version, with no implicit adoption. Deprecated definitions allow clear only. Clear preserves history. Exact numeric equivalents and reordered identical multi-select keys are no-ops that preserve representation; stale Property versions still conflict. A real batch increments Property version once and commits immutable value replacements/retirement and one safe property.attributes.updated Audit together. Any invalid/conflicting change saves none. No-op returns changed:false with unchanged updatedAt/version/Audit; real change at Int32 exhaustion returns503. No automatic retry after uncertain responses: read current state before explicitly resubmitting. No adoption, type-change acknowledgment, Unit or publication command. Query parameters are forbidden.",
+    }),
+    ApiBody({ schema: openApiInput(propertyAttributeWriteSchema) }),
+    ApiResponse({ status: 200, schema: openApiOutput(propertyAttributeWrittenSchema) }),
+    ...[404, 409, 413, 415].map((status) =>
+      ApiResponse({ status, content: problemDetailsContent }),
+    ),
+  );
+}
 
 export function ApiReadPropertyAttributes() {
   return applyDecorators(
