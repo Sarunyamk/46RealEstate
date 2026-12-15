@@ -7,7 +7,10 @@ import {
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import type { PropertyFormValues } from "./property-form.schema";
 import { CatalogReferencePicker } from "./catalog-reference-picker";
-import { CATALOG_REFERENCE_PAGE_SIZE } from "./catalog-reference.schema";
+import {
+  CATALOG_REFERENCE_PAGE_SIZE,
+  type CatalogReferenceSelection,
+} from "./catalog-reference.schema";
 const toPage = (page: PropertyTypeChoicePage) => ({
   ...page,
   items: page.items.map((item) => ({ id: item.id, label: item.nameTh })),
@@ -29,8 +32,12 @@ export function CatalogTypePicker({
   initial,
   onBusyChange,
   onReload,
+  initialSelection,
+  initialError,
 }: {
   initial: PropertyTypeChoicePage;
+  initialSelection?: CatalogReferenceSelection | undefined;
+  initialError?: string | undefined;
   onBusyChange: (busy: boolean) => void;
   onReload: () => void;
 }) {
@@ -39,6 +46,8 @@ export function CatalogTypePicker({
   return (
     <CatalogReferencePicker
       initial={toPage(initial)}
+      initialSelection={initialSelection}
+      initialError={initialError}
       field={field}
       error={fieldState.error}
       id="catalog-propertyTypeId"

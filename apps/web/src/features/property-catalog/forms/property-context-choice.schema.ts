@@ -4,6 +4,7 @@ import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/p
 import {
   catalogProjectChoicePageSchema,
   toCatalogProjectReferencePage,
+  catalogProjectReferenceLabel,
 } from "./catalog-project-choice.schema";
 import type { CatalogReferencePage } from "./catalog-reference.schema";
 type BuildingPage = Pick<PropertyBuildingChoicesResponse, "page" | "totalPages" | "items">;
@@ -26,9 +27,12 @@ export function toPropertyBuildingReferencePage(data: BuildingPage): CatalogRefe
     totalPages: data.totalPages,
     items: data.items.map((item) => ({
       id: item.id,
-      label: `${item.nameTh} · ${item.buildingCode} — ${item.project ? `${labels.project} ${item.project.nameTh} · ${item.project.projectCode}` : labels.standaloneBuilding}`,
+      label: propertyBuildingReferenceLabel(item),
     })),
   };
+}
+export function propertyBuildingReferenceLabel(item: BuildingPage["items"][number]) {
+  return `${item.nameTh} · ${item.buildingCode} — ${item.project ? `${labels.project} ${catalogProjectReferenceLabel(item.project)}` : labels.standaloneBuilding}`;
 }
 export function projectPropertyProjectChoices(data: unknown): CatalogReferencePage | null {
   const parsed = catalogProjectChoicePageSchema.safeParse(data);

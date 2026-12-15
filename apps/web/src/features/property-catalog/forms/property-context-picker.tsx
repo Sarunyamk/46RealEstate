@@ -7,6 +7,7 @@ import {
   catalogReferencePageSchema,
   CATALOG_REFERENCE_PAGE_SIZE,
   type CatalogReferencePage,
+  type CatalogReferenceSelection,
 } from "./catalog-reference.schema";
 async function loadPage(kind: "project" | "building", page: number) {
   const response = await fetch(
@@ -29,9 +30,11 @@ export function PropertyContextPicker({
   initial,
   onBusyChange,
   onReload,
+  initialSelection,
 }: {
   kind: "project" | "building";
   initial: CatalogReferencePage | null;
+  initialSelection?: CatalogReferenceSelection | undefined;
   onBusyChange: (busy: boolean) => void;
   onReload: () => void;
 }) {
@@ -45,6 +48,7 @@ export function PropertyContextPicker({
     <CatalogReferencePicker
       initial={initial ?? { page: 1, totalPages: 0, items: [] }}
       initialError={initial ? undefined : labels.unavailable}
+      initialSelection={initialSelection}
       field={field}
       error={fieldState.error}
       id={`catalog-${field.name}`}

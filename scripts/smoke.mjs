@@ -1236,7 +1236,9 @@ async function testBackOffice() {
   assert.ok(
     cells.every(
       (cell) =>
-        !/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(cell),
+        !/[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i.test(
+          cell.replace(/<[^>]*>/g, ""),
+        ),
     ),
   );
   const optionsUrl = web + "/api/properties/type-choices?page=1&pageSize=25";
@@ -1531,7 +1533,7 @@ async function testBackOffice() {
     ).find((value) => value.includes("Demo Context BFF " + mode));
     assert.ok(row);
     assert.doesNotMatch(
-      row,
+      row.replace(/<[^>]*>/g, ""),
       /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i,
     );
     if (mode !== "standalone Building") {
@@ -1616,6 +1618,171 @@ async function testBackOffice() {
     await emptyBuildingDb.$disconnect();
   }
   console.log("Back Office Building list/create smoke passed");
+
+  const editHeaders = {
+    authorization: "Bearer " + catalogManagerCookie.slice(catalogManagerCookie.indexOf("=") + 1),
+  };
+  const catalogRecords = await (
+    await fetch(api + "/api/v1/admin/properties?pageSize=100", { headers: editHeaders })
+  ).json();
+  const editable = catalogRecords.items.find(
+    (row) => row.internalName === catalogBody.internalName,
+  );
+  assert.ok(editable);
+  const editApiPath = `/api/properties/${editable.id}`,
+    editPath = `${catalogPath}/${editable.id}/edit`;
+  const readEdit = (path = editApiPath, cookie = catalogManagerCookie) =>
+    fetch(web + path, { headers: cookie ? { cookie } : {} });
+  const putEdit = (body, cookie = catalogManagerCookie, origin = web, path = editApiPath) =>
+    fetch(web + path, {
+      method: "PUT",
+      headers: { origin, "content-type": "application/json", ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  assert.equal((await readEdit(editApiPath, "")).status, 401);
+  assert.equal((await readEdit(editApiPath, viewerCookie)).status, 403);
+  assert.equal((await readEdit("/api/properties/bad")).status, 400);
+  assert.equal((await readEdit(`/api/properties/${randomUUID()}`)).status, 404);
+  assert.equal((await readEdit(editApiPath + "?extra=1")).status, 400);
+  const editResponse = await readEdit();
+  assert.equal(editResponse.status, 200);
+  assert.equal(editResponse.headers.get("cache-control"), "no-store");
+  const editor = await editResponse.json();
+  assert.deepEqual(
+    Object.keys(editor).sort(),
+    [
+      "propertyCode",
+      "internalName",
+      "propertyType",
+      "areaSqm",
+      "legacyReference",
+      "project",
+      "building",
+      "directProjectId",
+      "buildingId",
+      "version",
+      "createdByName",
+      "createdAt",
+      "updatedAt",
+    ].sort(),
+  );
+  assert.equal(editor.version, 1);
+  assert.equal(editor.internalName, catalogBody.internalName);
+  const editorHtml = await (await readEdit(editPath)).text();
+  assert.match(editorHtml, /แก้ไขทรัพย์ฉบับร่าง/);
+  assert.match(editorHtml, /id="catalog-internalName"/);
+  assert.match(editorHtml, /บันทึกการแก้ไข/);
+  assert.ok(editorHtml.includes(editor.propertyCode));
+  assert.ok(editorHtml.includes(editor.createdByName));
+  assert.doesNotMatch(editorHtml, /<input[^>]*name="propertyCode"/);
+  assert.doesNotMatch(editorHtml, /<input[^>]*name="createdById"/);
+  const guestEditor = await fetch(web + editPath, { redirect: "manual" });
+  if (guestEditor.status === 307) assert.match(guestEditor.headers.get("location"), /sign-in/);
+  else {
+    const html = await guestEditor.text();
+    assert.match(html, /http-equiv="refresh"[^>]*sign-in/);
+    assert.doesNotMatch(html, /id="catalog-internalName"/);
+  }
+  assert.match(await (await readEdit(editPath, viewerCookie)).text(), /ไม่มีสิทธิ์จัดการทะเบียนทรัพย์/);
+  const updateSnapshot = {
+    internalName: editor.internalName,
+    propertyTypeId: editor.propertyType.id,
+    areaSqm: editor.areaSqm,
+    legacyReference: editor.legacyReference,
+    directProjectId: editor.directProjectId,
+    buildingId: editor.buildingId,
+  };
+  const updateBody = {
+    expectedVersion: editor.version,
+    snapshot: {
+      ...updateSnapshot,
+      internalName: "Demo Catalog BFF edited",
+      areaSqm: "123456789012.123456",
+    },
+  };
+  assert.equal(
+    (await putEdit(updateBody, catalogManagerCookie, "https://cross-origin.invalid")).status,
+    403,
+  );
+  assert.equal((await putEdit(updateBody, "")).status, 401);
+  assert.equal((await putEdit(updateBody, viewerCookie)).status, 403);
+  assert.equal((await putEdit({ ...updateBody, padding: "x".repeat(5000) })).status, 413);
+  assert.equal((await putEdit({ ...updateBody, propertyCode: "PR-FORGED23" })).status, 400);
+  assert.equal(
+    (
+      await putEdit({
+        ...updateBody,
+        snapshot: { ...updateBody.snapshot, createdById: randomUUID() },
+      })
+    ).status,
+    400,
+  );
+  assert.equal(
+    (await putEdit(updateBody, catalogManagerCookie, web, "/api/properties/bad")).status,
+    400,
+  );
+  const savedEdit = await putEdit(updateBody);
+  assert.equal(savedEdit.status, 200);
+  assert.equal(savedEdit.headers.get("cache-control"), "no-store");
+  assert.equal(await savedEdit.text(), "");
+  const afterEdit = await (await readEdit()).json();
+  assert.equal(afterEdit.version, 2);
+  assert.equal(afterEdit.areaSqm, "123456789012.123456");
+  assert.equal(afterEdit.propertyCode, editor.propertyCode);
+  assert.equal(afterEdit.createdAt, editor.createdAt);
+  assert.equal((await putEdit(updateBody)).status, 409);
+  const noOp = await putEdit({ ...updateBody, expectedVersion: 2 });
+  assert.equal(noOp.status, 200);
+  assert.equal((await (await readEdit()).json()).version, 2);
+  assert.match(await (await readEdit(catalogPath + "?updated=1")).text(), /บันทึกการแก้ไขทรัพย์แล้ว/);
+  const pastEndEdit = await fetch(web + catalogPath + "?updated=1&page=1000&pageSize=10", {
+    headers: { cookie: catalogManagerCookie },
+    redirect: "manual",
+  });
+  if (pastEndEdit.status === 307)
+    assert.ok(pastEndEdit.headers.get("location").includes("updated=1"));
+  else assert.match(await pastEndEdit.text(), /http-equiv="refresh"[^>]*updated=1/);
+  assert.equal(
+    (await fetch(web + editPath.replace("/th/", "/en/"), { redirect: "manual" })).status,
+    308,
+  );
+  const editFixtureDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  try {
+    await editFixtureDb.propertyType.update({
+      where: { id: catalogType.id },
+      data: { archivedAt: new Date() },
+    });
+    const archivedTypeEditor = await (await readEdit(editPath)).text();
+    assert.match(archivedTypeEditor, /รายการอ้างอิงเดิมที่เลิกใช้แล้ว/);
+    assert.ok(archivedTypeEditor.includes(catalogType.nameTh));
+    assert.match(archivedTypeEditor, /id="catalog-propertyTypeId"/);
+    const retained = await putEdit({
+      expectedVersion: 2,
+      snapshot: { ...updateBody.snapshot, internalName: "Demo retained BFF type" },
+    });
+    assert.equal(retained.status, 200);
+    const linkedEdit = catalogRecords.items.find(
+      (row) => row.internalName === "Demo Context BFF Building in Project",
+    );
+    assert.ok(linkedEdit);
+    const linkedPath = `${catalogPath}/${linkedEdit.id}/edit`;
+    const linkedHtml = await (await readEdit(linkedPath)).text();
+    assert.ok(linkedHtml.includes(buildingBody.nameTh));
+    assert.ok(linkedHtml.includes(projectBody.nameTh));
+    assert.match(linkedHtml, /id="catalog-buildingId"/);
+    await editFixtureDb.property.update({
+      where: { id: editable.id },
+      data: { archivedAt: new Date() },
+    });
+    assert.equal((await readEdit()).status, 404);
+    assert.equal((await putEdit({ ...updateBody, expectedVersion: 3 })).status, 409);
+    assert.match(await (await readEdit(editPath)).text(), /ไม่พบทรัพย์นี้/);
+  } finally {
+    await editFixtureDb.$disconnect();
+  }
+  console.log("Back Office Property detail/edit BFF and SSR smoke passed");
 }
 
 try {

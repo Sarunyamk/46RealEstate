@@ -6,4 +6,5 @@ export const catalogReferencePageSchema = z.object({
   totalPages: z.int().nonnegative(),
 });
 export type CatalogReferencePage = z.infer<typeof catalogReferencePageSchema>;
+export type CatalogReferenceSelection = CatalogReferencePage["items"][number];
 export const CATALOG_REFERENCE_PAGE_SIZE = 25;

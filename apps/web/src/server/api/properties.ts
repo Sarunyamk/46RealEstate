@@ -14,9 +14,17 @@ import {
   type PropertyBuildingChoicesResponse,
   type PropertyProjectChoicesData,
   type PropertyBuildingChoicesData,
+  readProperty,
+  updateProperty,
+  type UpdatePropertyData,
 } from "@46/api-client";
 import { getNestApiOptions } from "./config";
 import { readBackOfficeList } from "./read-back-office-list";
+import { readBackOfficeSessionToken } from "@/server/auth/session";
+import {
+  propertyEditorIdSchema,
+  propertyEditorSchema,
+} from "@/features/property-catalog/forms/property-editor.schema";
 export function readCatalogProperties(query: NonNullable<ListPropertiesData["query"]> | null) {
   return readBackOfficeList<ListPropertiesResponse>(
     query ? (token) => listProperties({ ...getNestApiOptions(), auth: token, query }) : null,
@@ -57,4 +65,28 @@ export function readPropertyBuildings() {
   return readBackOfficeList<PropertyBuildingChoicesResponse>((token) =>
     fetchPropertyBuildings({ page: 1, pageSize: 25 }, token),
   );
+}
+export function fetchCatalogProperty(id: string, token: string) {
+  return readProperty({ ...getNestApiOptions(), auth: token, path: { propertyId: id } });
+}
+export function updateCatalogProperty(id: string, body: UpdatePropertyData["body"], token: string) {
+  return updateProperty({ ...getNestApiOptions(), auth: token, path: { propertyId: id }, body });
+}
+export async function readCatalogProperty(id: string) {
+  const token = await readBackOfficeSessionToken();
+  if (!token) return { status: "signed-out" } as const;
+  if (!propertyEditorIdSchema.safeParse(id).success) return { status: "missing" } as const;
+  try {
+    const result = await fetchCatalogProperty(id, token);
+    if (result.response?.ok && result.data) {
+      const parsed = propertyEditorSchema.safeParse(result.data);
+      if (parsed.success) return { status: "ok", data: parsed.data } as const;
+    }
+    if (result.response?.status === 401) return { status: "signed-out" } as const;
+    if (result.response?.status === 403) return { status: "forbidden" } as const;
+    if (result.response?.status === 404) return { status: "missing" } as const;
+  } catch {
+    /* The feature renders its private retry state. */
+  }
+  return { status: "unavailable" } as const;
 }

@@ -15,7 +15,10 @@ export function toCatalogProjectReferencePage(data: ProjectPage): CatalogReferen
     totalPages: data.totalPages,
     items: data.items.map((item) => ({
       id: item.id,
-      label: `${item.nameTh} · ${item.projectCode}`,
+      label: catalogProjectReferenceLabel(item),
     })),
   };
+}
+export function catalogProjectReferenceLabel(project: ProjectPage["items"][number]) {
+  return `${project.nameTh} · ${project.projectCode}`;
 }

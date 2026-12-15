@@ -1,0 +1,2 @@
+export const PROPERTY_DETAIL_STATUSES = new Set([400, 401, 403, 404]);
+export const PROPERTY_UPDATE_STATUSES = new Set([200, 400, 401, 403, 404, 409, 415, 503]);

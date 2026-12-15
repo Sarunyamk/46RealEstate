@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { CreatePropertyData } from "@46/api-client";
+import type { UpdatePropertyData } from "@46/api-client";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 export const propertyFormSchema = z
   .object({
@@ -30,7 +30,9 @@ export const propertyFormSchema = z
       context.addIssue({ code: "custom", path: ["buildingId"], message: labels.buildingRequired });
   });
 export type PropertyFormValues = z.output<typeof propertyFormSchema>;
-export function propertyCreateRequest(values: PropertyFormValues): CreatePropertyData["body"] {
+export function propertySnapshotRequest(
+  values: PropertyFormValues,
+): UpdatePropertyData["body"]["snapshot"] {
   return {
     internalName: values.internalName,
     propertyTypeId: values.propertyTypeId,

@@ -10,7 +10,7 @@ import { NativeSelect } from "@46/ui/native-select";
 import { NativeSelectOption } from "@46/ui/native-select-option";
 import { Skeleton } from "@46/ui/skeleton";
 import { signInPath } from "@/features/identity/back-office-routes";
-import type { CatalogReferencePage } from "./catalog-reference.schema";
+import type { CatalogReferencePage, CatalogReferenceSelection } from "./catalog-reference.schema";
 
 export function CatalogReferencePicker({
   initial,
@@ -23,9 +23,11 @@ export function CatalogReferencePicker({
   onBusyChange,
   onReload,
   initialError,
+  initialSelection,
 }: {
   initial: CatalogReferencePage;
   initialError?: string | undefined;
+  initialSelection?: CatalogReferenceSelection | undefined;
   field: {
     name: string;
     value: string;
@@ -60,7 +62,7 @@ export function CatalogReferencePicker({
   onReload: () => void;
 }) {
   const [page, setPage] = useState(initial),
-    [selectedName, setSelectedName] = useState(""),
+    [selectedName, setSelectedName] = useState(initialSelection?.label ?? ""),
     [error, setError] = useState(initialError ?? "");
   const [pending, startTransition] = useTransition();
   const inFlight = useRef(false),

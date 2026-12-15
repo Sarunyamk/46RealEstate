@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Nest Property detail/update รับแล้ว; ต่อ Next editor โดยใช้ generated detail/full snapshot และตรวจ UX/UI พร้อม flow
+- Active objective: Nest/Next Draft Property editor รับแล้ว; ปิด checkpoint และเตรียมงาน Catalog ชุดถัดไปตาม Phase 2
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -41,7 +41,7 @@ Building decisions ยืนยัน `BUILDING-Q01/Q02/Q03: A`: required TH/EN 
 
 Property context ยืนยัน `REL-Q01/Q02: A` และบันทึก ADR-0023: อ้าง direct Project หรือ Building อย่างใดอย่างหนึ่ง; กรณี Building อ่าน Project จาก Building เท่านั้น และห้ามเปลี่ยน Project ของ Building เมื่อมี Property อ้าง (รวม archived) Product Owner รับ schema และ Nest create/read/choices พร้อม OpenAPI/client แล้ว Next create/list context UI และข้อมูล Demo ที่สร้างผ่าน UI ในฐานจริงรับเมื่อ 2026-12-15; การแก้บริบททรัพย์เดิมอยู่ใน Nest update gate ด้านล่าง
 
-Draft Property editing ยืนยัน `PROPERTY-EDIT-Q01: A` เมื่อ 2026-12-15: แก้ข้อมูลปัจจุบันรวมประเภททรัพย์และโครงการ/อาคารได้ โดย identity/code/creator/createdAt คงเดิม ชุด schema version counter รับแล้ว Nest GET/PUT detail/edit พร้อม generated client และ Demo ในฐานจริงรับแล้ว; Next editor เป็นชุดถัดไป; รายละเอียดตาม [Open Items](./docs/planning/open-items.md#phase-2--draft-property-editing) และ [PROGRESS](./PROGRESS.md)
+Draft Property editing ยืนยัน `PROPERTY-EDIT-Q01: A` เมื่อ 2026-12-15: แก้ข้อมูลปัจจุบันรวมประเภททรัพย์และโครงการ/อาคารได้ โดย identity/code/creator/createdAt คงเดิม ชุด schema version counter และ Nest GET/PUT detail/edit พร้อม generated client รับแล้ว Next editor ใช้ shared create/edit form, private BFF, read-only attribution และ manual stale recovery ที่คง draft จนผู้ใช้เลือก ผ่าน build/typecheck/PostgreSQL+HTTP smoke/Chrome360–1440px/native DB และ Product Owner รับเมื่อ 2026-12-15; ปิดเอกสารพร้อม checkpoint ชุด Next แล้ว รายละเอียดและ Demo ตาม [PROGRESS](./PROGRESS.md)
 
 Local preview defaults: API `56531`, Web `56532`, Studio `51212` ใช้ `pnpm preview` และ `pnpm db:studio` จาก root; เปิดใหม่หลัง schema verification แล้ว ดู sessions/Resume ใน PROGRESS และตรวจ ports ก่อนเปิดใหม่เพื่อไม่ให้ process ซ้อน ไม่ใช้ fallback `56530` จาก blocker เก่า Disk-full blocker เดิมแก้แล้วและ Next checkpoint commit สำเร็จ
 

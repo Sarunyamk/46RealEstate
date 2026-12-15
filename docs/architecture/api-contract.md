@@ -31,7 +31,8 @@ GET  /admin/users
 PATCH /admin/users/{userId}/status
 GET  /admin/properties
 POST /admin/properties
-PATCH /admin/properties/{id}
+GET  /admin/properties/{propertyId}
+PUT  /admin/properties/{propertyId}
 POST /admin/listings/{id}/publish
 POST /admin/listings/{id}/unpublish
 POST /admin/listings/{id}/archive
@@ -165,13 +166,17 @@ Property create/list responses include minimal `project` and `building` summarie
 
 Next adds private `GET /api/properties/project-choices` and `/building-choices` through the generated operations and shared Catalog GET boundary. Both return only display id/label pages. Building labels include their effective Project or the standalone-Building indication. Server-rendered initial choices use the same explicit projections; failure of optional context choices retains the standalone form and offers reload when that mode is selected.
 
-The RHF/Zod form selects standalone, direct Project or Building mode. Changing mode clears the inactive references; the request mapper sends only the active reference and no UI mode field. Required selections, readable cached labels, pending/loading/error focus, manual stale-reference reload and uncertain-save input retention are owned by the feature; Nest remains authoritative. Property lists display Project/Building names, business codes and archive state, with no visible UUID. The table has a matching nine-column loading skeleton and scrolls inside its own container.
+The RHF/Zod form selects standalone, direct Project or Building mode. Changing mode clears the inactive references; the request mapper sends only the active reference and no UI mode field. Required selections, readable cached labels, pending/loading/error focus, manual stale-reference reload and uncertain-save input retention are owned by the feature; Nest remains authoritative. Property lists display Project/Building names, business codes and archive state, with no visible UUID. The table includes an edit action, has a matching ten-column loading skeleton and scrolls inside its own container.
 
 ## Draft Property detail and editing
 
 `GET /api/v1/admin/properties/{propertyId}` returns one non-archived Property under live Catalog authorization with a consistent private snapshot. Detail adds `version`, `directProjectId` and `buildingId` to the existing safe record projection. Missing/archived Property returns 404. Existing create/list response shapes remain unchanged.
 
 `PUT` to the same path accepts `{ expectedVersion, snapshot }`. The complete editable snapshot requires internal name, Property Type and explicit nullable area, legacy reference, direct Project and Building; the two context references remain exclusive. Identity/code/creator/createdAt are immutable. Nest locks the actor/session, Property, Type, optional Building and effective Project in that order. A real change increments version and updatedAt with `property.updated` atomically. Identical values at the current version return unchanged detail with no row/Audit write; stale versions return409 even for identical content. Retained archived references are allowed; new selections require active parents, including Project through Building. Missing references return404, archived Property/new references return409; Int32 version exhaustion returns503 for a real change. Update Audit contains versions, changed-field names and safe reference summaries, excluding private internal-name/legacy-text values. OpenAPI owns exact schemas; Next consumes the generated client.
+
+Next exposes private `GET`/`PUT /api/properties/{propertyId}` through generated Nest operations. GET validates the route/query/session and returns an explicit safe editor projection, excluding raw record/creator IDs; the route parameter already identifies the record. PUT uses the shared Catalog mutation boundary for same-origin/session checks, bounded JSON and empty no-store responses. Neither endpoint retries writes automatically or replaces Nest validation/authorization.
+
+The Thai editor at `/th/back-office/properties/{propertyId}/edit` shares its RHF/Zod fields and six-field snapshot mapper with create. Code, creator name and timestamps are read-only. Preset display labels retain archived or out-of-page references; choice-loading errors remain distinct from empty choices. A failed save preserves input. A 404/409 blocks saving until the user loads current data: a newer version requires explicit adoption before replacing the draft; the same version lets the user retain input and refresh stale choices. Loading, retry, not-found and update-success feedback are feature-owned.
 
 ## Project context create and list
 

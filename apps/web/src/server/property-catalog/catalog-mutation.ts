@@ -3,8 +3,8 @@ import type { NextRequest } from "next/server";
 import { isSameOrigin, privateResponse, readJsonMutation } from "@/server/auth/bff";
 import { requestSessionToken } from "@/server/auth/session";
 
-// Shared private Catalog create boundary. The generated adapter and Nest own each payload.
-export async function postCatalogMutation(
+// Shared private Catalog mutation boundary. The generated adapter owns the HTTP method/payload.
+export async function catalogMutation(
   request: NextRequest,
   send: (body: unknown, token: string) => Promise<{ response?: Response | undefined }>,
   statuses: ReadonlySet<number>,
@@ -22,3 +22,4 @@ export async function postCatalogMutation(
     return privateResponse(503);
   }
 }
+export { catalogMutation as postCatalogMutation };

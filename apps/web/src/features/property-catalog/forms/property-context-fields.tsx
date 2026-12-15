@@ -6,7 +6,7 @@ import { NativeSelect } from "@46/ui/native-select";
 import { NativeSelectOption } from "@46/ui/native-select-option";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import type { PropertyFormValues } from "./property-form.schema";
-import type { CatalogReferencePage } from "./catalog-reference.schema";
+import type { CatalogReferencePage, CatalogReferenceSelection } from "./catalog-reference.schema";
 import { PropertyContextPicker } from "./property-context-picker";
 const modes = [
   { value: "standalone", label: labels.standalone },
@@ -19,12 +19,16 @@ export function PropertyContextFields({
   busy,
   onBusyChange,
   onReload,
+  initialSelections,
 }: {
   projects: CatalogReferencePage | null;
   buildings: CatalogReferencePage | null;
   busy: boolean;
   onBusyChange: (busy: boolean) => void;
   onReload: () => void;
+  initialSelections?:
+    | { project: CatalogReferenceSelection | null; building: CatalogReferenceSelection | null }
+    | undefined;
 }) {
   const { control, setValue, clearErrors } = useFormContext<PropertyFormValues>();
   const { field } = useController({ control, name: "contextMode" });
@@ -62,6 +66,7 @@ export function PropertyContextFields({
           key={mode}
           kind={mode}
           initial={mode === "project" ? projects : buildings}
+          initialSelection={initialSelections?.[mode] ?? undefined}
           onBusyChange={onBusyChange}
           onReload={onReload}
         />

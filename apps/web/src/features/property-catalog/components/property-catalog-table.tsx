@@ -1,4 +1,6 @@
 import type { ListPropertiesResponse } from "@46/api-client";
+import Link from "next/link";
+import { Button } from "@46/ui/button";
 import { Table } from "@46/ui/table";
 import { TableHeader } from "@46/ui/table-header";
 import { TableBody } from "@46/ui/table-body";
@@ -8,6 +10,7 @@ import { TableCell } from "@46/ui/table-cell";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import { catalogDates, formatCatalogArea } from "../property-catalog-presentation";
 import { PropertyContextSummary } from "./property-context-summary";
+import { editPropertyPath } from "../property-catalog-routes";
 const headings = [
   labels.rowNumber,
   labels.property,
@@ -18,6 +21,7 @@ const headings = [
   labels.creator,
   labels.createdAt,
   labels.updatedAt,
+  labels.actions,
 ];
 export function PropertyCatalogTable({
   items,
@@ -28,7 +32,7 @@ export function PropertyCatalogTable({
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
-      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-360">
+      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-384">
         <TableHeader className="bg-muted">
           <TableRow>
             {headings.map((heading) => (
@@ -75,6 +79,16 @@ export function PropertyCatalogTable({
                 <time dateTime={item.updatedAt}>
                   {catalogDates.format(new Date(item.updatedAt))}
                 </time>
+              </TableCell>
+              <TableCell className="px-4">
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={<Link href={editPropertyPath(item.id)} prefetch={false} />}
+                  aria-label={`${labels.editAction} ${item.internalName} ${item.propertyCode}`}
+                >
+                  {labels.editAction}
+                </Button>
               </TableCell>
             </TableRow>
           ))}

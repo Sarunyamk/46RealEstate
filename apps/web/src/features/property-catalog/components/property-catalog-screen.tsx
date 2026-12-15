@@ -26,7 +26,11 @@ import {
 } from "../property-catalog-routes";
 import { PropertyCreateForm } from "../forms/property-create-form";
 import { PropertyCatalogTable } from "./property-catalog-table";
-const querySchema = z.strictObject({ ...backOfficePageQuery, created: z.literal("1").optional() });
+const querySchema = z.strictObject({
+  ...backOfficePageQuery,
+  created: z.literal("1").optional(),
+  updated: z.literal("1").optional(),
+});
 export async function PropertyCatalogScreen({
   create = false,
   searchParams = {},
@@ -49,6 +53,7 @@ export async function PropertyCatalogScreen({
     redirect(
       propertyCatalogListPath({
         created: searchParams.created === "1",
+        updated: searchParams.updated === "1",
         page: Math.max(1, list.data.totalPages),
         pageSize: list.data.pageSize,
       }),
@@ -109,6 +114,9 @@ export async function PropertyCatalogScreen({
         ) : list?.status === "ok" ? (
           <>
             {searchParams.created === "1" && <MutationNotice message={labels.success} />}
+            {searchParams.created !== "1" && searchParams.updated === "1" && (
+              <MutationNotice message={labels.updatedSuccess} />
+            )}
             {list.data.items.length ? (
               <PropertyCatalogTable
                 items={list.data.items}

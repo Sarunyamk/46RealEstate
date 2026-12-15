@@ -2,15 +2,23 @@ import { Skeleton } from "@46/ui/skeleton";
 import { TableSkeleton } from "@46/ui/table-skeleton";
 import { BackOfficeWorkspace } from "@/features/identity/components/back-office-workspace";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
-export function PropertyCatalogLoading({ create = false }: { create?: boolean }) {
+export function PropertyCatalogLoading({
+  create = false,
+  edit = false,
+}: {
+  create?: boolean;
+  edit?: boolean;
+}) {
   return (
     <BackOfficeWorkspace active="properties" showSignOut={false}>
       <section aria-busy="true" className="grid gap-6">
-        <h1 className="text-3xl font-semibold">{create ? labels.create : labels.heading}</h1>
+        <h1 className="text-3xl font-semibold">
+          {edit ? labels.edit : create ? labels.create : labels.heading}
+        </h1>
         <p role="status" className="sr-only">
-          {labels.loading}
+          {edit ? labels.loadingEditor : labels.loading}
         </p>
-        {create ? (
+        {create || edit ? (
           <div
             aria-hidden="true"
             className="grid max-w-2xl gap-5 rounded-xl border border-border bg-card p-6"
@@ -22,7 +30,7 @@ export function PropertyCatalogLoading({ create = false }: { create?: boolean })
         ) : (
           <>
             <Skeleton className="h-11 w-48" />
-            <TableSkeleton columns={9} />
+            <TableSkeleton columns={10} />
             <Skeleton className="mx-auto h-11 w-64" />
           </>
         )}
