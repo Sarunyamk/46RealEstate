@@ -22,8 +22,10 @@ export function CatalogReferencePicker({
   loadPage,
   onBusyChange,
   onReload,
+  initialError,
 }: {
   initial: CatalogReferencePage;
+  initialError?: string | undefined;
   field: {
     name: string;
     value: string;
@@ -46,6 +48,7 @@ export function CatalogReferencePicker({
     forbidden: string;
     unavailable: string;
     hint?: string;
+    selected?: string;
   };
   loadPage: (
     page: number,
@@ -58,7 +61,7 @@ export function CatalogReferencePicker({
 }) {
   const [page, setPage] = useState(initial),
     [selectedName, setSelectedName] = useState(""),
-    [error, setError] = useState("");
+    [error, setError] = useState(initialError ?? "");
   const [pending, startTransition] = useTransition();
   const inFlight = useRef(false),
     notice = useRef<HTMLParagraphElement>(null),
@@ -104,8 +107,10 @@ export function CatalogReferencePicker({
     });
   }
   const selectedOutside = field.value && !page.items.some((item) => item.id === field.value);
+  const selectedLabel = page.items.find((item) => item.id === field.value)?.label ?? selectedName;
   const errorId = id + "-error",
-    hintId = id + "-hint";
+    hintId = id + "-hint",
+    selectedId = id + "-selected";
   return (
     <Field data-invalid={Boolean(fieldError)} aria-busy={pending}>
       <FieldLabel htmlFor={id}>
@@ -124,8 +129,13 @@ export function CatalogReferencePicker({
         {...field}
         aria-invalid={Boolean(fieldError)}
         aria-describedby={
-          [fieldError ? errorId : null, labels.hint ? hintId : null].filter(Boolean).join(" ") ||
-          undefined
+          [
+            fieldError ? errorId : null,
+            labels.hint ? hintId : null,
+            labels.selected && field.value ? selectedId : null,
+          ]
+            .filter(Boolean)
+            .join(" ") || undefined
         }
         onChange={(event) => {
           field.onChange(event.target.value);
@@ -148,6 +158,16 @@ export function CatalogReferencePicker({
       {labels.hint && (
         <p id={hintId} className="text-sm text-muted-foreground">
           {labels.hint}
+        </p>
+      )}
+      {labels.selected && field.value && (
+        <p
+          id={selectedId}
+          aria-live="polite"
+          className="rounded-md bg-muted p-3 text-sm wrap-anywhere"
+        >
+          <span className="block font-medium">{labels.selected}</span>
+          {selectedLabel}
         </p>
       )}
       {fieldError && <FieldError id={errorId} errors={[fieldError]} />}
@@ -205,7 +225,9 @@ export function CatalogReferencePicker({
           {error}
         </p>
       )}
-      {page.items.length === 0 && <p className="text-sm text-muted-foreground">{labels.empty}</p>}
+      {!pending && !error && page.items.length === 0 && (
+        <p className="text-sm text-muted-foreground">{labels.empty}</p>
+      )}
     </Field>
   );
 }

@@ -13,6 +13,8 @@ import { propertyCatalogListPath, propertyCatalogPath } from "../property-catalo
 import { propertyCreateRequest, propertyFormSchema } from "./property-form.schema";
 import { CatalogInputField } from "./catalog-input-field";
 import { CatalogTypePicker } from "./catalog-type-picker";
+import { PropertyContextFields } from "./property-context-fields";
+import type { CatalogReferencePage } from "./catalog-reference.schema";
 const textFields = [
   {
     name: "internalName",
@@ -23,10 +25,19 @@ const textFields = [
   { name: "areaSqm", label: labels.area, hint: labels.areaHint },
   { name: "legacyReference", label: labels.legacy, hint: labels.legacyHint },
 ] as const;
-export function PropertyCreateForm({ types }: { types: PropertyTypeChoicePage }) {
+export function PropertyCreateForm({
+  types,
+  projects,
+  buildings,
+}: {
+  types: PropertyTypeChoicePage;
+  projects: CatalogReferencePage | null;
+  buildings: CatalogReferencePage | null;
+}) {
   const router = useRouter(),
     errorNotice = useRef<HTMLParagraphElement>(null);
   const [pickerBusy, setPickerBusy] = useState(false);
+  const [contextBusy, setContextBusy] = useState(false);
   const { pending, error, submit, clearError } = useAuthAction((status) => {
     if (status === 401) router.replace(signInPath);
     if (status === 403) return "forbidden";
@@ -34,7 +45,15 @@ export function PropertyCreateForm({ types }: { types: PropertyTypeChoicePage })
   });
   const form = useForm({
     resolver: zodResolver(propertyFormSchema),
-    defaultValues: { internalName: "", propertyTypeId: "", legacyReference: "", areaSqm: "" },
+    defaultValues: {
+      internalName: "",
+      propertyTypeId: "",
+      legacyReference: "",
+      areaSqm: "",
+      contextMode: "standalone" as const,
+      directProjectId: "",
+      buildingId: "",
+    },
   });
   useEffect(() => {
     if (error) errorNotice.current?.focus();
@@ -48,7 +67,7 @@ export function PropertyCreateForm({ types }: { types: PropertyTypeChoicePage })
         className="grid gap-5 rounded-xl border border-border bg-card p-5 sm:p-6"
         aria-busy={pending}
         onSubmit={form.handleSubmit((values) =>
-          pickerBusy
+          pickerBusy || contextBusy
             ? undefined
             : submit(
                 "/api/properties",
@@ -65,6 +84,13 @@ export function PropertyCreateForm({ types }: { types: PropertyTypeChoicePage })
         <fieldset disabled={pending} className="grid gap-5">
           <CatalogInputField {...textFields[0]} />
           <CatalogTypePicker initial={types} onBusyChange={setPickerBusy} onReload={clearError} />
+          <PropertyContextFields
+            projects={projects}
+            buildings={buildings}
+            busy={contextBusy}
+            onBusyChange={setContextBusy}
+            onReload={clearError}
+          />
           {textFields.slice(1).map((field) => (
             <CatalogInputField key={field.name} {...field} />
           ))}
@@ -80,7 +106,7 @@ export function PropertyCreateForm({ types }: { types: PropertyTypeChoicePage })
           </p>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={pending || pickerBusy}>
+          <Button type="submit" disabled={pending || pickerBusy || contextBusy}>
             {pending ? labels.pending : labels.submit}
           </Button>
           {pending ? (

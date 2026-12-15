@@ -22,7 +22,7 @@ export function PropertyCatalogLoading({ create = false }: { create?: boolean })
         ) : (
           <>
             <Skeleton className="h-11 w-48" />
-            <TableSkeleton columns={8} />
+            <TableSkeleton columns={9} />
             <Skeleton className="mx-auto h-11 w-64" />
           </>
         )}

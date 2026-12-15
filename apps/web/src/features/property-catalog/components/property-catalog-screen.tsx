@@ -9,7 +9,16 @@ import { backOfficePageQuery } from "@/features/identity/back-office-table-query
 import { signInPath } from "@/features/identity/back-office-routes";
 import { propertyTypeChoicePageSchema } from "@/features/property-schema/forms/property-type-choice.schema";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
-import { readCatalogProperties, readCatalogTypes } from "@/server/api/properties";
+import {
+  readCatalogProperties,
+  readCatalogTypes,
+  readPropertyProjects,
+  readPropertyBuildings,
+} from "@/server/api/properties";
+import {
+  projectPropertyProjectChoices,
+  projectPropertyBuildingChoices,
+} from "../forms/property-context-choice.schema";
 import {
   createPropertyPath,
   propertyCatalogPath,
@@ -31,8 +40,11 @@ export async function PropertyCatalogScreen({
     : await readCatalogProperties(
         parsed.success ? { page: parsed.data.page, pageSize: parsed.data.pageSize } : null,
       );
-  const choices = create ? await readCatalogTypes() : null;
-  if (list?.status === "signed-out" || choices?.status === "signed-out") redirect(signInPath);
+  const [choices, projects, buildings] = create
+    ? await Promise.all([readCatalogTypes(), readPropertyProjects(), readPropertyBuildings()])
+    : ([null, null, null] as const);
+  if ([list, choices, projects, buildings].some((result) => result?.status === "signed-out"))
+    redirect(signInPath);
   if (list?.status === "ok" && list.data.page > Math.max(1, list.data.totalPages))
     redirect(
       propertyCatalogListPath({
@@ -74,7 +86,15 @@ export async function PropertyCatalogScreen({
         {create ? (
           projected?.success ? (
             projected.data.items.length ? (
-              <PropertyCreateForm types={projected.data} />
+              <PropertyCreateForm
+                types={projected.data}
+                projects={
+                  projects?.status === "ok" ? projectPropertyProjectChoices(projects.data) : null
+                }
+                buildings={
+                  buildings?.status === "ok" ? projectPropertyBuildingChoices(buildings.data) : null
+                }
+              />
             ) : (
               <p className="rounded-lg border border-border bg-card p-5">{labels.noTypes}</p>
             )

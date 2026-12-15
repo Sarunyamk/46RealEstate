@@ -1176,6 +1176,10 @@ async function testBackOffice() {
   assert.match(catalogForm, /id="catalog-internalName"/);
   assert.match(catalogForm, /id="catalog-propertyTypeId"/);
   assert.match(catalogForm, /id="catalog-areaSqm"/);
+  assert.match(catalogForm, /id="catalog-contextMode"/);
+  assert.match(catalogForm, /อยู่ในโครงการ โดยไม่ระบุอาคาร/);
+  assert.match(catalogForm, /อยู่ในอาคาร/);
+  assert.doesNotMatch(catalogForm, /id="catalog-directProjectId"/);
   assert.doesNotMatch(catalogForm, /<input[^>]*name="propertyCode"/);
   const deniedCatalog = await (
     await fetch(web + catalogPath, { headers: { cookie: viewerCookie } })
@@ -1438,6 +1442,63 @@ async function testBackOffice() {
   const buildingFixtureDb = new PrismaClient({
     adapter: new PrismaPg({ connectionString: databaseUrl }),
   });
+  const propertyContextOptions = {};
+  for (const kind of ["project", "building"]) {
+    const path = web + `/api/properties/${kind}-choices?pageSize=100`;
+    assert.equal((await fetch(path)).status, 401);
+    assert.equal((await fetch(path, { headers: { cookie: viewerCookie } })).status, 403);
+    const response = await fetch(path, { headers: { cookie: catalogManagerCookie } });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    const page = await response.json();
+    assert.deepEqual(Object.keys(page).sort(), ["items", "page", "totalPages"]);
+    assert.ok(page.items.every((item) => Object.keys(item).sort().join(",") === "id,label"));
+    propertyContextOptions[kind] = page.items;
+    for (const query of ["&page=0", "&page=1001", "&page=1&page=2", "&search=x"]) {
+      assert.equal(
+        (await fetch(path + query, { headers: { cookie: catalogManagerCookie } })).status,
+        400,
+      );
+    }
+  }
+  const propertyProjectChoice = propertyContextOptions.project.find(
+    (item) => item.id === buildingProject.id,
+  );
+  const propertyLinkedChoice = propertyContextOptions.building.find((item) =>
+    item.label.includes(buildingBody.nameTh),
+  );
+  const propertyAloneChoice = propertyContextOptions.building.find((item) =>
+    item.label.includes("Demo อาคารเดี่ยว BFF"),
+  );
+  assert.ok(propertyProjectChoice && propertyLinkedChoice && propertyAloneChoice);
+  assert.ok(propertyLinkedChoice.label.includes(projectBody.nameTh));
+  assert.ok(propertyAloneChoice.label.includes("อาคารเดี่ยว — ไม่มีโครงการ"));
+  for (const [mode, references] of [
+    ["direct Project", { directProjectId: propertyProjectChoice.id }],
+    ["Building in Project", { buildingId: propertyLinkedChoice.id }],
+    ["standalone Building", { buildingId: propertyAloneChoice.id }],
+  ]) {
+    const response = await postCatalog({
+      ...catalogBody,
+      internalName: "Demo Context BFF " + mode,
+      ...references,
+    });
+    assert.equal(response.status, 201);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(await response.text(), "");
+  }
+  assert.equal(
+    (
+      await postCatalog({
+        ...catalogBody,
+        directProjectId: propertyProjectChoice.id,
+        buildingId: propertyLinkedChoice.id,
+      })
+    ).status,
+    400,
+  );
+  assert.equal((await postCatalog({ ...catalogBody, directProjectId: randomUUID() })).status, 404);
+  assert.equal((await postCatalog({ ...catalogBody, buildingId: randomUUID() })).status, 404);
   try {
     await buildingFixtureDb.project.update({
       where: { id: buildingProject.id },
@@ -1447,6 +1508,39 @@ async function testBackOffice() {
     await buildingFixtureDb.$disconnect();
   }
   assert.equal((await postBuilding(buildingBody)).status, 409);
+  assert.equal(
+    (await postCatalog({ ...catalogBody, directProjectId: propertyProjectChoice.id })).status,
+    409,
+  );
+  assert.equal(
+    (await postCatalog({ ...catalogBody, buildingId: propertyLinkedChoice.id })).status,
+    409,
+  );
+  const eligibleBuildings = await (
+    await fetch(web + "/api/properties/building-choices?pageSize=100", {
+      headers: { cookie: catalogManagerCookie },
+    })
+  ).json();
+  assert.ok(!eligibleBuildings.items.some((item) => item.id === propertyLinkedChoice.id));
+  const contextHtml = await (await readAccounts(catalogPath + "?pageSize=100")).text();
+  assert.match(contextHtml, /โครงการ \/ อาคาร/);
+  for (const mode of ["direct Project", "Building in Project", "standalone Building"]) {
+    const row = Array.from(
+      contextHtml.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/gs),
+      ([, value]) => value,
+    ).find((value) => value.includes("Demo Context BFF " + mode));
+    assert.ok(row);
+    assert.doesNotMatch(
+      row,
+      /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i,
+    );
+    if (mode !== "standalone Building") {
+      assert.ok(row.includes(projectBody.nameTh));
+      assert.ok(row.includes("คงข้อมูลอ้างอิงเดิม"));
+    } else assert.ok(row.includes("อาคารเดี่ยว — ไม่มีโครงการ"));
+    if (mode === "Building in Project") assert.ok(row.includes(buildingBody.nameTh));
+  }
+  console.log("Back Office Property context create/list/choice smoke passed");
   const buildingHtml = await (
     await fetch(web + buildingPath + "?created=1&pageSize=100", {
       headers: { cookie: catalogManagerCookie },
