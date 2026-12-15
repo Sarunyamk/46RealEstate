@@ -2,6 +2,7 @@ import type { PropertyInput } from "../schemas/property-catalog.schema.js";
 import type { ProjectInput } from "../schemas/project.schema.js";
 import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
+import type { PropertySnapshot, PropertyUpdate } from "../schemas/property-edit.schema.js";
 
 export const PROPERTY_CATALOG_REPOSITORY = Symbol("PROPERTY_CATALOG_REPOSITORY");
 export interface CatalogActor {
@@ -32,6 +33,25 @@ export interface PropertyRecord {
   updatedAt: Date;
 }
 export type CatalogAuthorization = (context: CapabilityContext) => string | null;
+export interface PropertyDetailRecord extends PropertyRecord {
+  version: number;
+  directProjectId: string | null;
+  buildingId: string | null;
+}
+export interface PropertyEditState {
+  snapshot: PropertySnapshot;
+  version: number;
+  archived: boolean;
+}
+export type PropertyEditDecision =
+  | { status: "unchanged" }
+  | { status: "stale-property" | "archived-property" | "version-exhausted" }
+  | {
+      status: "apply";
+      checkType: boolean;
+      checkContext: boolean;
+      changedFields: (keyof PropertySnapshot)[];
+    };
 export interface ProjectRecord {
   id: string;
   projectCode: string;
@@ -68,6 +88,35 @@ export interface BuildingChoice {
   project: ProjectChoice | null;
 }
 export interface PropertyCatalogRepositoryPort {
+  readProperty(
+    actor: CatalogActor,
+    propertyId: string,
+    authorize: CatalogAuthorization,
+  ): Promise<
+    Denied | { status: "missing-property" } | { status: "ok"; record: PropertyDetailRecord }
+  >;
+  updateProperty(
+    input: PropertyUpdate & CatalogActor & { propertyId: string; correlationId: string },
+    authorize: CatalogAuthorization,
+    decide: (current: PropertyEditState) => PropertyEditDecision,
+    acceptsReference: (reference: { archivedAt: Date | null }) => boolean,
+  ): Promise<
+    | Denied
+    | {
+        status:
+          | "missing-property"
+          | "archived-property"
+          | "stale-property"
+          | "version-exhausted"
+          | "missing-type"
+          | "archived-type"
+          | "missing-project"
+          | "archived-project"
+          | "missing-building"
+          | "archived-building";
+      }
+    | { status: "updated" | "unchanged"; record: PropertyDetailRecord }
+  >;
   createBuilding(
     input: BuildingInput & CatalogActor & { buildingCode: string; correlationId: string },
     authorize: CatalogAuthorization,

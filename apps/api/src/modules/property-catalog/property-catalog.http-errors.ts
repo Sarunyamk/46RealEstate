@@ -18,10 +18,13 @@ export function throwCatalogHttpError(status: string): never {
     case "missing-type":
     case "missing-project":
     case "missing-building":
+    case "missing-property":
       throw new NotFoundException();
     case "archived-type":
     case "archived-project":
     case "archived-building":
+    case "archived-property":
+    case "stale-property":
       throw new ConflictException();
     default:
       throw new ServiceUnavailableException();

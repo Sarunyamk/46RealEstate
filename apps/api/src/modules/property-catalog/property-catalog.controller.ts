@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Query, SerializeOptions, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Param,
+  Query,
+  SerializeOptions,
+  UseGuards,
+} from "@nestjs/common";
 import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
 import { CurrentSession } from "#api/modules/auth/decorators/session.decorator";
 import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
@@ -24,6 +34,13 @@ import {
   type PropertyInput,
 } from "./schemas/property-catalog.schema.js";
 import type { CatalogPage } from "./interfaces/property-catalog-repository.interface.js";
+import {
+  propertyParamsSchema,
+  propertyUpdateSchema,
+  propertyDetailSchema,
+  type PropertyUpdate,
+} from "./schemas/property-edit.schema.js";
+import { ApiReadProperty, ApiUpdateProperty } from "./openapi/property-edit.openapi.js";
 
 @ApiPropertyCatalogAccess()
 @Controller("api/v1/admin/properties")
@@ -108,5 +125,42 @@ export class PropertyCatalogController {
     );
     if (result.status !== "ok") throwCatalogHttpError(result.status);
     return result.data;
+  }
+
+  @Get(":propertyId")
+  @ApiReadProperty()
+  @SerializeOptions({ schema: propertyDetailSchema })
+  async readProperty(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.readProperty(
+      { actorId: session.userId, actorSessionId: session.id },
+      params.propertyId,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.record;
+  }
+
+  @Put(":propertyId")
+  @UseGuards(JsonBodyGuard)
+  @ApiUpdateProperty()
+  @SerializeOptions({ schema: propertyDetailSchema })
+  async updateProperty(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @Body({ schema: propertyUpdateSchema }) body: PropertyUpdate,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.catalog.updateProperty({
+      ...body,
+      propertyId: params.propertyId,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    if (result.status !== "updated" && result.status !== "unchanged")
+      throwCatalogHttpError(result.status);
+    return result.record;
   }
 }

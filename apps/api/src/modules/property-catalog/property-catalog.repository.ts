@@ -12,6 +12,7 @@ import {
   PROPERTY_CREATED_ACTION,
   PROJECT_CREATED_ACTION,
   BUILDING_CREATED_ACTION,
+  PROPERTY_UPDATED_ACTION,
 } from "./property-catalog.constants.js";
 import {
   propertySelect,
@@ -19,6 +20,9 @@ import {
   toPropertyRecord,
   buildingContextSelect,
   propertyContextSelect,
+  propertyDetailSelect,
+  toPropertyDetailRecord,
+  toPropertySnapshot,
 } from "./persistence/property.projection.js";
 import {
   projectSelect,
@@ -27,10 +31,105 @@ import {
   projectReferenceSelect,
 } from "./persistence/project.projection.js";
 import { buildingSelect, toBuildingRecord } from "./persistence/building.projection.js";
+import type { PropertyInput } from "./schemas/property-catalog.schema.js";
 
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  async readProperty(
+    actor: CatalogActor,
+    propertyId: string,
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["readProperty"]> {
+    const result = await this.readAuthorized(actor, authorize, async (tx) => {
+      const row = await tx.property.findUnique({
+        where: { id: propertyId, archivedAt: null },
+        select: propertyDetailSelect,
+      });
+      return { record: row ? toPropertyDetailRecord(row) : null };
+    });
+    if (result.status !== "ok") return result;
+    return result.record ? { status: "ok", record: result.record } : { status: "missing-property" };
+  }
+
+  updateProperty(
+    input: Parameters<PropertyCatalogRepositoryPort["updateProperty"]>[0],
+    authorize: CatalogAuthorization,
+    decide: Parameters<PropertyCatalogRepositoryPort["updateProperty"]>[2],
+    acceptsReference: Parameters<PropertyCatalogRepositoryPort["updateProperty"]>[3],
+  ): ReturnType<PropertyCatalogRepositoryPort["updateProperty"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.authorizeActor(tx, input, authorize);
+        if (actor.status !== "authorized") return actor;
+        // One Property write lock precedes the same Type -> Building -> Project locks as intake.
+        await tx.$queryRaw`SELECT id FROM properties WHERE id=${input.propertyId}::uuid FOR UPDATE`;
+        const current = await tx.property.findUnique({
+          where: { id: input.propertyId },
+          select: propertyDetailSelect,
+        });
+        if (!current) return { status: "missing-property" };
+        const before = toPropertySnapshot(current);
+        const decision = decide({
+          snapshot: before,
+          version: current.version,
+          archived: current.archivedAt !== null,
+        });
+        if (decision.status === "unchanged")
+          return { status: "unchanged", record: toPropertyDetailRecord(current) };
+        if (decision.status !== "apply") return decision;
+        const references = await this.resolvePropertyReferences(
+          tx,
+          input.snapshot,
+          acceptsReference,
+          { type: decision.checkType, context: decision.checkContext },
+        );
+        if (references.status !== "ok") return references;
+        const now = new Date();
+        const changed = await tx.property.updateMany({
+          where: { id: input.propertyId, version: input.expectedVersion, archivedAt: null },
+          data: { ...input.snapshot, version: { increment: 1 }, updatedAt: now },
+        });
+        if (changed.count !== 1) return { status: "stale-property" };
+        await tx.auditEvent.create({
+          data: {
+            actorId: input.actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY,
+            action: PROPERTY_UPDATED_ACTION,
+            targetType: "Property",
+            targetId: current.id,
+            result: "SUCCEEDED",
+            correlationId: input.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              propertyCode: current.propertyCode,
+              fromVersion: current.version,
+              toVersion: current.version + 1,
+              changedFields: decision.changedFields,
+              before: {
+                propertyTypeId: before.propertyTypeId,
+                directProjectId: before.directProjectId,
+                buildingId: before.buildingId,
+              },
+              after: {
+                propertyTypeId: input.snapshot.propertyTypeId,
+                directProjectId: input.snapshot.directProjectId,
+                buildingId: input.snapshot.buildingId,
+              },
+            },
+          },
+        });
+        const row = await tx.property.findUniqueOrThrow({
+          where: { id: current.id },
+          select: propertyDetailSelect,
+        });
+        return { status: "updated", record: toPropertyDetailRecord(row) };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   createBuilding(
     input: Parameters<PropertyCatalogRepositoryPort["createBuilding"]>[0],
@@ -90,7 +189,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: CatalogPage,
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["listBuildings"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = { archivedAt: null };
       const rows = await tx.building.findMany({
         where,
@@ -116,7 +215,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: CatalogPage,
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["projectChoices"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = { archivedAt: null };
       return {
         records: await tx.project.findMany({
@@ -178,7 +277,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: CatalogPage,
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["listProjects"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = { archivedAt: null };
       const rows = await tx.project.findMany({
         where,
@@ -203,38 +302,9 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
       async (tx) => {
         const actor = await this.authorizeActor(tx, input, authorize);
         if (actor.status !== "authorized") return actor;
-        // Bounded foreign-reference read model: no Property Schema writes.
-        await tx.$queryRaw`SELECT id FROM property_types WHERE id=${input.propertyTypeId}::uuid FOR SHARE`;
-        const type = await tx.propertyType.findUnique({
-          where: { id: input.propertyTypeId },
-          select: catalogTypeSelect,
-        });
-        if (!type) return { status: "missing-type" };
-        if (!acceptsReference(type)) return { status: "archived-type" };
-        // Lock order: actor/session -> Type -> Building (if any) -> effective Project.
-        // Take the Building write lock up front: the DB link fence performs an UPDATE,
-        // so taking SHARE first would introduce a lock-upgrade deadlock across actors.
-        let building = null;
-        let project = null;
-        if (input.buildingId) {
-          await tx.$queryRaw`SELECT id FROM buildings WHERE id=${input.buildingId}::uuid FOR UPDATE`;
-          building = await tx.building.findUnique({
-            where: { id: input.buildingId },
-            select: buildingContextSelect,
-          });
-          if (!building) return { status: "missing-building" };
-          if (!acceptsReference(building)) return { status: "archived-building" };
-        }
-        const projectId = building?.projectId ?? input.directProjectId;
-        if (projectId) {
-          await tx.$queryRaw`SELECT id FROM projects WHERE id=${projectId}::uuid FOR SHARE`;
-          project = await tx.project.findUnique({
-            where: { id: projectId },
-            select: projectReferenceSelect,
-          });
-          if (!project) return { status: "missing-project" };
-          if (!acceptsReference(project)) return { status: "archived-project" };
-        }
+        const references = await this.resolvePropertyReferences(tx, input, acceptsReference);
+        if (references.status !== "ok") return references;
+        const { type, building, project } = references;
         const now = new Date();
         const [created] = await tx.property.createManyAndReturn({
           data: {
@@ -289,7 +359,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: Parameters<PropertyCatalogRepositoryPort["list"]>[1],
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["list"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = { archivedAt: null };
       const rows = await tx.property.findMany({
         where,
@@ -318,7 +388,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: CatalogPage,
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["buildingChoices"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = {
         archivedAt: null,
         OR: [{ projectId: null }, { project: { archivedAt: null } }],
@@ -345,7 +415,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     { page, pageSize }: Parameters<PropertyCatalogRepositoryPort["typeChoices"]>[1],
     authorize: CatalogAuthorization,
   ): ReturnType<PropertyCatalogRepositoryPort["typeChoices"]> {
-    return this.readPage(actor, authorize, async (tx) => {
+    return this.readAuthorized(actor, authorize, async (tx) => {
       const where = { archivedAt: null };
       const records = await tx.propertyType.findMany({
         where,
@@ -359,7 +429,51 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
     });
   }
 
-  private async readPage<T>(
+  private async resolvePropertyReferences(
+    tx: Prisma.TransactionClient,
+    input: PropertyInput,
+    acceptsReference: (reference: { archivedAt: Date | null }) => boolean,
+    checks = { type: true, context: true },
+  ) {
+    // Bounded foreign-reference read model: no Property Schema writes.
+    await tx.$queryRaw`SELECT id FROM property_types WHERE id=${input.propertyTypeId}::uuid FOR SHARE`;
+    const type = await tx.propertyType.findUnique({
+      where: { id: input.propertyTypeId },
+      select: catalogTypeSelect,
+    });
+    if (!type) return { status: "missing-type" } as const;
+    if (checks.type && !acceptsReference(type)) return { status: "archived-type" } as const;
+    // Lock order: actor/session -> Type -> Building (if any) -> effective Project.
+    // Take the Building write lock up front: the DB link fence performs an UPDATE,
+    // so taking SHARE first would introduce a lock-upgrade deadlock across actors.
+    let building = null;
+    let project = null;
+    if (input.buildingId) {
+      await tx.$queryRaw`SELECT id FROM buildings WHERE id=${input.buildingId}::uuid FOR UPDATE`;
+      building = await tx.building.findUnique({
+        where: { id: input.buildingId },
+        select: buildingContextSelect,
+      });
+      if (!building) return { status: "missing-building" } as const;
+      if (checks.context && !acceptsReference(building))
+        return { status: "archived-building" } as const;
+    }
+    const projectId = building?.projectId ?? input.directProjectId;
+    if (projectId) {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id=${projectId}::uuid FOR SHARE`;
+      project = await tx.project.findUnique({
+        where: { id: projectId },
+        select: projectReferenceSelect,
+      });
+      if (!project) return { status: "missing-project" } as const;
+      if (checks.context && !acceptsReference(project))
+        return { status: "archived-project" } as const;
+    }
+
+    return { status: "ok", type, building, project } as const;
+  }
+
+  private async readAuthorized<T>(
     actor: CatalogActor,
     authorize: CatalogAuthorization,
     read: (tx: Prisma.TransactionClient) => Promise<T>,

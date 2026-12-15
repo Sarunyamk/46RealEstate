@@ -32,6 +32,12 @@ import {
   BUILDING_CODE_GENERATOR,
   type BuildingCodeGeneratorPort,
 } from "./interfaces/building-code-generator.interface.js";
+import {
+  propertyIdSchema,
+  propertyUpdateSchema,
+  type PropertyUpdate,
+} from "./schemas/property-edit.schema.js";
+import { decidePropertyEdit } from "./property-edit.policy.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -46,6 +52,36 @@ export class PropertyCatalogService {
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async readProperty(actor: CatalogActor, propertyId: string) {
+    const id = propertyIdSchema.safeParse(propertyId);
+    if (!id.success) return { status: "invalid-input" } as const;
+    const result = await this.repository.readProperty(actor, id.data, (context) =>
+      this.authorizedRole(context),
+    );
+    return result.status === "ok"
+      ? ({ status: "ok", record: this.toResponse(result.record) } as const)
+      : result;
+  }
+  async updateProperty({
+    actorId,
+    actorSessionId,
+    propertyId,
+    correlationId,
+    ...body
+  }: PropertyUpdate & CatalogActor & { propertyId: string; correlationId: string }) {
+    const parsed = propertyUpdateSchema.safeParse(body),
+      id = propertyIdSchema.safeParse(propertyId);
+    if (!parsed.success || !id.success) return { status: "invalid-input" } as const;
+    const result = await this.repository.updateProperty(
+      { ...parsed.data, actorId, actorSessionId, propertyId: id.data, correlationId },
+      (context) => this.authorizedRole(context),
+      (current) => decidePropertyEdit(current, parsed.data),
+      (reference) => reference.archivedAt === null,
+    );
+    if (result.status === "updated" || result.status === "unchanged")
+      return { status: result.status, record: this.toResponse(result.record) } as const;
+    return result;
   }
   async createBuilding({
     actorId,

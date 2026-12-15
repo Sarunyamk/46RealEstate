@@ -489,6 +489,487 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     expect(responses.map((r) => r.status)).toEqual([201, 201]);
   });
 
+  async function propertyDetail(id, key = "admin") {
+    return fetch(base + "/api/v1/admin/properties/" + id, {
+      headers: key ? { authorization: "Bearer " + tokens[key] } : {},
+    });
+  }
+  function snapshot(row, extra = {}) {
+    return {
+      internalName: row.internalName,
+      propertyTypeId: row.propertyType.id,
+      areaSqm: row.areaSqm,
+      legacyReference: row.legacyReference,
+      directProjectId: row.directProjectId ?? null,
+      buildingId: row.buildingId ?? null,
+      ...extra,
+    };
+  }
+  function putProperty(id, input, key = "admin", media = "application/json") {
+    return fetch(base + "/api/v1/admin/properties/" + id, {
+      method: "PUT",
+      headers: {
+        "content-type": media,
+        ...(key ? { authorization: "Bearer " + tokens[key] } : {}),
+      },
+      body: JSON.stringify(input),
+    });
+  }
+  async function draft(extra = {}) {
+    const response = await request("manager", body(extra));
+    expect(response.status).toBe(201);
+    return (await propertyDetail((await response.json()).id)).json();
+  }
+
+  test("reads private detail/version and keeps static choice routes separate from Property IDs", async () => {
+    const row = await draft();
+    expect(row).toMatchObject({
+      version: 1,
+      directProjectId: null,
+      buildingId: null,
+      createdByName: actors.manager.displayName,
+    });
+    const response = await propertyDetail(row.id.toUpperCase());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(Object.keys(await response.json()).sort()).toEqual(
+      [
+        "id",
+        "propertyCode",
+        "internalName",
+        "propertyType",
+        "legacyReference",
+        "areaSqm",
+        "project",
+        "building",
+        "createdById",
+        "createdByName",
+        "createdAt",
+        "updatedAt",
+        "version",
+        "directProjectId",
+        "buildingId",
+      ].sort(),
+    );
+    expect((await propertyDetail("bad")).status).toBe(400);
+    expect((await propertyDetail(randomUUID())).status).toBe(404);
+    expect((await contextChoices("manager", "project")).status).toBe(200);
+    expect((await contextChoices("manager", "building")).status).toBe(200);
+    expect((await catalog.readProperty(await actorInput("admin"), "bad")).status).toBe(
+      "invalid-input",
+    );
+  });
+
+  test("edits every approved fact/context with immutable identity, incremented version and atomic safe Audit", async () => {
+    const row = await draft(),
+      parent = await project(),
+      linked = await building(parent.id),
+      nextType = await createType();
+    const states = [
+      {
+        internalName: " Demo updated private name ",
+        propertyTypeId: nextType.id.toUpperCase(),
+        areaSqm: "123456789012.123456",
+        legacyReference: " Demo legacy private ",
+        buildingId: linked.id,
+      },
+      { directProjectId: parent.id, buildingId: null },
+      { directProjectId: null, buildingId: null, areaSqm: null, legacyReference: null },
+    ];
+    let current = row;
+    for (const fields of states) {
+      const result = await putProperty(
+        row.id,
+        { expectedVersion: current.version, snapshot: snapshot(current, fields) },
+        "superadmin",
+      );
+      expect(result.status).toBe(200);
+      expect(result.headers.get("cache-control")).toBe("no-store");
+      const updated = await result.json();
+      expect(updated.version).toBe(current.version + 1);
+      expect(updated.propertyCode).toBe(row.propertyCode);
+      expect(updated.createdAt).toBe(row.createdAt);
+      expect(updated.createdById).toBe(row.createdById);
+      expect(updated.createdByName).toBe(actors.manager.displayName);
+      const stored = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      expect(updated.updatedAt).toBe(stored.updatedAt.toISOString());
+      const audit = await db.auditEvent.findFirstOrThrow({
+        where: {
+          targetId: row.id,
+          action: "property.updated",
+          correlationId: result.headers.get("x-correlation-id"),
+        },
+      });
+      expect(audit).toMatchObject({
+        actorId: actors.superadmin.id,
+        actorRoleKey: "superadmin",
+        capabilityKey: capability,
+        result: "SUCCEEDED",
+        occurredAt: stored.updatedAt,
+      });
+      expect(audit.safeChanges.fromVersion).toBe(current.version);
+      expect(audit.safeChanges.toVersion).toBe(updated.version);
+      expect(JSON.stringify(audit.safeChanges)).not.toContain("Demo updated private name");
+      expect(JSON.stringify(audit.safeChanges)).not.toContain("Demo legacy private");
+      current = updated;
+    }
+    expect(current.project).toBeNull();
+    expect(current.building).toBeNull();
+    expect(current.areaSqm).toBeNull();
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(3);
+  });
+
+  test("treats equivalent exact decimals/trimmed fields as no-op and rejects stale no-op versions", async () => {
+    const row = await draft({ areaSqm: "35.1" });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const input = {
+      expectedVersion: row.version,
+      snapshot: snapshot(row, {
+        areaSqm: "35.100",
+        internalName: " " + row.internalName + " ",
+        propertyTypeId: row.propertyType.id.toUpperCase(),
+      }),
+    };
+    const response = await putProperty(row.id, input);
+    expect(response.status).toBe(200);
+    expect((await response.json()).version).toBe(1);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+    expect((await putProperty(row.id, { ...input, expectedVersion: 2 })).status).toBe(409);
+  });
+
+  test("rejects malformed/forged/partial snapshots, missing references and non-JSON transport", async () => {
+    const row = await draft(),
+      input = { expectedVersion: 1, snapshot: snapshot(row) };
+    for (const extra of [
+      { propertyCode: "PR-FORGED23" },
+      { createdById: actors.admin.id },
+      { version: 9 },
+      { status: "PUBLISHED" },
+    ]) {
+      expect((await putProperty(row.id, { ...input, ...extra })).status).toBe(400);
+      expect(
+        (await putProperty(row.id, { ...input, snapshot: { ...input.snapshot, ...extra } })).status,
+      ).toBe(400);
+    }
+    for (const expectedVersion of [0, -1, 1.5, "1", 2147483648])
+      expect((await putProperty(row.id, { ...input, expectedVersion })).status).toBe(400);
+    for (const field of ["areaSqm", "legacyReference", "directProjectId", "buildingId"]) {
+      const partial = { ...input.snapshot };
+      delete partial[field];
+      expect((await putProperty(row.id, { ...input, snapshot: partial })).status).toBe(400);
+    }
+    expect(
+      (
+        await putProperty(row.id, {
+          ...input,
+          snapshot: snapshot(row, { directProjectId: randomUUID(), buildingId: randomUUID() }),
+        })
+      ).status,
+    ).toBe(400);
+    expect((await putProperty(row.id, input, "admin", "text/plain")).status).toBe(415);
+    for (const field of ["propertyTypeId", "directProjectId", "buildingId"])
+      expect(
+        (
+          await putProperty(row.id, {
+            ...input,
+            snapshot: snapshot(row, { [field]: randomUUID() }),
+          })
+        ).status,
+      ).toBe(404);
+    expect((await putProperty(randomUUID(), input)).status).toBe(404);
+    expect((await putProperty("bad", input)).status).toBe(400);
+    expect(
+      (
+        await catalog.updateProperty({
+          ...input,
+          propertyId: row.id,
+          ...(await actorInput("admin")),
+          propertyCode: "forged",
+        })
+      ).status,
+    ).toBe("invalid-input");
+  });
+
+  test("retains archived Type/Building/Project references during other edits but rejects new assignments", async () => {
+    const ownType = await createType(),
+      parent = await project(),
+      linked = await building(parent.id),
+      otherBuilding = await building(parent.id);
+    let row = await draft({ propertyTypeId: ownType.id, buildingId: linked.id });
+    await db.propertyType.update({ where: { id: ownType.id }, data: { archivedAt: new Date() } });
+    await db.project.update({ where: { id: parent.id }, data: { archivedAt: new Date() } });
+    await db.building.update({ where: { id: linked.id }, data: { archivedAt: new Date() } });
+    const retained = await putProperty(row.id, {
+      expectedVersion: 1,
+      snapshot: snapshot(row, { internalName: "Demo retained archived context" }),
+    });
+    expect(retained.status).toBe(200);
+    row = await retained.json();
+    expect(row.propertyType.archived).toBe(true);
+    expect(row.building.archived).toBe(true);
+    expect(row.project.archived).toBe(true);
+    for (const context of [
+      { buildingId: otherBuilding.id },
+      { buildingId: null, directProjectId: parent.id },
+    ])
+      expect(
+        (
+          await putProperty(row.id, {
+            expectedVersion: row.version,
+            snapshot: snapshot(row, context),
+          })
+        ).status,
+      ).toBe(409);
+    const removed = await putProperty(row.id, {
+      expectedVersion: row.version,
+      snapshot: snapshot(row, { buildingId: null, directProjectId: null }),
+    });
+    expect(removed.status).toBe(200);
+    row = await removed.json();
+    const archivedType = await createType();
+    await db.propertyType.update({
+      where: { id: archivedType.id },
+      data: { archivedAt: new Date() },
+    });
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: row.version,
+          snapshot: snapshot(row, { propertyTypeId: archivedType.id }),
+        })
+      ).status,
+    ).toBe(409);
+    const active = await createType();
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: row.version,
+          snapshot: snapshot(row, { propertyTypeId: active.id }),
+        })
+      ).status,
+    ).toBe(200);
+  });
+
+  test("denies read/update at Catalog boundaries and rechecks live sessions and grants after HTTP guards", async () => {
+    const row = await draft(),
+      input = { expectedVersion: 1, snapshot: snapshot(row, { internalName: "Demo denied edit" }) };
+    for (const [key, status] of [
+      [null, 401],
+      ["agent", 403],
+      ["other", 403],
+      ["denied", 403],
+    ]) {
+      for (const response of [
+        await propertyDetail(row.id, key),
+        await putProperty(row.id, input, key),
+        await putProperty(randomUUID(), input, key),
+      ]) {
+        expect(response.status).toBe(status);
+        expect(await response.text()).not.toContain(row.internalName);
+      }
+    }
+    const original = auth.getSession.bind(auth);
+    for (const operation of ["read", "update"])
+      for (const change of ["grant", "role", "revocation", "expiry", "disabled"]) {
+        const key = "edit-live-" + operation + change;
+        await account(key);
+        const session = await original(tokens[key]);
+        const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+          const context = await original(token);
+          if (change === "grant") await grant(key, "DENY");
+          if (change === "role")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { roleId: actors.agent.roleId },
+            });
+          if (change === "revocation")
+            await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+          if (change === "expiry")
+            await db.session.update({
+              where: { id: session.id },
+              data: {
+                createdAt: new Date(Date.now() - 10000),
+                expiresAt: new Date(Date.now() - 1000),
+              },
+            });
+          if (change === "disabled")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { status: "DISABLED" },
+            });
+          return context;
+        });
+        try {
+          expect(
+            (
+              await (operation === "read"
+                ? propertyDetail(row.id, key)
+                : putProperty(row.id, input, key))
+            ).status,
+          ).toBe(["grant", "role"].includes(change) ? 403 : 401);
+        } finally {
+          spy.mockRestore();
+        }
+      }
+    const admin = await actorInput("admin"),
+      manager = await actorInput("manager");
+    expect(
+      (
+        await catalog.updateProperty({
+          ...input,
+          propertyId: row.id,
+          ...admin,
+          actorSessionId: manager.actorSessionId,
+        })
+      ).status,
+    ).toBe("invalid-session");
+    expect(
+      (await catalog.readProperty({ ...admin, actorSessionId: manager.actorSessionId }, row.id))
+        .status,
+    ).toBe("invalid-session");
+    expect((await db.property.findUniqueOrThrow({ where: { id: row.id } })).version).toBe(1);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+  });
+
+  test("concurrent editors produce one commit/Audit and one conflict without clobbering facts", async () => {
+    const row = await draft();
+    const responses = await Promise.all(
+      ["manager", "superadmin"].map((key) =>
+        putProperty(
+          row.id,
+          { expectedVersion: 1, snapshot: snapshot(row, { internalName: "Demo winner " + key }) },
+          key,
+        ),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    const stored = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(stored.version).toBe(2);
+    expect(stored.internalName).toBe(
+      "Demo winner " + (responses[0].status === 200 ? "manager" : "superadmin"),
+    );
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(1);
+  });
+
+  test("rolls back facts/version/context and parent metadata if the update Audit fails", async () => {
+    const row = await draft(),
+      parent = await project(),
+      linked = await building(parent.id);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      parentBefore = await db.building.findUniqueOrThrow({ where: { id: linked.id } });
+    await expect(
+      catalog.updateProperty({
+        expectedVersion: 1,
+        snapshot: snapshot(row, { buildingId: linked.id, internalName: "Demo edit rollback" }),
+        propertyId: row.id,
+        ...(await actorInput("admin")),
+        correlationId: "bad",
+      }),
+    ).rejects.toThrow();
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await db.building.findUniqueOrThrow({ where: { id: linked.id } })).toEqual(parentBefore);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+  });
+
+  test("rejects archived edits and version exhaustion while allowing current-version no-op at maximum", async () => {
+    const row = await draft();
+    await db.property.update({ where: { id: row.id }, data: { version: 2147483647 } });
+    expect(
+      (await putProperty(row.id, { expectedVersion: 2147483647, snapshot: snapshot(row) })).status,
+    ).toBe(200);
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 2147483647,
+          snapshot: snapshot(row, { internalName: "Demo exhausted" }),
+        })
+      ).status,
+    ).toBe(503);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await propertyDetail(row.id)).status).toBe(404);
+    expect(
+      (await putProperty(row.id, { expectedVersion: 2147483647, snapshot: snapshot(row) })).status,
+    ).toBe(409);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+  });
+
+  test("waits for concurrent reference archive/move and validates the locked hierarchy before editing", async () => {
+    for (const scenario of [
+      "direct-project-archive",
+      "indirect-project-archive",
+      "building-archive",
+      "building-move",
+    ]) {
+      const row = await draft(),
+        parent = await project(),
+        linked = await building(parent.id),
+        destination = scenario === "building-move" ? await project() : null;
+      let release, locked;
+      const ready = new Promise((r) => (locked = r)),
+        hold = new Promise((r) => (release = r));
+      const change = db.$transaction(async (tx) => {
+        if (scenario.startsWith("building"))
+          await tx.$queryRaw`SELECT id FROM buildings WHERE id=${linked.id}::uuid FOR UPDATE`;
+        else await tx.$queryRaw`SELECT id FROM projects WHERE id=${parent.id}::uuid FOR UPDATE`;
+        locked();
+        await hold;
+        if (scenario === "building-move")
+          await tx.building.update({
+            where: { id: linked.id },
+            data: { projectId: destination.id },
+          });
+        else if (scenario === "building-archive")
+          await tx.building.update({ where: { id: linked.id }, data: { archivedAt: new Date() } });
+        else
+          await tx.project.update({ where: { id: parent.id }, data: { archivedAt: new Date() } });
+      });
+      await ready;
+      let completed = false;
+      const edit = putProperty(row.id, {
+        expectedVersion: 1,
+        snapshot: snapshot(
+          row,
+          scenario === "direct-project-archive"
+            ? { directProjectId: parent.id }
+            : { buildingId: linked.id },
+        ),
+      }).then((r) => {
+        completed = true;
+        return r;
+      });
+      try {
+        await setTimeout(100);
+        expect(completed).toBe(false);
+      } finally {
+        release();
+      }
+      await change;
+      const response = await edit;
+      expect(response.status, scenario).toBe(scenario === "building-move" ? 200 : 409);
+      if (scenario === "building-move")
+        expect((await response.json()).project.id).toBe(destination.id);
+      else {
+        expect((await db.property.findUniqueOrThrow({ where: { id: row.id } })).version).toBe(1);
+        expect(
+          await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+        ).toBe(0);
+      }
+    }
+  });
+
   async function project() {
     const response = await request(
       "admin",

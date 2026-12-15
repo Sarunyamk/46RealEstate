@@ -2133,6 +2133,206 @@ export type PropertyBuildingChoicesResponses = {
 
 export type PropertyBuildingChoicesResponse = PropertyBuildingChoicesResponses[keyof PropertyBuildingChoicesResponses];
 
+export type ReadPropertyData = {
+    body?: never;
+    path: {
+        propertyId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/properties/{propertyId}';
+};
+
+export type ReadPropertyErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ReadPropertyError = ReadPropertyErrors[keyof ReadPropertyErrors];
+
+export type ReadPropertyResponses = {
+    200: {
+        id: string;
+        propertyCode: string;
+        internalName: string;
+        propertyType: {
+            id: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        };
+        legacyReference: string | null;
+        areaSqm: string | null;
+        project: {
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+        building: {
+            id: string;
+            buildingCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+        version: number;
+        directProjectId: string | null;
+        buildingId: string | null;
+    };
+};
+
+export type ReadPropertyResponse = ReadPropertyResponses[keyof ReadPropertyResponses];
+
+export type UpdatePropertyData = {
+    body: {
+        expectedVersion: number;
+        snapshot: {
+            internalName: string;
+            propertyTypeId: string;
+            legacyReference: string | null;
+            areaSqm: string | null;
+            directProjectId: string | null;
+            buildingId: string | null;
+        };
+    };
+    path: {
+        propertyId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/properties/{propertyId}';
+};
+
+export type UpdatePropertyErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type UpdatePropertyError = UpdatePropertyErrors[keyof UpdatePropertyErrors];
+
+export type UpdatePropertyResponses = {
+    200: {
+        id: string;
+        propertyCode: string;
+        internalName: string;
+        propertyType: {
+            id: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        };
+        legacyReference: string | null;
+        areaSqm: string | null;
+        project: {
+            id: string;
+            projectCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+        building: {
+            id: string;
+            buildingCode: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        } | null;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+        version: number;
+        directProjectId: string | null;
+        buildingId: string | null;
+    };
+};
+
+export type UpdatePropertyResponse = UpdatePropertyResponses[keyof UpdatePropertyResponses];
+
 export type ListProjectsData = {
     body?: never;
     path?: never;

@@ -1,5 +1,9 @@
 import type { Prisma } from "#api/generated/prisma/client";
-import type { PropertyRecord } from "../interfaces/property-catalog-repository.interface.js";
+import type {
+  PropertyRecord,
+  PropertyDetailRecord,
+} from "../interfaces/property-catalog-repository.interface.js";
+import type { PropertySnapshot } from "../schemas/property-edit.schema.js";
 import { projectReferenceSelect, toProjectReference } from "./project.projection.js";
 
 export const buildingContextSelect = {
@@ -36,6 +40,35 @@ export const catalogTypeSelect = {
 type TypeRow = Prisma.PropertyTypeGetPayload<{ select: typeof catalogTypeSelect }>;
 type PropertyRow = Prisma.PropertyGetPayload<{ select: typeof propertySelect }>;
 type ContextRow = Prisma.PropertyGetPayload<{ select: typeof propertyContextSelect }>;
+export const propertyDetailSelect = {
+  ...propertySelect,
+  ...propertyContextSelect,
+  version: true,
+  directProjectId: true,
+  buildingId: true,
+  archivedAt: true,
+  propertyType: { select: catalogTypeSelect },
+  createdBy: { select: { displayName: true } },
+} satisfies Prisma.PropertySelect;
+type DetailRow = Prisma.PropertyGetPayload<{ select: typeof propertyDetailSelect }>;
+export function toPropertySnapshot(row: DetailRow): PropertySnapshot {
+  return {
+    internalName: row.internalName,
+    propertyTypeId: row.propertyTypeId,
+    areaSqm: row.areaSqm?.toFixed(6) ?? null,
+    legacyReference: row.legacyReference,
+    directProjectId: row.directProjectId,
+    buildingId: row.buildingId,
+  };
+}
+export function toPropertyDetailRecord(row: DetailRow): PropertyDetailRecord {
+  return {
+    ...toPropertyRecord(row, row.propertyType, row.createdBy.displayName, row),
+    version: row.version,
+    directProjectId: row.directProjectId,
+    buildingId: row.buildingId,
+  };
+}
 
 export function toPropertyRecord(
   row: PropertyRow,
