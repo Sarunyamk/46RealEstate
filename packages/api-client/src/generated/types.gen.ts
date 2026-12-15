@@ -1803,6 +1803,9 @@ export type ListPropertiesResponses = {
         totalItems: number;
         totalPages: number;
         items: Array<{
+            bedrooms: number | null;
+            bathrooms: number | null;
+            floorLabel: string | null;
             id: string;
             propertyCode: string;
             internalName: string;
@@ -1840,6 +1843,9 @@ export type ListPropertiesResponse = ListPropertiesResponses[keyof ListPropertie
 
 export type CreatePropertyData = {
     body: {
+        bedrooms?: number | null;
+        bathrooms?: number | null;
+        floorLabel?: string | null;
         internalName: string;
         propertyTypeId: string;
         legacyReference?: string | null;
@@ -1914,6 +1920,9 @@ export type CreatePropertyError = CreatePropertyErrors[keyof CreatePropertyError
 
 export type CreatePropertyResponses = {
     201: {
+        bedrooms: number | null;
+        bathrooms: number | null;
+        floorLabel: string | null;
         id: string;
         propertyCode: string;
         internalName: string;
@@ -2184,6 +2193,9 @@ export type ReadPropertyError = ReadPropertyErrors[keyof ReadPropertyErrors];
 
 export type ReadPropertyResponses = {
     200: {
+        bedrooms: number | null;
+        bathrooms: number | null;
+        floorLabel: string | null;
         id: string;
         propertyCode: string;
         internalName: string;
@@ -2225,6 +2237,9 @@ export type UpdatePropertyData = {
     body: {
         expectedVersion: number;
         snapshot: {
+            bedrooms?: number | null;
+            bathrooms?: number | null;
+            floorLabel?: string | null;
             internalName: string;
             propertyTypeId: string;
             legacyReference: string | null;
@@ -2296,6 +2311,9 @@ export type UpdatePropertyError = UpdatePropertyErrors[keyof UpdatePropertyError
 
 export type UpdatePropertyResponses = {
     200: {
+        bedrooms: number | null;
+        bathrooms: number | null;
+        floorLabel: string | null;
         id: string;
         propertyCode: string;
         internalName: string;

@@ -164,6 +164,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
           "propertyType",
           "legacyReference",
           "areaSqm",
+          "bedrooms",
+          "bathrooms",
+          "floorLabel",
           "project",
           "building",
           "createdById",
@@ -540,6 +543,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
         "propertyType",
         "legacyReference",
         "areaSqm",
+        "bedrooms",
+        "bathrooms",
+        "floorLabel",
         "project",
         "building",
         "createdById",
@@ -558,6 +564,215 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     expect((await catalog.readProperty(await actorInput("admin"), "bad")).status).toBe(
       "invalid-input",
     );
+  });
+
+  test("creates and reads optional room facts with distinct null/zero and normalized floor labels", async () => {
+    for (const facts of [
+      { bedrooms: null, bathrooms: null, floorLabel: null },
+      { bedrooms: 0, bathrooms: 0, floorLabel: "12A" },
+      { bedrooms: 2, bathrooms: 1, floorLabel: " B1 " },
+      { bedrooms: 2147483647, bathrooms: 2147483647, floorLabel: "ชั้นลอย" },
+    ]) {
+      const row = await draft(facts);
+      const expected = { ...facts, floorLabel: facts.floorLabel?.trim() ?? null };
+      expect(row).toMatchObject({ ...expected, version: 1 });
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject(
+        expected,
+      );
+      const listed = (
+        await (await request("manager", undefined, "?pageSize=100")).json()
+      ).items.find((item) => item.id === row.id);
+      expect(listed).toMatchObject(expected);
+      const events = await db.auditEvent.findMany({ where: { targetId: row.id } });
+      expect(events).toHaveLength(1);
+      expect(events[0].action).toBe("property.created");
+      expect(events[0].safeChanges).not.toHaveProperty("floorLabel");
+    }
+    expect(await draft()).toMatchObject({ bedrooms: null, bathrooms: null, floorLabel: null });
+  });
+
+  test("rejects invalid room values at create and edit without coercion, row changes or audits", async () => {
+    const row = await draft({ bedrooms: 0, bathrooms: 1, floorLabel: "G" });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const count = await db.property.count({ where: { createdById: actors.admin.id } });
+    for (const fields of [
+      ...["bedrooms", "bathrooms"].flatMap((field) =>
+        [-1, 1.5, 2147483648, "0", true, [], {}].map((value) => ({ [field]: value })),
+      ),
+      ...["", "  ", "x".repeat(33), 12, false, {}].map((floorLabel) => ({ floorLabel })),
+      { floor: "12A" },
+    ]) {
+      expect((await request("admin", body(fields))).status).toBe(400);
+      expect(
+        (await putProperty(row.id, { expectedVersion: 1, snapshot: snapshot(row, fields) })).status,
+      ).toBe(400);
+    }
+    expect(await db.property.count({ where: { createdById: actors.admin.id } })).toBe(count);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+  });
+
+  test("edits and clears room facts through current-version snapshots with safe Audit and exact no-op", async () => {
+    const row = await draft({ areaSqm: "35.123456" });
+    let current = row;
+    for (const facts of [
+      { bedrooms: 0, bathrooms: 1, floorLabel: " 12A " },
+      { bedrooms: 2, bathrooms: 0, floorLabel: "G" },
+      { bedrooms: null, bathrooms: null, floorLabel: null },
+    ]) {
+      const response = await putProperty(row.id, {
+        expectedVersion: current.version,
+        snapshot: snapshot(current, facts),
+      });
+      expect(response.status).toBe(200);
+      current = await response.json();
+      expect(current).toMatchObject({
+        ...facts,
+        floorLabel: facts.floorLabel?.trim() ?? null,
+        id: row.id,
+        propertyCode: row.propertyCode,
+        createdById: row.createdById,
+        createdAt: row.createdAt,
+        areaSqm: "35.123456",
+      });
+      const saved = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      const repeat = await putProperty(row.id, {
+        expectedVersion: current.version,
+        snapshot: snapshot(current, facts),
+      });
+      expect(repeat.status).toBe(200);
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(saved);
+    }
+    expect(current.version).toBe(4);
+    const events = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.updated" },
+      orderBy: { occurredAt: "asc" },
+    });
+    expect(events).toHaveLength(3);
+    for (const event of events) {
+      expect(event.safeChanges.changedFields).toEqual(
+        expect.arrayContaining(["bedrooms", "bathrooms", "floorLabel"]),
+      );
+      expect(Object.keys(event.safeChanges.before).sort()).toEqual([
+        "buildingId",
+        "directProjectId",
+        "propertyTypeId",
+      ]);
+      expect(Object.keys(event.safeChanges.after).sort()).toEqual([
+        "buildingId",
+        "directProjectId",
+        "propertyTypeId",
+      ]);
+      expect(JSON.stringify(event.safeChanges)).not.toContain("12A");
+    }
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: current.version,
+          snapshot: snapshot(current, { bedrooms: null, bathrooms: null, floorLabel: null }),
+        })
+      ).status,
+    ).toBe(200);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(3);
+    expect(
+      (await putProperty(row.id, { expectedVersion: 1, snapshot: snapshot(current) })).status,
+    ).toBe(409);
+  });
+
+  test("preserves omitted room facts for existing six-field clients including undefined service inputs", async () => {
+    const row = await draft({ bedrooms: 0, bathrooms: 2, floorLabel: "M" });
+    const response = await putProperty(row.id, {
+      expectedVersion: 1,
+      snapshot: snapshot(row, { internalName: "Demo older client" }),
+    });
+    expect(response.status).toBe(200);
+    const current = await response.json();
+    expect(current).toMatchObject({ bedrooms: 0, bathrooms: 2, floorLabel: "M", version: 2 });
+    const event = await db.auditEvent.findFirstOrThrow({
+      where: { targetId: row.id, action: "property.updated" },
+    });
+    expect(event.safeChanges.changedFields).toEqual(["internalName"]);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const result = await catalog.updateProperty({
+      propertyId: row.id,
+      expectedVersion: 2,
+      snapshot: snapshot(current, {
+        bedrooms: undefined,
+        bathrooms: undefined,
+        floorLabel: undefined,
+      }),
+      ...(await actorInput("admin")),
+    });
+    expect(result.status).toBe("unchanged");
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    const partial = await putProperty(row.id, {
+      expectedVersion: 2,
+      snapshot: snapshot(current, { bathrooms: null }),
+    });
+    expect(partial.status).toBe(200);
+    expect(await partial.json()).toMatchObject({
+      bedrooms: 0,
+      bathrooms: null,
+      floorLabel: "M",
+      version: 3,
+    });
+  });
+
+  test("enforces Catalog rights for facts and allows retaining an archived Type", async () => {
+    const ownType = await createType();
+    const row = await draft({ propertyTypeId: ownType.id, bedrooms: 0, floorLabel: "B1" });
+    const input = { expectedVersion: 1, snapshot: snapshot(row, { bathrooms: 1 }) };
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect((await putProperty(row.id, input, "")).status).toBe(401);
+    for (const role of ["agent", "other", "denied"])
+      expect((await putProperty(row.id, input, role)).status).toBe(403);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    await db.propertyType.update({ where: { id: ownType.id }, data: { archivedAt: new Date() } });
+    expect((await putProperty(row.id, input, "manager")).status).toBe(200);
+    expect(await (await propertyDetail(row.id)).json()).toMatchObject({
+      bedrooms: 0,
+      bathrooms: 1,
+      floorLabel: "B1",
+      version: 2,
+    });
+  });
+
+  test("serializes competing room edits and rolls facts/version back on Audit failure", async () => {
+    const row = await draft();
+    const responses = await Promise.all(
+      ["admin", "manager"].map((key, bedrooms) =>
+        putProperty(
+          row.id,
+          {
+            expectedVersion: 1,
+            snapshot: snapshot(row, { bedrooms, bathrooms: 1, floorLabel: "12A" }),
+          },
+          key,
+        ),
+      ),
+    );
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    const current = await (await propertyDetail(row.id)).json();
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    await expect(
+      catalog.updateProperty({
+        propertyId: row.id,
+        expectedVersion: 2,
+        snapshot: snapshot(current, { bedrooms: null, bathrooms: null, floorLabel: null }),
+        ...(await actorInput("admin")),
+        correlationId: "invalid",
+      }),
+    ).rejects.toThrow();
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(1);
   });
 
   test("edits every approved fact/context with immutable identity, incremented version and atomic safe Audit", async () => {

@@ -1763,6 +1763,32 @@ async function testBackOffice() {
       snapshot: { ...updateBody.snapshot, internalName: "Demo retained BFF type" },
     });
     assert.equal(retained.status, 200);
+    const factsWrite = await fetch(api + `/api/v1/admin/properties/${editable.id}`, {
+      method: "PUT",
+      headers: { ...editHeaders, "content-type": "application/json" },
+      body: JSON.stringify({
+        expectedVersion: 3,
+        snapshot: { ...updateBody.snapshot, bedrooms: 0, bathrooms: 2, floorLabel: " B1 " },
+      }),
+    });
+    assert.equal(factsWrite.status, 200);
+    assert.equal((await factsWrite.json()).floorLabel, "B1");
+    const existingView = await (await readEdit()).json();
+    for (const key of ["bedrooms", "bathrooms", "floorLabel"])
+      assert.equal(key in existingView, false);
+    const oldClientWrite = await putEdit({
+      expectedVersion: 4,
+      snapshot: {
+        ...updateBody.snapshot,
+        internalName: "Demo existing editor preserves room facts",
+      },
+    });
+    assert.equal(oldClientWrite.status, 200);
+    const storedFacts = await editFixtureDb.property.findUniqueOrThrow({
+      where: { id: editable.id },
+      select: { bedrooms: true, bathrooms: true, floorLabel: true, version: true },
+    });
+    assert.deepEqual(storedFacts, { bedrooms: 0, bathrooms: 2, floorLabel: "B1", version: 5 });
     const linkedEdit = catalogRecords.items.find(
       (row) => row.internalName === "Demo Context BFF Building in Project",
     );
@@ -1777,7 +1803,7 @@ async function testBackOffice() {
       data: { archivedAt: new Date() },
     });
     assert.equal((await readEdit()).status, 404);
-    assert.equal((await putEdit({ ...updateBody, expectedVersion: 3 })).status, 409);
+    assert.equal((await putEdit({ ...updateBody, expectedVersion: 5 })).status, 409);
     assert.match(await (await readEdit(editPath)).text(), /ไม่พบทรัพย์นี้/);
   } finally {
     await editFixtureDb.$disconnect();

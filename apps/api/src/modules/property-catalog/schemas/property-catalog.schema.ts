@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { PROPERTY_CATALOG_MAX_PAGE } from "../property-catalog.constants.js";
 import {
+  propertyRoomFactsSchema,
+  propertyRoomFactsInputSchema,
+} from "./property-room-facts.schema.js";
+import {
   buildingChoiceShape,
   buildingReferenceSchema,
   projectChoiceSchema,
@@ -22,6 +26,7 @@ const optionalReference = z
   .optional();
 export const propertyInputSchema = z
   .strictObject({
+    ...propertyRoomFactsInputSchema.shape,
     internalName: label,
     propertyTypeId: z.uuid().transform((id) => id.toLowerCase()),
     legacyReference: label.nullable().optional(),
@@ -53,6 +58,7 @@ export const propertyTypeChoiceSchema = z.object({
   nameEn: z.string(),
 });
 export const propertyRecordSchema = z.object({
+  ...propertyRoomFactsSchema.shape,
   id: z.uuid(),
   propertyCode: z.string(),
   internalName: z.string(),

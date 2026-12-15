@@ -1,4 +1,5 @@
 import type { PropertyInput } from "../schemas/property-catalog.schema.js";
+import type { PropertyRoomFacts } from "../schemas/property-room-facts.schema.js";
 import type { ProjectInput } from "../schemas/project.schema.js";
 import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
@@ -18,7 +19,7 @@ export interface PropertyTypeChoice {
   nameTh: string;
   nameEn: string;
 }
-export interface PropertyRecord {
+export interface PropertyRecord extends PropertyRoomFacts {
   id: string;
   propertyCode: string;
   internalName: string;
@@ -48,6 +49,7 @@ export type PropertyEditDecision =
   | { status: "stale-property" | "archived-property" | "version-exhausted" }
   | {
       status: "apply";
+      snapshot: PropertySnapshot;
       checkType: boolean;
       checkContext: boolean;
       changedFields: (keyof PropertySnapshot)[];

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Property room/floor facts schema รับแล้ว; ปิด checkpoint และต่อ Nest create/read/versioned edit facts พร้อม generated contract ก่อน Next controls
+- Active objective: Nest room/floor facts API รับแล้ว; ปิด checkpoint และต่อ Next room/floor controls ใน shared create/edit form พร้อม UX/UI และทดสอบ flow
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline

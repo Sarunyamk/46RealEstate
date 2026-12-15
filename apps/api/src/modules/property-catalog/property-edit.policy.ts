@@ -16,13 +16,21 @@ export function decidePropertyEdit(
   if (current.archived) return { status: "archived-property" };
   if (current.version !== input.expectedVersion) return { status: "stale-property" };
   const before = { ...current.snapshot, areaSqm: exactArea(current.snapshot.areaSqm) };
-  const after = { ...input.snapshot, areaSqm: exactArea(input.snapshot.areaSqm) };
+  const after: PropertySnapshot = {
+    ...input.snapshot,
+    areaSqm: exactArea(input.snapshot.areaSqm),
+    bedrooms: input.snapshot.bedrooms === undefined ? before.bedrooms : input.snapshot.bedrooms,
+    bathrooms: input.snapshot.bathrooms === undefined ? before.bathrooms : input.snapshot.bathrooms,
+    floorLabel:
+      input.snapshot.floorLabel === undefined ? before.floorLabel : input.snapshot.floorLabel,
+  };
   const fields = Object.keys(before) as (keyof PropertySnapshot)[];
   const changedFields = fields.filter((field) => before[field] !== after[field]);
   if (!changedFields.length) return { status: "unchanged" };
   if (current.version === PROPERTY_VERSION_MAX) return { status: "version-exhausted" };
   return {
     status: "apply",
+    snapshot: after,
     changedFields,
     checkType: before.propertyTypeId !== after.propertyTypeId,
     checkContext:

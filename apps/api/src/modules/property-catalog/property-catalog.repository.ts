@@ -81,7 +81,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         if (decision.status !== "apply") return decision;
         const references = await this.resolvePropertyReferences(
           tx,
-          input.snapshot,
+          decision.snapshot,
           acceptsReference,
           { type: decision.checkType, context: decision.checkContext },
         );
@@ -89,7 +89,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         const now = new Date();
         const changed = await tx.property.updateMany({
           where: { id: input.propertyId, version: input.expectedVersion, archivedAt: null },
-          data: { ...input.snapshot, version: { increment: 1 }, updatedAt: now },
+          data: { ...decision.snapshot, version: { increment: 1 }, updatedAt: now },
         });
         if (changed.count !== 1) return { status: "stale-property" };
         await tx.auditEvent.create({
@@ -313,6 +313,9 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
             propertyTypeId: input.propertyTypeId,
             legacyReference: input.legacyReference ?? null,
             areaSqm: input.areaSqm ?? null,
+            bedrooms: input.bedrooms ?? null,
+            bathrooms: input.bathrooms ?? null,
+            floorLabel: input.floorLabel ?? null,
             directProjectId: input.directProjectId ?? null,
             buildingId: input.buildingId ?? null,
             createdById: input.actorId,

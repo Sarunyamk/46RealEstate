@@ -12,3 +12,5 @@ export const PROJECT_CODE_PREFIX = "PJ-";
 export const PROJECT_CREATED_ACTION = "project.created";
 export const BUILDING_CODE_PREFIX = "BL-";
 export const BUILDING_CREATED_ACTION = "building.created";
+export const PROPERTY_ROOM_COUNT_MAX = 2147483647;
+export const PROPERTY_FLOOR_LABEL_MAX_LENGTH = 32;

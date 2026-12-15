@@ -273,7 +273,7 @@ export const createAttributeDefinition = <ThrowOnError extends boolean = false>(
 });
 
 /**
- * List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.
+ * List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Room counts and display floor label are returned as explicit nullable facts. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.
  */
 export const listProperties = <ThrowOnError extends boolean = false>(options?: Options<ListPropertiesData, ThrowOnError>): RequestResult<ListPropertiesResponses, ListPropertiesErrors, ThrowOnError> => (options?.client ?? client).get<ListPropertiesResponses, ListPropertiesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -282,7 +282,7 @@ export const listProperties = <ThrowOnError extends boolean = false>(options?: O
 });
 
 /**
- * Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.
+ * Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Optional bedrooms/bathrooms are nonnegative Int32 counts; zero is distinct from unknown/null. floorLabel is trimmed nonblank display text up to 32 characters or null, not a numeric floor or total storeys. Omitted intake facts become null. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.
  */
 export const createProperty = <ThrowOnError extends boolean = false>(options: Options<CreatePropertyData, ThrowOnError>): RequestResult<CreatePropertyResponses, CreatePropertyErrors, ThrowOnError> => (options.client ?? client).post<CreatePropertyResponses, CreatePropertyErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -322,7 +322,7 @@ export const propertyBuildingChoices = <ThrowOnError extends boolean = false>(op
 });
 
 /**
- * Read one non-archived Property under live Catalog authorization in a consistent snapshot. Private/no-store; includes version, normalized directProjectId/buildingId and current reference labels/archive flags. No contacts/location/provider metadata. Missing or archived Property returns 404.
+ * Read one non-archived Property under live Catalog authorization in a consistent snapshot. Private/no-store; includes version, nullable bedrooms/bathrooms/floorLabel, normalized directProjectId/buildingId and current reference labels/archive flags. No contacts/location/provider metadata. Missing or archived Property returns 404.
  */
 export const readProperty = <ThrowOnError extends boolean = false>(options: Options<ReadPropertyData, ThrowOnError>): RequestResult<ReadPropertyResponses, ReadPropertyErrors, ThrowOnError> => (options.client ?? client).get<ReadPropertyResponses, ReadPropertyErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -331,7 +331,7 @@ export const readProperty = <ThrowOnError extends boolean = false>(options: Opti
 });
 
 /**
- * Replace the complete editable Draft Property snapshot with expectedVersion. Requires live Catalog authorization. Explicit nullable optional facts/context are required; direct Project/Building remain exclusive. Identity/code/creator/createdAt are immutable. Stale versions/archived Property or newly selected archived references return 409; missing Property/references return 404. Retained archived references remain valid; selecting another Building rechecks its effective Project. A real change increments version, updates updatedAt and commits property.updated Audit atomically. Identical values at the current version return unchanged detail with no timestamp/version/audit write. Int32 version exhaustion returns 503 for a real change. No automatic POST/PUT retry or publication workflow.
+ * Update the editable Draft Property snapshot with expectedVersion. Requires live Catalog authorization. The original six fields require explicit nullable area/legacy/context values; direct Project/Building remain exclusive. Added bedrooms/bathrooms/floorLabel may be omitted by older clients: omission preserves locked current values, while explicit null clears a fact. Room counts are nonnegative Int32 integers (zero differs from unknown); the floor is trimmed nonblank display text up to 32 characters. Identity/code/creator/createdAt are immutable. Stale versions/archived Property or newly selected archived references return 409; missing Property/references return 404. Retained archived references remain valid; selecting another Building rechecks its effective Project. A real change increments version, updates updatedAt and commits property.updated Audit atomically. Identical values at the current version return unchanged detail with no timestamp/version/audit write. Int32 version exhaustion returns 503 for a real change. No automatic POST/PUT retry or publication workflow.
  */
 export const updateProperty = <ThrowOnError extends boolean = false>(options: Options<UpdatePropertyData, ThrowOnError>): RequestResult<UpdatePropertyResponses, UpdatePropertyErrors, ThrowOnError> => (options.client ?? client).put<UpdatePropertyResponses, UpdatePropertyErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

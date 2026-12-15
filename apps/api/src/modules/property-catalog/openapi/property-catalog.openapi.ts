@@ -37,7 +37,7 @@ export function ApiCreateProperty() {
   return applyDecorators(
     ApiOperation({
       description:
-        "Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.",
+        "Create an independently brokered draft Property. Requires property.catalog.manage and an active Superadmin/Admin/Manager session. Nest creates an immutable PR- code and attributes the creator. Optional directProjectId and buildingId are mutually exclusive; omit both for standalone. Building supplies the effective Project without an override. Active Type, Building and effective Project are validated under row locks; Property and Audit commit atomically. Optional bedrooms/bathrooms are nonnegative Int32 counts; zero is distinct from unknown/null. floorLabel is trimmed nonblank display text up to 32 characters or null, not a numeric floor or total storeys. Omitted intake facts become null. Area is an exact decimal string or null. Unknown/code/actor/publication fields are rejected. No Listing/public publication. Bounded code collision retries.",
     }),
     ApiBody({ schema: openApiInput(propertyInputSchema) }),
     ApiResponse({ status: 201, schema: openApiOutput(propertyRecordSchema) }),
@@ -65,7 +65,7 @@ export function ApiListProperties() {
     ApiCatalogPagination(),
     ApiOperation({
       description:
-        "List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.",
+        "List non-archived Property Catalog records ordered by createdAt/id descending. Rechecks the live session and property.catalog.manage before querying/counting, with a consistent read snapshot. Project is derived from Building when present, otherwise direct Project. Existing archived references retain current names/codes/archive flags. No parent means null. Room counts and display floor label are returned as explicit nullable facts. Internal metadata is private/no-store; no contacts or locations. This is not the public Listing API.",
     }),
     ApiResponse({ status: 200, schema: openApiOutput(propertyListSchema) }),
   );
