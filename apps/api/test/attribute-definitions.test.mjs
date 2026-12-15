@@ -186,6 +186,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Attribute Definitions HTTP", ()
     const before = await db.attributeDefinition.count({ where: invalidActorScope });
     const invalid = [
       { key: "property-code" },
+      { key: "bedrooms" },
+      { key: "bed-room" },
+      { key: "bathrooms" },
+      { key: "bath-room" },
+      { key: "floor-label" },
       { key: "publication-status" },
       { key: "price" },
       { key: "session" },

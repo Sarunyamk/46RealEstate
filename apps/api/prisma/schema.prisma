@@ -227,6 +227,9 @@ model Property {
   buildingId      String?      @map("building_id") @db.Uuid
   legacyReference String?      @map("legacy_reference") @db.VarChar(160)
   areaSqm         Decimal?     @map("area_sqm") @db.Decimal(18, 6)
+  bedrooms        Int?
+  bathrooms       Int?
+  floorLabel      String?      @map("floor_label") @db.VarChar(32)
   version         Int          @default(1)
   createdById     String       @map("created_by_id") @db.Uuid
   createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)

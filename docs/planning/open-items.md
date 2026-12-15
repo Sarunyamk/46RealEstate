@@ -217,6 +217,19 @@ Next Building รับแล้ว (`b771c45`) เตรียม bounded schem
   - ยังคงกติกา REL-Q01/Q02 และ archive-reference เดิม; ไม่ใช่การอนุมัติย้าย Project ของ Building ที่มี Property อ้าง หรือเพิ่ม Listing/publication/media/location fields
   - แบ่งงาน schema concurrency foundation → Nest read/update + OpenAPI/client → Product Owner ตรวจรับ → Next editor + UX/UI → ตรวจรับ/commit ตาม governance ใช้ optimistic concurrency ตาม database standards; รายละเอียด transport เป็นของ Nest package ไม่ใช่ timestamp เป็น idempotency key
 
+## Phase 2 — Property Room and Floor Facts
+
+Next Draft Property editor รับแล้วเมื่อ 2026-12-15 (`dbb3192`) Product Owner ยืนยัน A ทั้งคู่จากคำถามรวมเมื่อ 2026-12-15 เริ่ม room/floor facts โดยแยก schema → Nest/OpenAPI → Next พร้อม review ตาม governance ไม่รวมราคา/Listing, ทำเล, Media, Unit, จำนวนชั้นทั้งหมดของบ้านหรืออาคาร และพื้นที่ที่ดินแยกประเภทในชุดนี้
+
+- [x] `FACT-Q01: A` — Confirmed 2026-12-15: จำนวนห้องนอนและห้องน้ำเป็น fixed Core Property Fields แบบไม่บังคับ
+  - A (แนะนำ): optional nonnegative integer; bedrooms=0 คือ Studio/ไม่มีห้องนอนแยก, bathrooms=0 คือไม่มีห้องน้ำ ส่วน null คือยังไม่ทราบ ไม่แทน null ด้วย0 และไม่บังคับตอนสร้าง Draft
+  - B: Product Owner ระบุ field set/semantics ที่ต้องการเปลี่ยน
+  - เมื่อรับแล้วตรวจ existing Attribute Definitions/reserved keys ก่อนกำหนด physical fields เพื่อไม่ให้ Core กับ configurable data มีแหล่งจริงซ้ำ
+- [x] `FACT-Q02: A` — Confirmed 2026-12-15: ชั้นที่ตั้งทรัพย์
+  - A (แนะนำ): optional short display text เช่น 12, 12A, G, M, B1 รองรับชื่อชั้นจริง ไม่ตีความเป็น numeric range และไม่ใช่จำนวนชั้นทั้งหมดของบ้าน/อาคาร
+  - B: รับเฉพาะจำนวนเต็มและกำหนด basement/ground convention ก่อน implementation
+  - แยกจาก private unit identifier และไม่เผยเป็น Public อัตโนมัติ การเผยแพร่/ค้นหายังเป็นของ Phase ที่เกี่ยวข้อง
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline

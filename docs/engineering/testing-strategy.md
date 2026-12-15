@@ -32,6 +32,8 @@ Every implementation of PasswordHasher, Repository, ObjectStorage, SearchIndex a
 
 Run against real disposable PostgreSQL with migrations. Verify constraints, transaction rollback, JSON/dynamic values, queries and concurrency assumptions. Do not mock Prisma for repository correctness.
 
+The current API suites share one disposable database, including global pagination/count assertions. Run files sequentially (`vitest run --no-file-parallelism`) so one file's fixtures cannot change another file's expected page between its SQL query and HTTP request. Keep explicit concurrent requests/transactions inside tests: these still prove row locking, stale writes and rollback. Parallel file execution requires independent database/schema fixtures first; do not add retries to hide shared-state races. This trades some suite speed for deterministic verification; see [Vitest fileParallelism](https://vitest.dev/config/fileparallelism).
+
 ### API Integration and OpenAPI Tests
 
 - Boot Nest modules with real validation/authorization.

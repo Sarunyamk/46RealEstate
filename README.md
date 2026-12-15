@@ -32,7 +32,7 @@ $env:PG_BIN = 'C:/Program Files/PostgreSQL/18/bin'
 pnpm test:db
 ```
 
-On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner applies migrations twice, checks schema drift and runs database integration tests. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated test database that already has the migrations applied. The ordinary test command skips PostgreSQL cases when that variable is absent.
+On other systems, set `PG_BIN` to the PostgreSQL 18 binary directory. The runner applies migrations twice, checks schema drift and runs database integration tests. You can also run `pnpm test` with `TEST_DATABASE_URL` pointing to a dedicated test database that already has the migrations applied. The ordinary test command skips PostgreSQL cases when that variable is absent. API files run sequentially under the [shared-database test isolation rule](./docs/engineering/testing-strategy.md#repository-integration-tests); explicit concurrency scenarios within a test remain enabled.
 
 ## Back Office sign-in
 

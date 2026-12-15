@@ -14,7 +14,7 @@
     "typecheck": "pnpm prisma:generate && tsc --noEmit",
     "dev": "pnpm build && node --watch --env-file-if-exists=.env dist/main.js",
     "start": "node --env-file-if-exists=.env dist/main.js",
-    "test": "pnpm build && vitest run",
+    "test": "pnpm build && vitest run --no-file-parallelism",
     "export:openapi": "pnpm build && node dist/export-openapi.js"
   },
   "dependencies": {
