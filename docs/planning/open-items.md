@@ -210,6 +210,13 @@ Next Building รับแล้ว (`b771c45`) เตรียม bounded schem
   - B: อนุญาตให้ย้าย Building และให้ Property ที่อ้างอ่าน Project ใหม่ตามกัน ต้องมีการแจ้งผลกระทบ การตรวจสิทธิ์และ Audit ก่อนดำเนินการ
   - การห้ามผูกใหม่กับ archived Project/Building และการคง reference เดิมยืนยันแล้วจาก PROJECT-Q03/BUILDING-Q03 ไม่ถามซ้ำ; active parent eligibility ต้องครอบคลุมการอ้าง Project ผ่าน Building ด้วย
 
+## Phase 2 — Draft Property Editing
+
+- [x] `PROPERTY-EDIT-Q01: A` — Confirmed 2026-12-15 — แก้ข้อมูลปัจจุบันของทรัพย์ฉบับร่างได้ทั้งหมด: ชื่อเรียกภายใน ประเภททรัพย์ พื้นที่ รหัสอ้างอิงเดิม และโครงการ/อาคาร รหัสทรัพย์ ผู้สร้าง และเวลาสร้างคงเดิม
+  - B ที่ไม่ได้เลือก: เริ่มเฉพาะชื่อเรียกภายใน พื้นที่ และรหัสอ้างอิงเดิม
+  - ยังคงกติกา REL-Q01/Q02 และ archive-reference เดิม; ไม่ใช่การอนุมัติย้าย Project ของ Building ที่มี Property อ้าง หรือเพิ่ม Listing/publication/media/location fields
+  - แบ่งงาน schema concurrency foundation → Nest read/update + OpenAPI/client → Product Owner ตรวจรับ → Next editor + UX/UI → ตรวจรับ/commit ตาม governance ใช้ optimistic concurrency ตาม database standards; รายละเอียด transport เป็นของ Nest package ไม่ใช่ timestamp เป็น idempotency key
+
 ## Future Scope — Not MVP
 
 - CRM และ Lead Pipeline

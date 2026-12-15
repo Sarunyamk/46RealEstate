@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Next Property context selection/list presentation รับแล้ว; ต่อ Draft Property editing ตามขอบเขตที่ Product Owner ยืนยัน
+- Active objective: Property version counter schema รับแล้ว; ต่อ Nest Property read/update ตาม PROPERTY-EDIT-Q01: A ก่อน Next editor
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
@@ -41,7 +41,9 @@ Building decisions ยืนยัน `BUILDING-Q01/Q02/Q03: A`: required TH/EN 
 
 Property context ยืนยัน `REL-Q01/Q02: A` และบันทึก ADR-0023: อ้าง direct Project หรือ Building อย่างใดอย่างหนึ่ง; กรณี Building อ่าน Project จาก Building เท่านั้น และห้ามเปลี่ยน Project ของ Building เมื่อมี Property อ้าง (รวม archived) Product Owner รับ schema และ Nest create/read/choices พร้อม OpenAPI/client แล้ว Next create/list context UI และข้อมูล Demo ที่สร้างผ่าน UI ในฐานจริงรับเมื่อ 2026-12-15; endpoint เปลี่ยนบริบททรัพย์เดิมยังไม่เริ่ม
 
-Local preview defaults: API `56531`, Web `56532`, Studio `51212` ใช้ `pnpm preview` และ `pnpm db:studio` จาก root; session เก่าสิ้นสุดแล้ว ตรวจ ports ก่อนเปิดใหม่เพื่อไม่ให้ process ซ้อน ไม่ใช้ fallback `56530` จาก blocker เก่า
+Draft Property editing ยืนยัน `PROPERTY-EDIT-Q01: A` เมื่อ 2026-12-15: แก้ข้อมูลปัจจุบันรวมประเภททรัพย์และโครงการ/อาคารได้ โดย identity/code/creator/createdAt คงเดิม ชุด schema version counter รับแล้ว ยังไม่มี edit endpoint หรือ Next editor; รายละเอียดตาม [Open Items](./docs/planning/open-items.md#phase-2--draft-property-editing) และ [PROGRESS](./PROGRESS.md)
+
+Local preview defaults: API `56531`, Web `56532`, Studio `51212` ใช้ `pnpm preview` และ `pnpm db:studio` จาก root; เปิดใหม่หลัง schema verification แล้ว ดู sessions/Resume ใน PROGRESS และตรวจ ports ก่อนเปิดใหม่เพื่อไม่ให้ process ซ้อน ไม่ใช้ fallback `56530` จาก blocker เก่า Disk-full blocker เดิมแก้แล้วและ Next checkpoint commit สำเร็จ
 
 ## Phase 2 Review Order
 

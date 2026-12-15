@@ -57,6 +57,8 @@ The implemented `properties` root has a UUID identity, unique immutable business
 
 Nest Catalog intake now generates `PR-` codes under `CATALOG-Q04: A` and appends `property.created` atomically. Migration `20261214050000_property_catalog_capability` adds Catalog management to existing Admin/Superadmin/Manager bundles without changing individual overrides. Private read models include current creator display names while preserving immutable creator IDs. See the API contract for intake/list/type-choice behavior; the original schema Demo code is retained as a legacy fixture.
 
+Under `PROPERTY-EDIT-Q01: A`, Draft Property editing covers the existing internal name, Property Type, area, legacy reference and exclusive Project/Building context. Immutable identity/code/creator/createdAt remain protected. The concurrency foundation adds a positive integer `version` starting at 1 for existing and new Properties; a later Nest edit command must compare the loaded version and atomically increment it with a real change and its Audit Event. It is a concurrency counter, not a historical snapshot or a replacement for timestamps. This schema-only package does not expose an edit command or claim that existing workflow writes already enforce version checks.
+
 ### Unit
 
 `id`, `propertyId`, immutable `unitCode`, private unit identifier, floor/position where approved, canonical area sqm, status, timestamps. Exact unit number is private by default.
