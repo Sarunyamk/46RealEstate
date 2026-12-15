@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Nest Draft Property archive รับแล้ว; ปิด checkpoint และต่อ Next archive confirmation/BFF พร้อม UX/UI และทดสอบก่อนส่งตรวจ
+- Active objective: Nest Draft Property archive รับและ commit แล้ว (`6e6fb99`); Product Owner รับ Next archive confirmation/BFF พร้อม UX/UI เมื่อ 2026-12-15; ปิด checkpoint ชุดนี้แล้ว งาน Catalog ที่เหลือต้องแยก scope และ review gate ตาม PROGRESS
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline

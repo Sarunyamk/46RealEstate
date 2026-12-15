@@ -16,6 +16,8 @@ import {
   type PropertyBuildingChoicesData,
   readProperty,
   updateProperty,
+  archiveProperty,
+  type ArchivePropertyData,
   type UpdatePropertyData,
 } from "@46/api-client";
 import { getNestApiOptions } from "./config";
@@ -71,6 +73,13 @@ export function fetchCatalogProperty(id: string, token: string) {
 }
 export function updateCatalogProperty(id: string, body: UpdatePropertyData["body"], token: string) {
   return updateProperty({ ...getNestApiOptions(), auth: token, path: { propertyId: id }, body });
+}
+export function archiveCatalogProperty(
+  id: string,
+  body: ArchivePropertyData["body"],
+  token: string,
+) {
+  return archiveProperty({ ...getNestApiOptions(), auth: token, path: { propertyId: id }, body });
 }
 export async function readCatalogProperty(id: string) {
   const token = await readBackOfficeSessionToken();

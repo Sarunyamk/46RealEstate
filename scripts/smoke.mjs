@@ -1824,6 +1824,192 @@ async function testBackOffice() {
     await editFixtureDb.$disconnect();
   }
   console.log("Back Office Property detail/edit BFF and SSR smoke passed");
+
+  const propertyArchiveTypeResponse = await fetch(api + "/api/v1/admin/property-types", {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + adminCookie.slice(adminCookie.indexOf("=") + 1),
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      key: "archive-smoke-" + randomUUID(),
+      group: "RESIDENTIAL",
+      nameTh: "Demo ประเภท archive",
+      nameEn: "Demo Archive Type",
+    }),
+  });
+  assert.equal(propertyArchiveTypeResponse.status, 201);
+  const propertyArchiveType = await propertyArchiveTypeResponse.json();
+  const archiveIntake = {
+    ...catalogBody,
+    propertyTypeId: propertyArchiveType.id,
+    internalName: "Demo Archive BFF",
+  };
+  assert.equal((await postCatalog(archiveIntake)).status, 201);
+  const archiveRecords = await (
+    await fetch(api + "/api/v1/admin/properties?pageSize=100", { headers: editHeaders })
+  ).json();
+  const archiveRecord = archiveRecords.items.find(
+    (row) => row.internalName === archiveIntake.internalName,
+  );
+  assert.ok(archiveRecord);
+  const archiveBffPath = "/api/properties/" + archiveRecord.id + "/archive";
+  const postArchive = (
+    body,
+    cookie = catalogManagerCookie,
+    origin = web,
+    path = archiveBffPath,
+    media = "application/json",
+  ) =>
+    fetch(web + path, {
+      method: "POST",
+      headers: { origin, "content-type": media, ...(cookie ? { cookie } : {}) },
+      body: JSON.stringify(body),
+    });
+  const archiveListHtml = await (await readEdit(catalogPath)).text();
+  assert.ok(archiveListHtml.includes("เก็บเข้าคลัง"));
+  assert.equal(
+    (
+      await postArchive(
+        { expectedVersion: 1 },
+        catalogManagerCookie,
+        "https://cross-origin.invalid",
+      )
+    ).status,
+    403,
+  );
+  assert.equal((await postArchive({ expectedVersion: 1 }, "")).status, 401);
+  assert.equal((await postArchive({ expectedVersion: 1 }, viewerCookie)).status, 403);
+  assert.equal(
+    (
+      await postArchive(
+        { expectedVersion: 1 },
+        catalogManagerCookie,
+        web,
+        "/api/properties/bad/archive",
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await postArchive(
+        { expectedVersion: 1 },
+        catalogManagerCookie,
+        web,
+        "/api/properties/" + randomUUID() + "/archive",
+      )
+    ).status,
+    404,
+  );
+  assert.equal(
+    (
+      await postArchive(
+        { expectedVersion: 1 },
+        catalogManagerCookie,
+        web,
+        archiveBffPath + "?extra=1",
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await postArchive(
+        { expectedVersion: 1 },
+        catalogManagerCookie,
+        web,
+        archiveBffPath,
+        "text/plain",
+      )
+    ).status,
+    415,
+  );
+  assert.equal((await postArchive({ expectedVersion: 1, padding: "x".repeat(5000) })).status, 413);
+  for (const body of [
+    {},
+    { expectedVersion: 0 },
+    { expectedVersion: "1" },
+    { expectedVersion: 1, createdById: randomUUID() },
+    { expectedVersion: 1, archivedAt: new Date().toISOString() },
+  ])
+    assert.equal((await postArchive(body)).status, 400);
+  assert.equal((await postArchive({ expectedVersion: 2 })).status, 409);
+  const updatedArchive = await fetch(api + "/api/v1/admin/properties/" + archiveRecord.id, {
+    method: "PUT",
+    headers: { ...editHeaders, "content-type": "application/json" },
+    body: JSON.stringify({
+      expectedVersion: 1,
+      snapshot: {
+        ...archiveIntake,
+        internalName: "Demo Archive BFF updated",
+        directProjectId: null,
+        buildingId: null,
+      },
+    }),
+  });
+  assert.equal(updatedArchive.status, 200);
+  assert.equal((await postArchive({ expectedVersion: 1 })).status, 409);
+  const archiveSaved = await postArchive({ expectedVersion: 2 });
+  assert.equal(archiveSaved.status, 204);
+  assert.equal(archiveSaved.headers.get("cache-control"), "no-store");
+  assert.equal(await archiveSaved.text(), "");
+  const archiveFixtureDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  try {
+    const stored = await archiveFixtureDb.property.findUniqueOrThrow({
+      where: { id: archiveRecord.id },
+    });
+    assert.equal(stored.version, 3);
+    assert.ok(stored.archivedAt);
+    assert.equal(stored.bedrooms, 0);
+    assert.equal(stored.floorLabel, "12A");
+    assert.equal((await postArchive({ expectedVersion: 2 })).status, 204);
+    assert.equal((await postArchive({ expectedVersion: 2 }, viewerCookie)).status, 403);
+    assert.deepEqual(
+      await archiveFixtureDb.property.findUniqueOrThrow({ where: { id: archiveRecord.id } }),
+      stored,
+    );
+    assert.equal(
+      await archiveFixtureDb.auditEvent.count({
+        where: { targetId: archiveRecord.id, action: "property.archived" },
+      }),
+      1,
+    );
+    assert.equal((await readEdit("/api/properties/" + archiveRecord.id)).status, 404);
+    assert.ok(!(await (await readEdit(catalogPath)).text()).includes("Demo Archive BFF updated"));
+    const notice = await (await readEdit(catalogPath + "?archived=1")).text();
+    assert.ok(notice.includes("เก็บทรัพย์เข้าคลังแล้ว"));
+    const past = await fetch(web + catalogPath + "?archived=1&page=1000&pageSize=10", {
+      headers: { cookie: catalogManagerCookie },
+      redirect: "manual",
+    });
+    if (past.status === 307) assert.ok(past.headers.get("location").includes("archived=1"));
+    else assert.match(await past.text(), /http-equiv="refresh"[^>]*archived=1/);
+    const active = await archiveFixtureDb.property.findMany({
+      where: { archivedAt: null },
+      select: { id: true, updatedAt: true },
+    });
+    try {
+      await archiveFixtureDb.property.updateMany({
+        where: { id: { in: active.map((p) => p.id) } },
+        data: { archivedAt: new Date() },
+      });
+      const empty = await (await readEdit(catalogPath + "?archived=1")).text();
+      assert.ok(empty.includes("ยังไม่มีทรัพย์ในทะเบียน"));
+      assert.ok(empty.includes("เก็บทรัพย์เข้าคลังแล้ว"));
+    } finally {
+      for (const p of active)
+        await archiveFixtureDb.property.update({
+          where: { id: p.id },
+          data: { archivedAt: null, updatedAt: p.updatedAt },
+        });
+    }
+  } finally {
+    await archiveFixtureDb.$disconnect();
+  }
+  console.log("Back Office Property archive BFF/SSR smoke passed");
 }
 
 try {

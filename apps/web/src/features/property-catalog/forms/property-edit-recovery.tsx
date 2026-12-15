@@ -7,7 +7,8 @@ import { signInPath } from "@/features/identity/back-office-routes";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import { PropertyEditorMetadata } from "../components/property-editor-metadata";
 import { PropertyEditorSnapshot } from "../components/property-editor-snapshot";
-import { propertyEditorSchema, type PropertyEditorData } from "./property-editor.schema";
+import type { PropertyEditorData } from "./property-editor.schema";
+import { loadPropertyEditor } from "./property-editor-loader";
 export function PropertyEditRecovery({
   propertyId,
   version,
@@ -35,30 +36,16 @@ export function PropertyEditRecovery({
     setError("");
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/properties/${encodeURIComponent(propertyId)}`, {
-          cache: "no-store",
-          signal: AbortSignal.timeout(8000),
-        });
-        if (response.status === 401) {
+        const result = await loadPropertyEditor(propertyId);
+        if (result.status === "signed-out") {
           router.replace(signInPath);
           return;
         }
-        if (!response.ok) {
-          setError(
-            response.status === 403
-              ? labels.forbidden
-              : response.status === 404
-                ? labels.missing
-                : labels.unavailable,
-          );
+        if (result.status !== "ok") {
+          setError(labels[result.status]);
           return;
         }
-        const parsed = propertyEditorSchema.safeParse(await response.json());
-        if (!parsed.success) {
-          setError(labels.unavailable);
-          return;
-        }
-        setLatest(parsed.data);
+        setLatest(result.data);
       } catch {
         setError(labels.unavailable);
       } finally {

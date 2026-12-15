@@ -6,14 +6,23 @@ export const editPropertyPath = (id: string) =>
 export function propertyCatalogListPath({
   created = false,
   updated = false,
+  archived = false,
   ...page
-}: { created?: boolean; updated?: boolean; page?: number; pageSize?: number } = {}) {
+}: {
+  created?: boolean;
+  updated?: boolean;
+  archived?: boolean;
+  page?: number;
+  pageSize?: number;
+} = {}) {
   return backOfficeTablePath(
-    created
-      ? `${propertyCatalogPath}?created=1`
-      : updated
-        ? `${propertyCatalogPath}?updated=1`
-        : propertyCatalogPath,
+    archived
+      ? `${propertyCatalogPath}?archived=1`
+      : created
+        ? `${propertyCatalogPath}?created=1`
+        : updated
+          ? `${propertyCatalogPath}?updated=1`
+          : propertyCatalogPath,
     page,
   );
 }

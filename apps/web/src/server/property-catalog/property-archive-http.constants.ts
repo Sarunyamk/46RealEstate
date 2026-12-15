@@ -1,0 +1,1 @@
+export const PROPERTY_ARCHIVE_STATUSES = new Set([204, 400, 401, 403, 404, 409, 415, 503]);

@@ -12,6 +12,7 @@ import { catalogDates, formatCatalogArea } from "../property-catalog-presentatio
 import { PropertyContextSummary } from "./property-context-summary";
 import { editPropertyPath } from "../property-catalog-routes";
 import { PropertyRoomSummary } from "./property-room-summary";
+import { PropertyArchiveDialog } from "./property-archive-dialog";
 const headings = [
   labels.rowNumber,
   labels.property,
@@ -86,14 +87,21 @@ export function PropertyCatalogTable({
                 </time>
               </TableCell>
               <TableCell className="px-4">
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={<Link href={editPropertyPath(item.id)} prefetch={false} />}
-                  aria-label={`${labels.editAction} ${item.internalName} ${item.propertyCode}`}
-                >
-                  {labels.editAction}
-                </Button>
+                <div className="grid gap-2">
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={editPropertyPath(item.id)} prefetch={false} />}
+                    aria-label={`${labels.editAction} ${item.internalName} ${item.propertyCode}`}
+                  >
+                    {labels.editAction}
+                  </Button>
+                  <PropertyArchiveDialog
+                    propertyId={item.id}
+                    name={item.internalName}
+                    propertyCode={item.propertyCode}
+                  />
+                </div>
               </TableCell>
             </TableRow>
           ))}

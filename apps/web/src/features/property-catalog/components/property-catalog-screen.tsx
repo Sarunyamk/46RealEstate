@@ -30,6 +30,7 @@ const querySchema = z.strictObject({
   ...backOfficePageQuery,
   created: z.literal("1").optional(),
   updated: z.literal("1").optional(),
+  archived: z.literal("1").optional(),
 });
 export async function PropertyCatalogScreen({
   create = false,
@@ -54,6 +55,7 @@ export async function PropertyCatalogScreen({
       propertyCatalogListPath({
         created: searchParams.created === "1",
         updated: searchParams.updated === "1",
+        archived: searchParams.archived === "1",
         page: Math.max(1, list.data.totalPages),
         pageSize: list.data.pageSize,
       }),
@@ -113,10 +115,13 @@ export async function PropertyCatalogScreen({
           )
         ) : list?.status === "ok" ? (
           <>
-            {searchParams.created === "1" && <MutationNotice message={labels.success} />}
-            {searchParams.created !== "1" && searchParams.updated === "1" && (
-              <MutationNotice message={labels.updatedSuccess} />
+            {searchParams.archived === "1" && <MutationNotice message={labels.archiveSuccess} />}
+            {searchParams.archived !== "1" && searchParams.created === "1" && (
+              <MutationNotice message={labels.success} />
             )}
+            {searchParams.archived !== "1" &&
+              searchParams.created !== "1" &&
+              searchParams.updated === "1" && <MutationNotice message={labels.updatedSuccess} />}
             {list.data.items.length ? (
               <PropertyCatalogTable
                 items={list.data.items}
