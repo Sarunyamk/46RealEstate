@@ -1176,6 +1176,9 @@ async function testBackOffice() {
   assert.match(catalogForm, /id="catalog-internalName"/);
   assert.match(catalogForm, /id="catalog-propertyTypeId"/);
   assert.match(catalogForm, /id="catalog-areaSqm"/);
+  for (const field of ["bedrooms", "bathrooms", "floorLabel"])
+    assert.ok(catalogForm.includes(`id="catalog-${field}"`));
+  assert.match(catalogForm, /ข้อมูลห้องและชั้น/);
   assert.match(catalogForm, /id="catalog-contextMode"/);
   assert.match(catalogForm, /อยู่ในโครงการ โดยไม่ระบุอาคาร/);
   assert.match(catalogForm, /อยู่ในอาคาร/);
@@ -1190,6 +1193,9 @@ async function testBackOffice() {
     propertyTypeId: catalogType.id,
     areaSqm: "35.125",
     legacyReference: "DEMO-REF",
+    bedrooms: 0,
+    bathrooms: null,
+    floorLabel: " 12A ",
   };
   const postCatalog = (input, cookie = catalogManagerCookie, origin = web) =>
     fetch(web + "/api/properties", {
@@ -1655,6 +1661,9 @@ async function testBackOffice() {
       "internalName",
       "propertyType",
       "areaSqm",
+      "bedrooms",
+      "bathrooms",
+      "floorLabel",
       "legacyReference",
       "project",
       "building",
@@ -1667,10 +1676,15 @@ async function testBackOffice() {
     ].sort(),
   );
   assert.equal(editor.version, 1);
+  assert.equal(editor.bedrooms, 0);
+  assert.equal(editor.bathrooms, null);
+  assert.equal(editor.floorLabel, "12A");
   assert.equal(editor.internalName, catalogBody.internalName);
   const editorHtml = await (await readEdit(editPath)).text();
   assert.match(editorHtml, /แก้ไขทรัพย์ฉบับร่าง/);
   assert.match(editorHtml, /id="catalog-internalName"/);
+  for (const field of ["bedrooms", "bathrooms", "floorLabel"])
+    assert.ok(editorHtml.includes(`id="catalog-${field}"`));
   assert.match(editorHtml, /บันทึกการแก้ไข/);
   assert.ok(editorHtml.includes(editor.propertyCode));
   assert.ok(editorHtml.includes(editor.createdByName));
@@ -1774,8 +1788,9 @@ async function testBackOffice() {
     assert.equal(factsWrite.status, 200);
     assert.equal((await factsWrite.json()).floorLabel, "B1");
     const existingView = await (await readEdit()).json();
-    for (const key of ["bedrooms", "bathrooms", "floorLabel"])
-      assert.equal(key in existingView, false);
+    assert.equal(existingView.bedrooms, 0);
+    assert.equal(existingView.bathrooms, 2);
+    assert.equal(existingView.floorLabel, "B1");
     const oldClientWrite = await putEdit({
       expectedVersion: 4,
       snapshot: {

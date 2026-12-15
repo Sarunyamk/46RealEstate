@@ -9,11 +9,13 @@ export function CatalogInputField({
   label,
   hint,
   required = false,
+  inputMode,
 }: {
-  name: "internalName" | "legacyReference" | "areaSqm";
+  name: "internalName" | "legacyReference" | "areaSqm" | "bedrooms" | "bathrooms" | "floorLabel";
   label: string;
   hint: string;
   required?: boolean;
+  inputMode?: "text" | "decimal" | "numeric";
 }) {
   const {
     register,
@@ -36,7 +38,7 @@ export function CatalogInputField({
         className="min-h-11 px-3 md:text-base"
         required={required}
         autoComplete="off"
-        inputMode={name === "areaSqm" ? "decimal" : "text"}
+        inputMode={inputMode ?? (name === "areaSqm" ? "decimal" : "text")}
         aria-invalid={Boolean(error)}
         aria-describedby={`${id}-hint${error ? ` ${id}-error` : ""}`}
         {...register(name)}

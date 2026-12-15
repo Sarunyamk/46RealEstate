@@ -26,11 +26,17 @@ export function PropertyCatalogLoading({
             {Array.from({ length: 4 }, (_, index) => (
               <Skeleton key={index} className="h-20 w-full" />
             ))}
+            <div className="grid gap-4 rounded-lg border border-border p-4 sm:grid-cols-2">
+              <Skeleton className="h-6 w-40 sm:col-span-2" />
+              {Array.from({ length: 3 }, (_, index) => (
+                <Skeleton key={index} className="h-24 w-full" />
+              ))}
+            </div>
           </div>
         ) : (
           <>
             <Skeleton className="h-11 w-48" />
-            <TableSkeleton columns={10} />
+            <TableSkeleton columns={11} />
             <Skeleton className="mx-auto h-11 w-64" />
           </>
         )}

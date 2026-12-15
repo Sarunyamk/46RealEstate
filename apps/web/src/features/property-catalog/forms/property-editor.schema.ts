@@ -11,14 +11,12 @@ import {
   propertyBuildingReferenceLabel,
 } from "./property-context-choice.schema";
 import type { PropertyFormValues } from "./property-form.schema";
-// Facts controls are a separate review package; the existing private editor view stays bounded.
-type EditorView = Omit<
-  ReadPropertyResponse,
-  "id" | "createdById" | "bedrooms" | "bathrooms" | "floorLabel"
->;
+import { propertyRoomViewSchema } from "./property-room.schema";
+type EditorView = Omit<ReadPropertyResponse, "id" | "createdById">;
 export const propertyEditorIdSchema = z.uuid();
 // Private view strips upstream identity/creator IDs and future transport metadata.
 export const propertyEditorSchema = z.object({
+  ...propertyRoomViewSchema.shape,
   propertyCode: z.string(),
   internalName: z.string(),
   areaSqm: z.string().nullable(),
@@ -45,6 +43,9 @@ export function propertyFormValues(record: PropertyEditorData): PropertyFormValu
     propertyTypeId: record.propertyType.id,
     areaSqm: record.areaSqm ?? "",
     legacyReference: record.legacyReference ?? "",
+    bedrooms: record.bedrooms?.toString() ?? "",
+    bathrooms: record.bathrooms?.toString() ?? "",
+    floorLabel: record.floorLabel ?? "",
     contextMode: record.buildingId ? "building" : record.directProjectId ? "project" : "standalone",
     directProjectId: record.directProjectId ?? "",
     buildingId: record.buildingId ?? "",

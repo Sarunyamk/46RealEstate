@@ -27,6 +27,7 @@ import { CatalogInputField } from "./catalog-input-field";
 import { CatalogTypePicker } from "./catalog-type-picker";
 import { PropertyContextFields } from "./property-context-fields";
 import { PropertyEditRecovery } from "./property-edit-recovery";
+import { PropertyRoomFields } from "./property-room-fields";
 import type { CatalogReferencePage } from "./catalog-reference.schema";
 type Props = {
   types: PropertyTypeChoicePage;
@@ -143,6 +144,7 @@ export function PropertyForm({
           {propertyTextFields.slice(1).map((field) => (
             <CatalogInputField key={field.name} {...field} />
           ))}
+          <PropertyRoomFields />
         </fieldset>
         {error && (
           <p

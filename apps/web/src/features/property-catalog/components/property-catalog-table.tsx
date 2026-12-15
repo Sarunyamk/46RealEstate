@@ -11,12 +11,14 @@ import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/p
 import { catalogDates, formatCatalogArea } from "../property-catalog-presentation";
 import { PropertyContextSummary } from "./property-context-summary";
 import { editPropertyPath } from "../property-catalog-routes";
+import { PropertyRoomSummary } from "./property-room-summary";
 const headings = [
   labels.rowNumber,
   labels.property,
   labels.type,
   labels.context,
   labels.area,
+  labels.roomFacts,
   labels.legacy,
   labels.creator,
   labels.createdAt,
@@ -32,7 +34,7 @@ export function PropertyCatalogTable({
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card">
-      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-384">
+      <Table scrollLabel={labels.heading} aria-label={labels.heading} className="min-w-416">
         <TableHeader className="bg-muted">
           <TableRow>
             {headings.map((heading) => (
@@ -63,6 +65,9 @@ export function PropertyCatalogTable({
               </TableCell>
               <TableCell className="px-4 tabular-nums">
                 {formatCatalogArea(item.areaSqm, labels.unknown)}
+              </TableCell>
+              <TableCell className="min-w-48 max-w-64 px-4 py-3 whitespace-normal">
+                <PropertyRoomSummary facts={item} />
               </TableCell>
               <TableCell className="min-w-36 max-w-48 px-4 whitespace-normal wrap-anywhere">
                 {item.legacyReference ?? labels.unknown}

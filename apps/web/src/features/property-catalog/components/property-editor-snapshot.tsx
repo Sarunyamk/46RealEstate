@@ -2,9 +2,16 @@ import type { PropertyEditorData } from "../forms/property-editor.schema";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import { formatCatalogArea } from "../property-catalog-presentation";
 import { PropertyContextSummary } from "./property-context-summary";
+import { PropertyRoomSummary } from "./property-room-summary";
 export function PropertyEditorSnapshot({ record }: { record: PropertyEditorData }) {
   return (
     <dl className="grid gap-3 text-sm">
+      <div>
+        <dt className="text-muted-foreground">{labels.roomFacts}</dt>
+        <dd>
+          <PropertyRoomSummary facts={record} />
+        </dd>
+      </div>
       <div>
         <dt className="text-muted-foreground">{labels.internalName}</dt>
         <dd className="wrap-anywhere">{record.internalName}</dd>

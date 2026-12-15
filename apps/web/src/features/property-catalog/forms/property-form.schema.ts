@@ -1,8 +1,10 @@
 import { z } from "zod";
 import type { UpdatePropertyData } from "@46/api-client";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
+import { propertyRoomFormSchema } from "./property-room.schema";
 export const propertyFormSchema = z
   .object({
+    ...propertyRoomFormSchema.shape,
     internalName: z.string().trim().min(1, labels.required).max(160, labels.tooLong),
     propertyTypeId: z.string().pipe(z.uuid({ error: labels.typeRequired })),
     legacyReference: z.string().trim().max(160, labels.tooLong),
@@ -38,6 +40,9 @@ export function propertySnapshotRequest(
     propertyTypeId: values.propertyTypeId,
     areaSqm: values.areaSqm || null,
     legacyReference: values.legacyReference || null,
+    bedrooms: values.bedrooms === "" ? null : Number(values.bedrooms),
+    bathrooms: values.bathrooms === "" ? null : Number(values.bathrooms),
+    floorLabel: values.floorLabel || null,
     directProjectId: values.contextMode === "project" ? values.directProjectId : null,
     buildingId: values.contextMode === "building" ? values.buildingId : null,
   };
