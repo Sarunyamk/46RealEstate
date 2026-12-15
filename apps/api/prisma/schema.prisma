@@ -62,25 +62,26 @@ enum AttributeDataType {
 }
 
 model InternalUser {
-  id                          String                       @id @default(uuid()) @db.Uuid
-  email                       String                       @unique(map: "uq_internal_users_email") @db.VarChar(254)
-  displayName                 String                       @map("display_name") @db.VarChar(160)
-  roleId                      String                       @map("role_id") @db.Uuid
-  status                      InternalUserStatus           @default(INVITED)
-  passwordHash                String?                      @map("password_hash") @db.Text
-  createdAt                   DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt                   DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  role                        Role                         @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdPropertyTypes        PropertyType[]
-  createdProperties           Property[]
-  createdProjects             Project[]
-  createdBuildings            Building[]
-  createdAttributeDefinitions AttributeDefinition[]
-  createdAttributeVersions    AttributeDefinitionVersion[]
-  grants                      UserGrant[]
-  sessions                    Session[]
-  identityTokens              IdentityToken[]
-  auditEvents                 AuditEvent[]
+  id                             String                       @id @default(uuid()) @db.Uuid
+  email                          String                       @unique(map: "uq_internal_users_email") @db.VarChar(254)
+  displayName                    String                       @map("display_name") @db.VarChar(160)
+  roleId                         String                       @map("role_id") @db.Uuid
+  status                         InternalUserStatus           @default(INVITED)
+  passwordHash                   String?                      @map("password_hash") @db.Text
+  createdAt                      DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt                      DateTime                     @updatedAt @map("updated_at") @db.Timestamptz(3)
+  role                           Role                         @relation(fields: [roleId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdPropertyTypes           PropertyType[]
+  createdProperties              Property[]
+  createdProjects                Project[]
+  createdBuildings               Building[]
+  createdAttributeDefinitions    AttributeDefinition[]
+  createdAttributeVersions       AttributeDefinitionVersion[]
+  createdPropertyAttributeValues PropertyAttributeValue[]
+  grants                         UserGrant[]
+  sessions                       Session[]
+  identityTokens                 IdentityToken[]
+  auditEvents                    AuditEvent[]
 
   @@index([roleId], map: "idx_internal_users_role_id")
   @@map("internal_users")
@@ -219,26 +220,27 @@ model Building {
 // First Catalog package: independently brokered assets only.
 // Project/Building/Unit, location and Attribute Values follow in reviewed packages.
 model Property {
-  id              String       @id @default(uuid()) @db.Uuid
-  propertyCode    String       @unique(map: "uq_properties_property_code") @map("property_code") @db.VarChar(64)
-  internalName    String       @map("internal_name") @db.VarChar(160)
-  propertyTypeId  String       @map("property_type_id") @db.Uuid
-  directProjectId String?      @map("direct_project_id") @db.Uuid
-  buildingId      String?      @map("building_id") @db.Uuid
-  legacyReference String?      @map("legacy_reference") @db.VarChar(160)
-  areaSqm         Decimal?     @map("area_sqm") @db.Decimal(18, 6)
+  id              String                   @id @default(uuid()) @db.Uuid
+  propertyCode    String                   @unique(map: "uq_properties_property_code") @map("property_code") @db.VarChar(64)
+  internalName    String                   @map("internal_name") @db.VarChar(160)
+  propertyTypeId  String                   @map("property_type_id") @db.Uuid
+  directProjectId String?                  @map("direct_project_id") @db.Uuid
+  buildingId      String?                  @map("building_id") @db.Uuid
+  legacyReference String?                  @map("legacy_reference") @db.VarChar(160)
+  areaSqm         Decimal?                 @map("area_sqm") @db.Decimal(18, 6)
   bedrooms        Int?
   bathrooms       Int?
-  floorLabel      String?      @map("floor_label") @db.VarChar(32)
-  version         Int          @default(1)
-  createdById     String       @map("created_by_id") @db.Uuid
-  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
-  archivedAt      DateTime?    @map("archived_at") @db.Timestamptz(3)
-  propertyType    PropertyType @relation(fields: [propertyTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdBy       InternalUser @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  directProject   Project?     @relation("PropertyDirectProject", fields: [directProjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  building        Building?    @relation(fields: [buildingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  floorLabel      String?                  @map("floor_label") @db.VarChar(32)
+  version         Int                      @default(1)
+  createdById     String                   @map("created_by_id") @db.Uuid
+  createdAt       DateTime                 @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt      DateTime?                @map("archived_at") @db.Timestamptz(3)
+  propertyType    PropertyType             @relation(fields: [propertyTypeId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy       InternalUser             @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  directProject   Project?                 @relation("PropertyDirectProject", fields: [directProjectId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  building        Building?                @relation(fields: [buildingId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  attributeValues PropertyAttributeValue[]
 
   @@index([buildingId], map: "idx_properties_building_id")
   @@map("properties")
@@ -258,32 +260,34 @@ model AttributeDefinition {
 }
 
 model AttributeDefinitionVersion {
-  id            String                    @id @default(uuid()) @db.Uuid
-  definitionId  String                    @map("definition_id") @db.Uuid
-  version       Int
-  dataType      AttributeDataType         @map("data_type")
-  multiline     Boolean                   @default(false)
-  labelTh       String                    @map("label_th") @db.VarChar(160)
-  labelEn       String                    @map("label_en") @db.VarChar(160)
-  helpTh        String?                   @map("help_th") @db.VarChar(1000)
-  helpEn        String?                   @map("help_en") @db.VarChar(1000)
-  unitTh        String?                   @map("unit_th") @db.VarChar(64)
-  unitEn        String?                   @map("unit_en") @db.VarChar(64)
-  isRequired    Boolean                   @default(false) @map("is_required")
-  isPublic      Boolean                   @default(false) @map("is_public")
-  isFilterable  Boolean                   @default(false) @map("is_filterable")
-  isSearchable  Boolean                   @default(false) @map("is_searchable")
-  isComparable  Boolean                   @default(false) @map("is_comparable")
-  sortOrder     Int                       @default(0) @map("sort_order")
-  validation    Json                      @default("{}") @db.JsonB
-  createdById   String                    @map("created_by_id") @db.Uuid
-  createdAt     DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
-  definition    AttributeDefinition       @relation(fields: [definitionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  createdBy     InternalUser              @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  options       AttributeOption[]
-  propertyTypes AttributeTypeAssignment[]
+  id             String                    @id @default(uuid()) @db.Uuid
+  definitionId   String                    @map("definition_id") @db.Uuid
+  version        Int
+  dataType       AttributeDataType         @map("data_type")
+  multiline      Boolean                   @default(false)
+  labelTh        String                    @map("label_th") @db.VarChar(160)
+  labelEn        String                    @map("label_en") @db.VarChar(160)
+  helpTh         String?                   @map("help_th") @db.VarChar(1000)
+  helpEn         String?                   @map("help_en") @db.VarChar(1000)
+  unitTh         String?                   @map("unit_th") @db.VarChar(64)
+  unitEn         String?                   @map("unit_en") @db.VarChar(64)
+  isRequired     Boolean                   @default(false) @map("is_required")
+  isPublic       Boolean                   @default(false) @map("is_public")
+  isFilterable   Boolean                   @default(false) @map("is_filterable")
+  isSearchable   Boolean                   @default(false) @map("is_searchable")
+  isComparable   Boolean                   @default(false) @map("is_comparable")
+  sortOrder      Int                       @default(0) @map("sort_order")
+  validation     Json                      @default("{}") @db.JsonB
+  createdById    String                    @map("created_by_id") @db.Uuid
+  createdAt      DateTime                  @default(now()) @map("created_at") @db.Timestamptz(3)
+  definition     AttributeDefinition       @relation(fields: [definitionId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy      InternalUser              @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  options        AttributeOption[]
+  propertyTypes  AttributeTypeAssignment[]
+  propertyValues PropertyAttributeValue[]
 
   @@unique([definitionId, version], map: "uq_attribute_definition_versions_number")
+  @@unique([id, definitionId], map: "uq_attribute_definition_versions_identity")
   @@map("attribute_definition_versions")
 }
 
@@ -311,6 +315,26 @@ model AttributeTypeAssignment {
   @@id([versionId, propertyTypeId], map: "pk_attribute_type_assignments")
   @@index([propertyTypeId, versionId], map: "idx_attribute_type_assignments_type_version")
   @@map("attribute_type_assignments")
+}
+
+// Immutable saved payloads; retirement is the only permitted row update.
+// SQL owns the partial unique current-value index and history guards (ADR-0024).
+model PropertyAttributeValue {
+  id                  String                     @id @default(uuid()) @db.Uuid
+  propertyId          String                     @map("property_id") @db.Uuid
+  definitionId        String                     @map("definition_id") @db.Uuid
+  definitionVersionId String                     @map("definition_version_id") @db.Uuid
+  value               Json                       @db.JsonB
+  createdById         String                     @map("created_by_id") @db.Uuid
+  createdAt           DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime                   @updatedAt @map("updated_at") @db.Timestamptz(3)
+  retiredAt           DateTime?                  @map("retired_at") @db.Timestamptz(3)
+  property            Property                   @relation(fields: [propertyId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  definitionVersion   AttributeDefinitionVersion @relation(fields: [definitionVersionId, definitionId], references: [id, definitionId], onDelete: Restrict, onUpdate: Restrict)
+  createdBy           InternalUser               @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([propertyId, definitionId, createdAt], map: "idx_property_attribute_values_history")
+  @@map("property_attribute_values")
 }
 
 model AuditEvent {

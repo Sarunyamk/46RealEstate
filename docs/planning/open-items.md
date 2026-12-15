@@ -242,6 +242,19 @@ Next Draft Property editor รับแล้วเมื่อ 2026-12-15 (`dbb
 - Automated LINE conversation synchronization
 - AI translation auto-publish
 
+## Phase 2 — Property Attribute Value foundation
+
+Next Draft Property archive accepted in checkpoint `31b407f`. Proposed next bounded package: Property Attribute Value storage and database tests for existing Property subjects, then separately reviewed Nest/OpenAPI and Next packages. Unit remains a later package; do not introduce a generic polymorphic subject without an approved Unit model. Physical storage must preserve definition-version identity and historical readability under the existing data-model requirements.
+
+- [x] `VALUE-Q01: A` — Confirmed 2026-12-15: When a definition changes labels/options/validation, keep stored values tied to their saved definition version. Adoption of a newer version requires explicit validation/review; no silent migration or erasure.
+  - A (recommended): Keep each stored value tied to the definition version used when saved. Do not silently migrate or erase values. Moving to a newer definition version is an explicit later action with validation and review.
+  - B: Move existing values to the latest definition automatically; incompatible values need an approved migration/failure policy before implementation.
+- [x] `VALUE-Q02: A` — Confirmed 2026-12-15: When changing a Property Type, retain non-applicable values as history, exclude them from current fields/future public projections, and require explicit review before reuse if the type changes back.
+  - A (recommended): Retain them as historical values, omit them from the current applicable fields and future public projections, and do not automatically restore them if the type changes back; explicit review is required before reuse.
+  - B: Reject the type change until the operator explicitly resolves/removes the incompatible values, with retained audit/history semantics to be defined.
+
+The answers authorize the bounded storage foundation and its tests. Nest value editing/type-change reconciliation and Next UI follow as separately reviewed packages; storage alone does not expose a value-writing endpoint.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

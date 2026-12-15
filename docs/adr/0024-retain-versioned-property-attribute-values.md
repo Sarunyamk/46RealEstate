@@ -1,0 +1,11 @@
+# Retain versioned Property Attribute Value records
+
+Under `VALUE-Q01/Q02: A`, each Property Attribute Value references the exact Attribute Definition Version used when saved. Use separate value records with one non-retired record per Property/definition; changing a value or adopting a newer definition retires the preceding record and inserts another in the owning Catalog transaction. Historical payloads and their version references remain immutable. This costs additional rows but avoids silent reinterpretation when labels, options or validation change.
+
+Keep the flexible value as bounded JSONB inside this explicit relation, rather than a single mutable Property JSON object: foreign keys preserve definition/version identity, and retirement preserves prior values without duplicating all Property facts. Database guards reject incompatible type changes until the application retires non-applicable values. Retirement is irreversible; changing a Property Type back cannot reactivate a record. Explicit reuse creates a newly validated record.
+
+The storage package supports Property subjects only. Do not add nullable Property/Unit foreign keys or a generic subject ID before the Unit model is reviewed. Nest remains responsible for live authorization, definition-specific validation, expectedVersion, reconciliation and atomic Audit. Database constraints protect structural identity/history and do not constitute a public attribute projection or a replacement for those application rules.
+
+Value intake locks the Property before checking applicability; type changes check current value references while holding the same Property lock. These writes require the existing Catalog ReadCommitted transaction boundary. Snapshot-isolation variants fail closed rather than querying a stale set of child rows after waiting for a lock. Retirement and replacement are an application transaction, not an automatic trigger workflow.
+
+Implementation references checked against the pinned stack: [Prisma ORM v7 JSON fields](https://www.prisma.io/docs/orm/v7/prisma-client/special-fields-and-types/working-with-json-fields) and [PostgreSQL 18 transaction isolation](https://www.postgresql.org/docs/18/transaction-iso.html). The JSON column supplies a storage envelope; it does not provide definition-specific validation automatically.

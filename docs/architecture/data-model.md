@@ -109,7 +109,7 @@ Public/filterable/searchable/comparable and required flags default to false. Val
 
 ### AttributeValue
 
-References Property or Unit plus AttributeDefinition and stores a validated value. Physical design may use JSONB under an aggregate or a value table; either approach must provide:
+References Property or Unit plus AttributeDefinition and stores a validated value. The initial physical implementation supports Property subjects through the separate value table described below; Unit storage follows its own model review. The model must provide:
 
 - validation against definition and version
 - uniqueness per subject/definition
@@ -118,6 +118,12 @@ References Property or Unit plus AttributeDefinition and stores a validated valu
 - no arbitrary executable expressions
 
 Changing a populated definition's data type is prohibited. Deprecate and migrate to a new definition.
+
+Under `VALUE-Q01/Q02: A`, saved values retain their exact definition version. New definition versions do not rewrite or erase existing values. Non-applicable values are retired before a Property Type change and remain historical; changing the type back does not restore them. Explicit reuse/adoption must validate again. [ADR-0024](../adr/0024-retain-versioned-property-attribute-values.md) chooses separate Property-owned records with immutable payload/version identity, bounded JSONB, restricted references and one current record per Property/definition. Replacements retire and insert within the Catalog versioned write/Audit transaction. The initial storage package adds no Unit association, HTTP value mutation or public projection; Nest validation/reconciliation and Next controls require separate review.
+
+The Product Owner accepted migration `20261215070000_property_attribute_values` on 2026-12-15. Its `property_attribute_values` rows contain Property/definition/exact-version identity, creator, JSONB value, createdAt/updatedAt and nullable retiredAt. A composite foreign key prevents mismatched definition/version references. A SQL partial unique index permits only one non-retired row per Property/definition while retaining all historical rows. Payload/identity/creation metadata cannot be changed; retirement is irreversible and history cannot be hard-deleted. Replacement requires retirement plus insertion in the owning transaction. The storage envelope permits bounded strings, booleans or flat string arrays; decimal and date-only representations use strings. Exact type/options/range/date validation remains a Nest responsibility, not a guarantee supplied by the JSON column.
+
+SQL guards serialize value intake and type changes on the Property and reject incompatible type changes until non-applicable current values are retired. These writes use the Catalog ReadCommitted boundary; snapshot-isolated variants fail closed. Migration/upgrade and rollback/concurrency tests pass, and native deployment preserves all rows in 16 existing business tables, including 30 Properties, without inventing Attribute Values. The new table starts empty. Storage acceptance does not authorize bypassing the future versioned Nest workflow to populate it.
 
 ## 4. Location and Nearby Discovery
 
