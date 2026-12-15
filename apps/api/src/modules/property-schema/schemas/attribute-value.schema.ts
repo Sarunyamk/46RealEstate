@@ -27,6 +27,24 @@ const optionKeysSchema = z
   .max(ATTRIBUTE_MAX_OPTIONS)
   .refine((keys) => new Set(keys).size === keys.length);
 
+export function attributeValueRulesAreValid(rules: AttributeValueRules): boolean {
+  if (
+    !Object.hasOwn(attributeValidationSchemas, rules.dataType) ||
+    !Array.isArray(rules.optionKeys)
+  )
+    return false;
+  const select = rules.dataType === "SINGLE_SELECT" || rules.dataType === "MULTI_SELECT";
+  if (
+    select ? !optionKeysSchema.safeParse(rules.optionKeys).success : rules.optionKeys.length !== 0
+  )
+    return false;
+  if (rules.dataType === "MULTI_SELECT") {
+    const parsed = attributeValidationSchemas.MULTI_SELECT.safeParse(rules.validation);
+    return parsed.success && attributeSelectionFitsOptions(parsed.data, rules.optionKeys.length);
+  }
+  return attributeValidationSchemas[rules.dataType].safeParse(rules.validation).success;
+}
+
 function parseValue(
   schema: z.ZodType<ValidatedAttributeValue>,
   value: unknown,
@@ -41,11 +59,7 @@ export function validateAttributeValue(
   rules: AttributeValueRules,
   value: unknown,
 ): AttributeValueValidationResult {
-  const select = rules.dataType === "SINGLE_SELECT" || rules.dataType === "MULTI_SELECT";
-  if (
-    select ? !optionKeysSchema.safeParse(rules.optionKeys).success : rules.optionKeys.length !== 0
-  )
-    return { status: "invalid-definition" };
+  if (!attributeValueRulesAreValid(rules)) return { status: "invalid-definition" };
   switch (rules.dataType) {
     case "TEXT": {
       const config = attributeValidationSchemas.TEXT.safeParse(rules.validation);

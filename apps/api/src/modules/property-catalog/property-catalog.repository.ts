@@ -33,10 +33,66 @@ import {
 } from "./persistence/project.projection.js";
 import { buildingSelect, toBuildingRecord } from "./persistence/building.projection.js";
 import type { PropertyInput } from "./schemas/property-catalog.schema.js";
+import {
+  eligiblePropertyAttributes,
+  attributeReadSelect,
+  attributeSavedValueSelect,
+  toPropertyAttributeItem,
+} from "./persistence/property-attribute.projection.js";
 
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  async readPropertyAttributes(
+    actor: CatalogActor,
+    propertyId: string,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["readPropertyAttributes"]> {
+    const result = await this.readAuthorized(actor, authorize, async (tx) => {
+      const property = await tx.property.findUnique({
+        where: { id: propertyId, archivedAt: null },
+        select: { id: true, propertyCode: true, version: true, propertyTypeId: true },
+      });
+      if (!property) return { property: null };
+      const eligible = eligiblePropertyAttributes(propertyId, property.propertyTypeId);
+      const [count] = await tx.$queryRaw<{ count: number }[]>(
+        Prisma.sql`${eligible} SELECT count(*)::int AS count FROM eligible`,
+      );
+      const selected = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`${eligible}
+        SELECT e.id FROM eligible e JOIN attribute_definition_versions v ON v.id=e.version_id
+        ORDER BY v.sort_order,e.key,e.id LIMIT ${page.pageSize} OFFSET ${(page.page - 1) * page.pageSize}`);
+      const ids = selected.map((row) => row.id);
+      const definitions = await tx.attributeDefinition.findMany({
+        where: { id: { in: ids } },
+        select: attributeReadSelect,
+      });
+      const values = await tx.propertyAttributeValue.findMany({
+        where: { propertyId, definitionId: { in: ids }, retiredAt: null },
+        select: attributeSavedValueSelect,
+      });
+      const byDefinition = new Map(definitions.map((row) => [row.id, row]));
+      const byValue = new Map(values.map((row) => [row.definitionId, row]));
+      return {
+        property,
+        totalItems: count!.count,
+        records: ids.map((id) =>
+          toPropertyAttributeItem(byDefinition.get(id)!, byValue.get(id), property.propertyTypeId),
+        ),
+      };
+    });
+    if (result.status !== "ok") return result;
+    if (!result.property) return { status: "missing-property" };
+    return {
+      status: "ok",
+      propertyId: result.property.id,
+      propertyCode: result.property.propertyCode,
+      propertyVersion: result.property.version,
+      records: result.records!,
+      totalItems: result.totalItems!,
+    };
+  }
 
   archiveProperty(
     input: Parameters<PropertyCatalogRepositoryPort["archiveProperty"]>[0],

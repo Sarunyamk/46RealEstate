@@ -7,12 +7,12 @@ import {
 } from "#api/platform/openapi/openapi-schema";
 import { propertyDetailSchema, propertyUpdateSchema } from "../schemas/property-edit.schema.js";
 import { propertyArchiveSchema } from "../schemas/property-archive.schema.js";
-function propertyParameter() {
+export function ApiPropertyParameter() {
   return ApiParam({ name: "propertyId", schema: { type: "string", format: "uuid" } });
 }
 export function ApiArchiveProperty() {
   return applyDecorators(
-    propertyParameter(),
+    ApiPropertyParameter(),
     ApiOperation({
       description:
         "Archive a Draft Property under live Catalog authorization. Requires expectedVersion for an active record; stale returns 409, missing 404. Sets archivedAt/updatedAt and increments version with one atomic property.archived Audit. Preserves all facts, code, attribution and context; no parent cascade, hard delete, restore or publication command. Authorized retries for already archived Properties return empty 204 without another write or Audit, even with the original version. Authorization is rechecked before this no-op. Active Int32 version exhaustion returns 503. Existing list/detail reads exclude archived Properties.",
@@ -24,7 +24,7 @@ export function ApiArchiveProperty() {
 }
 export function ApiReadProperty() {
   return applyDecorators(
-    propertyParameter(),
+    ApiPropertyParameter(),
     ApiOperation({
       description:
         "Read one non-archived Property under live Catalog authorization in a consistent snapshot. Private/no-store; includes version, nullable bedrooms/bathrooms/floorLabel, normalized directProjectId/buildingId and current reference labels/archive flags. No contacts/location/provider metadata. Missing or archived Property returns 404.",
@@ -35,7 +35,7 @@ export function ApiReadProperty() {
 }
 export function ApiUpdateProperty() {
   return applyDecorators(
-    propertyParameter(),
+    ApiPropertyParameter(),
     ApiOperation({
       description:
         "Update the editable Draft Property snapshot with expectedVersion. Requires live Catalog authorization. The original six fields require explicit nullable area/legacy/context values; direct Project/Building remain exclusive. Added bedrooms/bathrooms/floorLabel may be omitted by older clients: omission preserves locked current values, while explicit null clears a fact. Room counts are nonnegative Int32 integers (zero differs from unknown); the floor is trimmed nonblank display text up to 32 characters. Identity/code/creator/createdAt are immutable. Stale versions/archived Property or newly selected archived references return 409; missing Property/references return 404. Retained archived references remain valid; selecting another Building rechecks its effective Project. A real change increments version, updates updatedAt and commits property.updated Audit atomically. Identical values at the current version return unchanged detail with no timestamp/version/audit write. Int32 version exhaustion returns 503 for a real change. No automatic POST/PUT retry or publication workflow.",

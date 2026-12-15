@@ -206,6 +206,14 @@ Next Building list/create lives at `/th/back-office/buildings` with a Thai UI an
 
 The Property Schema value-validation contract is implemented and accepted independently of HTTP endpoints. Definition intake/revision and saved-value validation share module-owned rule schemas. The validator accepts explicit dataType, validation and optionKeys for the caller-selected version; its result is a plain valid/value, invalid-value or invalid-definition outcome. It does not expose Zod errors or rejected input through its failure result. Exact numeric strings, strict booleans, stable option keys and date-only values are validated without implicit conversion. Catalog owns permission, lifecycle, version selection/adoption, explicit clearing and atomic persistence/Audit. No Attribute Value HTTP operation or generated-client change is introduced by this validation package; OpenAPI freshness and existing HTTP regression tests pass.
 
+## Property Attribute read
+
+`GET /api/v1/admin/properties/{propertyId}/attributes` returns a private/no-store paginated field view under live Catalog authorization. Missing or archived Properties return404; authorization runs before resource lookup. Property version, count, page and metadata share the existing authorized RepeatableRead snapshot. Pagination uses the Catalog page/pageSize bounds; ordering is selected-version sortOrder, definition key and identity. Empty and past-end pages retain the count/envelope.
+
+Each row describes either a latest applicable non-deprecated empty field or a current saved value. `definitionVersion` retains the saved version's labels/options/rules whenever a value exists; `currentValue` is null when unfilled and preserves explicit false, strings and arrays otherwise. Deprecated definitions with saved values remain readable. `newerVersion` is metadata only, included when a different latest version is active and applicable; it never adopts that version. Retired values are excluded, including after a type change back. Creator display names and value timestamps are projected without creator IDs, emails, private Property names or contacts. Metadata/current-value validation uses the Property Schema public validators and fails closed with503 for invalid stored data without echoing it.
+
+The Product Owner accepted this read package on 2026-12-15 with generated `readPropertyAttributes`. It adds no write, clearing, adoption, history or type-change acknowledgment operation. Native Demo PR-SN4J346F demonstrates an empty field, a deprecated-definition false value and saved-version selection with newer metadata; reading does not change Property/value/version/Audit. Exact schemas belong to OpenAPI/generated client and evidence to PROGRESS.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

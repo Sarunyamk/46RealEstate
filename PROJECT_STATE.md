@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ Property Schema-owned value validation แล้ว ปิด checkpoint ชุดนี้ก่อนเริ่ม Catalog HTTP/read/versioned writes/OpenAPI ตาม VALUE-Q03/Q04/Q05: A โดยแยก review จาก Next; storage checkpoint `5068afa` รับแล้ว ดู PROGRESS และ open-items
+- Active objective: Product Owner รับ Nest Property Attribute read + generated contract แล้ว ปิด checkpoint ชุดนี้ก่อนเริ่ม value writes/adoption/typechange-ack ตาม VALUE-Q03/Q04/Q05: A; Next รอ Nest write package ตาม gate ดู PROGRESS
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline

@@ -121,6 +121,356 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     correlationId: randomUUID(),
   });
 
+  const attributes = (id, key = "admin", query = "") =>
+    request(key, undefined, query, `/api/v1/admin/properties/${id}/attributes`);
+  async function attributeVersion(definitionId, typeId, dataType = "TEXT", extra = {}) {
+    return db.attributeDefinitionVersion.create({
+      data: {
+        definitionId,
+        version: 1,
+        dataType,
+        labelTh: "Demo หัวข้อเดิม",
+        labelEn: "Demo original label",
+        createdById: actors.admin.id,
+        propertyTypes: { create: { propertyTypeId: typeId } },
+        ...(dataType.includes("SELECT")
+          ? { options: { create: { key: "garden", labelTh: "Demo สวน", labelEn: "Demo garden" } } }
+          : {}),
+        ...extra,
+      },
+    });
+  }
+  async function attributeField(
+    typeId,
+    dataType = "TEXT",
+    extra = {},
+    key = "fixture-" + randomUUID(),
+  ) {
+    const definition = await db.attributeDefinition.create({
+      data: { key, createdById: actors.admin.id },
+    });
+    return { definition, version: await attributeVersion(definition.id, typeId, dataType, extra) };
+  }
+  const savedAttribute = (row, field, value) =>
+    db.propertyAttributeValue.create({
+      data: {
+        propertyId: row.id,
+        definitionId: field.definition.id,
+        definitionVersionId: field.version.id,
+        value,
+        createdById: actors.admin.id,
+      },
+    });
+
+  test("reads empty applicable fields with Catalog rights without granting Schema editing or exposing private metadata", async () => {
+    const own = await createType(),
+      row = await draft({
+        propertyTypeId: own.id,
+        internalName: "PRIVATE-ATTRIBUTE-SUBJECT",
+        legacyReference: "PRIVATE-LEGACY",
+      });
+    const field = await attributeField(own.id);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const audits = await db.auditEvent.count({ where: { targetId: row.id } });
+    for (const key of ["superadmin", "admin", "manager"]) {
+      const response = await attributes(row.id.toUpperCase(), key);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      const json = await response.json();
+      expect(json).toMatchObject({
+        propertyId: row.id,
+        propertyCode: row.propertyCode,
+        propertyVersion: 1,
+        totalItems: 1,
+        totalPages: 1,
+        page: 1,
+        pageSize: 25,
+        items: [
+          {
+            definitionId: field.definition.id,
+            deprecated: false,
+            currentValue: null,
+            newerVersion: null,
+            definitionVersion: { versionId: field.version.id, version: 1, labelTh: "Demo หัวข้อเดิม" },
+          },
+        ],
+      });
+      const text = JSON.stringify(json);
+      for (const secret of [
+        "PRIVATE-ATTRIBUTE-SUBJECT",
+        "PRIVATE-LEGACY",
+        actors.admin.email,
+        actors.admin.id,
+        "createdById",
+        "propertyTypeIds",
+        "provider",
+        "tokenDigest",
+      ])
+        expect(text).not.toContain(secret);
+    }
+    expect(
+      (await request("manager", undefined, "", "/api/v1/admin/attribute-definitions")).status,
+    ).toBe(403);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(audits);
+    expect(await db.propertyAttributeValue.count({ where: { propertyId: row.id } })).toBe(0);
+  });
+
+  test("retains saved-version options/validation and nullable timestamps for exact values without implicit adoption", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id, "SINGLE_SELECT");
+    const saved = await savedAttribute(row, field, "garden");
+    const latest = await attributeVersion(field.definition.id, own.id, "SINGLE_SELECT", {
+      version: 2,
+      labelTh: "Demo หัวข้อใหม่",
+      options: { create: { key: "pool", labelTh: "Demo สระ", labelEn: "Demo pool" } },
+    });
+    const before = await db.propertyAttributeValue.findUniqueOrThrow({ where: { id: saved.id } });
+    const json = await (await attributes(row.id)).json();
+    expect(json.items[0]).toMatchObject({
+      definitionVersion: { versionId: field.version.id, version: 1, options: [{ key: "garden" }] },
+      newerVersion: { versionId: latest.id, version: 2, options: [{ key: "pool" }] },
+      currentValue: {
+        id: saved.id,
+        value: "garden",
+        createdAt: saved.createdAt.toISOString(),
+        updatedAt: saved.updatedAt.toISOString(),
+        createdByName: actors.admin.displayName,
+      },
+    });
+    const other = await createType();
+    await attributeVersion(field.definition.id, other.id, "SINGLE_SELECT", { version: 3 });
+    expect((await (await attributes(row.id)).json()).items[0].newerVersion).toBeNull();
+    await db.attributeDefinition.update({
+      where: { id: field.definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    expect((await (await attributes(row.id)).json()).items[0]).toMatchObject({
+      deprecated: true,
+      newerVersion: null,
+      currentValue: { value: "garden" },
+    });
+    expect(await db.propertyAttributeValue.findUniqueOrThrow({ where: { id: saved.id } })).toEqual(
+      before,
+    );
+    const boolean = await attributeField(own.id, "BOOLEAN");
+    await savedAttribute(row, boolean, false);
+    const number = await attributeField(own.id, "NUMBER");
+    await savedAttribute(row, number, "999999999999.999999");
+    const date = await attributeField(own.id, "DATE");
+    await savedAttribute(row, date, "2024-02-29");
+    const values = (await (await attributes(row.id)).json()).items.map(
+      (item) => item.currentValue?.value,
+    );
+    expect(values).toEqual(expect.arrayContaining([false, "999999999999.999999", "2024-02-29"]));
+  });
+
+  test("excludes retired/deprecated empty and non-applicable latest fields, including a type change back", async () => {
+    const own = await createType(),
+      other = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const retained = await attributeField(own.id);
+    const retired = await savedAttribute(row, retained, "PRIVATE-RETIRED-VALUE");
+    const retiredAt = new Date(Date.now() + 1000);
+    await db.propertyAttributeValue.update({
+      where: { id: retired.id },
+      data: { retiredAt, updatedAt: retiredAt },
+    });
+    await db.property.update({ where: { id: row.id }, data: { propertyTypeId: other.id } });
+    await db.property.update({ where: { id: row.id }, data: { propertyTypeId: own.id } });
+    const deprecated = await attributeField(own.id);
+    await db.attributeDefinition.update({
+      where: { id: deprecated.definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    const moved = await attributeField(own.id);
+    await attributeVersion(moved.definition.id, other.id, "TEXT", { version: 2 });
+    await attributeField(other.id);
+    const json = await (await attributes(row.id)).json();
+    expect(json.totalItems).toBe(1);
+    expect(json.items[0]).toMatchObject({
+      definitionId: retained.definition.id,
+      currentValue: null,
+    });
+    expect(JSON.stringify(json)).not.toContain(retired.id);
+    expect(JSON.stringify(json)).not.toContain("PRIVATE-RETIRED-VALUE");
+    expect(
+      await db.propertyAttributeValue.findUniqueOrThrow({ where: { id: retired.id } }),
+    ).toMatchObject({ retiredAt, value: "PRIVATE-RETIRED-VALUE" });
+    await db.propertyType.update({ where: { id: own.id }, data: { archivedAt: new Date() } });
+    expect((await attributes(row.id)).status).toBe(200);
+  });
+
+  test("bounds/stably paginates attribute definitions and handles empty/past-end pages", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const empty = await (await attributes(row.id)).json();
+    expect(empty).toMatchObject({ totalItems: 0, totalPages: 0, items: [] });
+    const prefix = "fixture-order-" + randomUUID().slice(0, 8);
+    const fields = [];
+    for (let index = 0; index < 13; index++)
+      fields.push(
+        await attributeField(
+          own.id,
+          "TEXT",
+          { sortOrder: 7 },
+          prefix + "-" + String(index).padStart(2, "0"),
+        ),
+      );
+    const first = await (await attributes(row.id, "admin", "?pageSize=10")).json();
+    const second = await (await attributes(row.id, "admin", "?page=2&pageSize=10")).json();
+    expect(first).toMatchObject({ page: 1, pageSize: 10, totalItems: 13, totalPages: 2 });
+    expect([...first.items, ...second.items].map((item) => item.definitionId)).toEqual(
+      fields.map((field) => field.definition.id),
+    );
+    expect((await (await attributes(row.id, "admin", "?page=3&pageSize=10")).json()).items).toEqual(
+      [],
+    );
+    for (const query of [
+      "?page=0",
+      "?page=1&page=2",
+      "?pageSize=11",
+      "?pageSize=101",
+      "?page=1000001",
+      "?anything=1",
+      "?page=1%27--",
+    ])
+      expect((await attributes(row.id, "admin", query)).status).toBe(400);
+  });
+
+  test("checks read authorization before Property lookup and rejects missing/archived/invalid targets", async () => {
+    const row = await draft();
+    expect((await attributes(row.id, "")).status).toBe(401);
+    for (const key of ["agent", "other", "denied"]) {
+      expect((await attributes(row.id, key)).status).toBe(403);
+      expect((await attributes(randomUUID(), key)).status).toBe(403);
+    }
+    expect((await attributes("bad")).status).toBe(400);
+    expect((await attributes(randomUUID())).status).toBe(404);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await attributes(row.id)).status).toBe(404);
+    const actor = await actorInput("admin"),
+      otherActor = await actorInput("manager");
+    expect(
+      await catalog.readPropertyAttributes(
+        { ...actor, actorSessionId: otherActor.actorSessionId },
+        row.id,
+        { page: 1, pageSize: 25 },
+      ),
+    ).toMatchObject({ status: "invalid-session" });
+  });
+
+  test("rechecks grant, role and session state after the attribute read guard", async () => {
+    const original = auth.getSession.bind(auth),
+      row = await draft();
+    for (const change of ["grant", "role", "revocation", "expiry", "disabled"]) {
+      const key = "attribute-read-live-" + change;
+      await account(key);
+      const session = await original(tokens[key]);
+      const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+        const context = await original(token);
+        if (change === "grant") await grant(key, "DENY");
+        if (change === "role")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { roleId: actors.agent.roleId },
+          });
+        if (change === "revocation")
+          await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+        if (change === "expiry")
+          await db.session.update({
+            where: { id: session.id },
+            data: {
+              createdAt: new Date(Date.now() - 10000),
+              expiresAt: new Date(Date.now() - 1000),
+            },
+          });
+        if (change === "disabled")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { status: "DISABLED" },
+          });
+        return context;
+      });
+      try {
+        expect((await attributes(row.id, key)).status).toBe(
+          ["grant", "role"].includes(change) ? 403 : 401,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+    }
+  });
+
+  test("keeps attribute count/page/version on the same snapshot across concurrent definition revision", async () => {
+    const own = await createType(),
+      other = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    const actor = await actorInput("admin"),
+      transaction = db.$transaction.bind(db);
+    let revisedDuringRead = false;
+    const spy = vi.spyOn(db, "$transaction").mockImplementationOnce((action, options) =>
+      transaction(async (tx) => {
+        const find = tx.attributeDefinition.findMany.bind(tx.attributeDefinition);
+        const local = vi
+          .spyOn(tx.attributeDefinition, "findMany")
+          .mockImplementationOnce(async (args) => {
+            await attributeVersion(field.definition.id, other.id, "TEXT", {
+              version: 2,
+              createdById: actors.superadmin.id,
+            });
+            await db.property.update({
+              where: { id: row.id },
+              data: { version: { increment: 1 } },
+            });
+            revisedDuringRead = true;
+            return find(args);
+          });
+        try {
+          return await action(tx);
+        } finally {
+          local.mockRestore();
+        }
+      }, options),
+    );
+    let result;
+    try {
+      result = await catalog.readPropertyAttributes(actor, row.id, { page: 1, pageSize: 25 });
+    } finally {
+      spy.mockRestore();
+    }
+    expect(revisedDuringRead).toBe(true);
+    expect(result).toMatchObject({
+      status: "ok",
+      data: { totalItems: 1, propertyVersion: 1, items: [{ definitionVersion: { version: 1 } }] },
+    });
+    expect(await (await attributes(row.id)).json()).toMatchObject({
+      totalItems: 0,
+      propertyVersion: 2,
+    });
+  });
+
+  test("fails closed for invalid stored rule metadata or values without echoing payloads or writing", async () => {
+    for (const mode of ["rules", "value"]) {
+      const own = await createType(),
+        row = await draft({ propertyTypeId: own.id });
+      const field = await attributeField(
+        own.id,
+        "NUMBER",
+        mode === "rules" ? { validation: { providerSecret: "PRIVATE-ATTRIBUTE-SECRET" } } : {},
+      );
+      if (mode === "value") await savedAttribute(row, field, "PRIVATE-ATTRIBUTE-SECRET");
+      const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      const response = await attributes(row.id);
+      expect(response.status).toBe(503);
+      expect(await response.text()).not.toContain("PRIVATE-ATTRIBUTE-SECRET");
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+      expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(1);
+    }
+  });
+
   test("provisions only approved role bundles idempotently while preserving schema and per-user denials", async () => {
     await provision();
     await provision();

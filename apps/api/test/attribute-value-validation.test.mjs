@@ -1,5 +1,8 @@
 import { describe, test, expect } from "vitest";
-import { validateAttributeValue } from "../dist/modules/property-schema/schemas/attribute-value.schema.js";
+import {
+  validateAttributeValue,
+  attributeValueRulesAreValid,
+} from "../dist/modules/property-schema/schemas/attribute-value.schema.js";
 import { attributeDefinitionInputSchema } from "../dist/modules/property-schema/schemas/attribute-definition.schema.js";
 
 const rules = (dataType, validation = {}, optionKeys = []) => ({
@@ -13,6 +16,20 @@ const invalid = (definition, value) =>
   expect(validateAttributeValue(definition, value)).toEqual({ status: "invalid-value" });
 
 describe("Property Schema Attribute Value validation", () => {
+  test("validates read metadata without manufacturing a candidate value", () => {
+    for (const kind of ["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"])
+      expect(
+        attributeValueRulesAreValid(rules(kind, {}, kind.includes("SELECT") ? ["garden"] : [])),
+      ).toBe(true);
+    for (const definition of [
+      rules("__proto__"),
+      rules("constructor"),
+      rules("TEXT", { secret: "private" }),
+      rules("MULTI_SELECT", { minSelected: 2 }, ["garden"]),
+      { ...rules("TEXT"), optionKeys: undefined },
+    ])
+      expect(attributeValueRulesAreValid(definition)).toBe(false);
+  });
   test("preserves text exactly and applies configured length bounds without trimming or coercion", () => {
     for (const value of ["Demo สวน", "  Demo text  ", "Demo\nหลายบรรทัด", "", " "])
       valid(rules("TEXT"), value);

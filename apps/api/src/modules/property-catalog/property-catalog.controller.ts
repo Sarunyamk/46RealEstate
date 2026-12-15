@@ -48,12 +48,34 @@ import {
   ApiArchiveProperty,
 } from "./openapi/property-edit.openapi.js";
 import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
+import { ApiReadPropertyAttributes } from "./openapi/property-attributes.openapi.js";
+import { propertyAttributesSchema } from "./schemas/property-attributes.schema.js";
 
 @ApiPropertyCatalogAccess()
 @Controller("api/v1/admin/properties")
 @UseGuards(SessionGuard)
 export class PropertyCatalogController {
   constructor(private readonly catalog: PropertyCatalogService) {}
+
+  @Get(":propertyId/attributes")
+  @ApiReadPropertyAttributes()
+  @SerializeOptions({ schema: propertyAttributesSchema })
+  async readPropertyAttributes(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @Query({ schema: propertyQuerySchema }) query: CatalogPage,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.readPropertyAttributes(
+      {
+        actorId: session.userId,
+        actorSessionId: session.id,
+      },
+      params.propertyId,
+      query,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.data;
+  }
 
   @Post(":propertyId/archive")
   @HttpCode(HttpStatus.NO_CONTENT)

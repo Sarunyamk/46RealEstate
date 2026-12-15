@@ -127,6 +127,8 @@ SQL guards serialize value intake and type changes on the Property and reject in
 
 The Property Schema-owned value validator was accepted on 2026-12-15. It shares constraints and exact decimal handling with Attribute Definition intake/revision and validates only the rules supplied for a selected saved version. It preserves strings/booleans/selection order, rejects implicit coercion and does not interpret null or undefined as clearing. It does not select a version, authorize, check deprecation or write data. Under VALUE-Q03/Q04/Q05: A, the forthcoming Catalog workflow must allow edits using saved-version rules, prohibit edits/new entries for deprecated definitions while allowing explicit clearing, and require explicit acknowledgment before retiring non-applicable values during a type change. That HTTP/application workflow remains a separate package.
 
+The accepted Catalog attribute-read projection includes applicable empty fields and current values, using the saved definition version when populated. Current values on deprecated definitions remain readable; retired values are never restored. Available newer metadata is separate from adoption. The read uses the existing authorized RepeatableRead transaction and Property Schema rule/value validation, without writing state. Native read Demo seeding adds one labelled Property with two current values and one retired value after the initially empty storage checkpoint; 30 preceding Properties and Project/Building rows are preserved. Value-write/adoption/clearing/type-change acknowledgment and Next controls remain separate reviewed packages.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

@@ -101,6 +101,10 @@ Search index -> become authoritative write source
 
 Property Catalog persistence owns bounded read projections of Property Type identity/Thai-English names/archive state and Identity actor/session/role/capability facts and current creator display names for its transaction boundary. These projections never write the owning modules' data or expose Prisma types across modules. Catalog uses the public Identity `roleFromCapabilityContext` application decision, then applies its own eligible-role policy; it does not duplicate ALLOW/DENY rules. Keeping reads on the transaction connection avoids extra pool acquisition while row locks are held. Actor/session and referenced-type locks serialize relevant concurrent changes. Catalog writes only its Property aggregate and the required atomic Audit Event; Property Schema remains the only writer of its types/definitions.
 
+### Property Attribute read projection
+
+The Catalog attribute-read package extends its transaction-local reference projection to Attribute Definition identities, latest applicable metadata, saved-version metadata/options/applicability and its own non-retired Property Attribute Values. This dedicated projection is read-only: Property Schema remains the sole writer of definitions/versions/options/assignments, and its public rule/value validators check the selected metadata and saved values before a response. Prisma/raw-query types remain inside Catalog persistence. Use the existing authorized RepeatableRead boundary so Property version, selected definitions, count and page share one snapshot. This grants Catalog read access to the metadata needed to describe its fields; it does not grant Property Schema editing capability or public disclosure permission.
+
 ## 7. Review Questions for Every New Capability
 
 1. Which Module owns the truth and invariant?

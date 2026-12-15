@@ -1753,6 +1753,130 @@ export type CreateAttributeDefinitionResponses = {
 
 export type CreateAttributeDefinitionResponse = CreateAttributeDefinitionResponses[keyof CreateAttributeDefinitionResponses];
 
+export type ReadPropertyAttributesData = {
+    body?: never;
+    path: {
+        propertyId: string;
+    };
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties/{propertyId}/attributes';
+};
+
+export type ReadPropertyAttributesErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ReadPropertyAttributesError = ReadPropertyAttributesErrors[keyof ReadPropertyAttributesErrors];
+
+export type ReadPropertyAttributesResponses = {
+    200: {
+        propertyId: string;
+        propertyCode: string;
+        propertyVersion: number;
+        items: Array<{
+            definitionId: string;
+            key: string;
+            deprecated: boolean;
+            definitionVersion: {
+                versionId: string;
+                version: number;
+                dataType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'SINGLE_SELECT' | 'MULTI_SELECT' | 'DATE';
+                multiline: boolean;
+                labelTh: string;
+                labelEn: string;
+                helpTh?: string;
+                helpEn?: string;
+                unitTh?: string;
+                unitEn?: string;
+                isRequired: boolean;
+                sortOrder: number;
+                validation: {
+                    [key: string]: unknown;
+                };
+                options: Array<{
+                    key: string;
+                    labelTh: string;
+                    labelEn: string;
+                    sortOrder: number;
+                }>;
+            };
+            newerVersion: {
+                versionId: string;
+                version: number;
+                dataType: 'TEXT' | 'NUMBER' | 'BOOLEAN' | 'SINGLE_SELECT' | 'MULTI_SELECT' | 'DATE';
+                multiline: boolean;
+                labelTh: string;
+                labelEn: string;
+                helpTh?: string;
+                helpEn?: string;
+                unitTh?: string;
+                unitEn?: string;
+                isRequired: boolean;
+                sortOrder: number;
+                validation: {
+                    [key: string]: unknown;
+                };
+                options: Array<{
+                    key: string;
+                    labelTh: string;
+                    labelEn: string;
+                    sortOrder: number;
+                }>;
+            } | null;
+            currentValue: {
+                id: string;
+                value: string | boolean | Array<string>;
+                createdAt: string;
+                updatedAt: string;
+                createdByName: string;
+            } | null;
+        }>;
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+    };
+};
+
+export type ReadPropertyAttributesResponse = ReadPropertyAttributesResponses[keyof ReadPropertyAttributesResponses];
+
 export type ArchivePropertyData = {
     body: {
         expectedVersion: number;

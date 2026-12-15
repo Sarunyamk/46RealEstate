@@ -40,6 +40,11 @@ import {
 import { decidePropertyEdit } from "./property-edit.policy.js";
 import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
 import { decidePropertyArchive } from "./property-archive.policy.js";
+import {
+  validateAttributeValue,
+  attributeValueRulesAreValid,
+} from "#api/modules/property-schema/schemas/attribute-value.schema";
+import { propertyAttributesSchema } from "./schemas/property-attributes.schema.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -54,6 +59,49 @@ export class PropertyCatalogService {
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async readPropertyAttributes(actor: CatalogActor, propertyId: string, page: CatalogPage) {
+    const id = propertyIdSchema.safeParse(propertyId);
+    if (!id.success || !this.validPage(page)) return { status: "invalid-input" } as const;
+    const result = await this.repository.readPropertyAttributes(actor, id.data, page, (context) =>
+      this.authorizedRole(context),
+    );
+    if (result.status !== "ok") return result;
+    for (const item of result.records) {
+      for (const version of [item.definitionVersion, item.newerVersion]) {
+        if (
+          version &&
+          !attributeValueRulesAreValid({
+            dataType: version.dataType,
+            validation: version.validation,
+            optionKeys: version.options.map((option) => option.key),
+          })
+        )
+          return { status: "busy" } as const;
+      }
+      if (
+        item.currentValue &&
+        validateAttributeValue(
+          {
+            dataType: item.definitionVersion.dataType,
+            validation: item.definitionVersion.validation,
+            optionKeys: item.definitionVersion.options.map((option) => option.key),
+          },
+          item.currentValue.value,
+        ).status !== "valid"
+      )
+        return { status: "busy" } as const;
+    }
+    const parsed = propertyAttributesSchema.safeParse({
+      propertyId: result.propertyId,
+      propertyCode: result.propertyCode,
+      propertyVersion: result.propertyVersion,
+      items: result.records,
+      ...this.pageEnvelope(page, result.totalItems),
+    });
+    return parsed.success
+      ? ({ status: "ok", data: parsed.data } as const)
+      : ({ status: "busy" } as const);
   }
   async readProperty(actor: CatalogActor, propertyId: string) {
     const id = propertyIdSchema.safeParse(propertyId);

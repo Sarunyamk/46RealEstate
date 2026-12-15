@@ -5,6 +5,7 @@ import type { ProjectInput } from "../schemas/project.schema.js";
 import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
 import type { PropertySnapshot, PropertyUpdate } from "../schemas/property-edit.schema.js";
+import type { PropertyAttributeItem } from "../schemas/property-attributes.schema.js";
 
 export const PROPERTY_CATALOG_REPOSITORY = Symbol("PROPERTY_CATALOG_REPOSITORY");
 export interface CatalogActor {
@@ -94,6 +95,23 @@ export interface BuildingChoice {
   project: ProjectChoice | null;
 }
 export interface PropertyCatalogRepositoryPort {
+  readPropertyAttributes(
+    actor: CatalogActor,
+    propertyId: string,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+  ): Promise<
+    | Denied
+    | { status: "missing-property" }
+    | {
+        status: "ok";
+        propertyId: string;
+        propertyCode: string;
+        propertyVersion: number;
+        records: PropertyAttributeItem[];
+        totalItems: number;
+      }
+  >;
   archiveProperty(
     input: PropertyArchive & CatalogActor & { propertyId: string; correlationId: string },
     authorize: CatalogAuthorization,
