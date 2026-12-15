@@ -1753,6 +1753,80 @@ export type CreateAttributeDefinitionResponses = {
 
 export type CreateAttributeDefinitionResponse = CreateAttributeDefinitionResponses[keyof CreateAttributeDefinitionResponses];
 
+export type ArchivePropertyData = {
+    body: {
+        expectedVersion: number;
+    };
+    path: {
+        propertyId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/properties/{propertyId}/archive';
+};
+
+export type ArchivePropertyErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ArchivePropertyError = ArchivePropertyErrors[keyof ArchivePropertyErrors];
+
+export type ArchivePropertyResponses = {
+    /**
+     * Archived or already archived; no response body
+     */
+    204: void;
+};
+
+export type ArchivePropertyResponse = ArchivePropertyResponses[keyof ArchivePropertyResponses];
+
 export type ListPropertiesData = {
     body?: never;
     path?: never;

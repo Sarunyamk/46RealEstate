@@ -1,5 +1,6 @@
 import type { PropertyInput } from "../schemas/property-catalog.schema.js";
 import type { PropertyRoomFacts } from "../schemas/property-room-facts.schema.js";
+import type { PropertyArchive } from "../schemas/property-archive.schema.js";
 import type { ProjectInput } from "../schemas/project.schema.js";
 import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
@@ -44,6 +45,9 @@ export interface PropertyEditState {
   version: number;
   archived: boolean;
 }
+export type PropertyArchiveDecision =
+  | { status: "archive" }
+  | { status: "unchanged" | "stale-property" | "version-exhausted" };
 export type PropertyEditDecision =
   | { status: "unchanged" }
   | { status: "stale-property" | "archived-property" | "version-exhausted" }
@@ -90,6 +94,21 @@ export interface BuildingChoice {
   project: ProjectChoice | null;
 }
 export interface PropertyCatalogRepositoryPort {
+  archiveProperty(
+    input: PropertyArchive & CatalogActor & { propertyId: string; correlationId: string },
+    authorize: CatalogAuthorization,
+    decide: (current: Pick<PropertyEditState, "version" | "archived">) => PropertyArchiveDecision,
+  ): Promise<
+    | Denied
+    | {
+        status:
+          | "archived"
+          | "unchanged"
+          | "missing-property"
+          | "stale-property"
+          | "version-exhausted";
+      }
+  >;
   readProperty(
     actor: CatalogActor,
     propertyId: string,

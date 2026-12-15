@@ -775,6 +775,268 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     ).toBe(1);
   });
 
+  function archiveProperty(
+    id,
+    input = { expectedVersion: 1 },
+    key = "admin",
+    media = "application/json",
+  ) {
+    return fetch(base + "/api/v1/admin/properties/" + id + "/archive", {
+      method: "POST",
+      headers: {
+        "content-type": media,
+        ...(key ? { authorization: "Bearer " + tokens[key] } : {}),
+      },
+      body: JSON.stringify(input),
+    });
+  }
+  test("archives once with retained facts/context/identity, no parent cascade and safe atomic Audit", async () => {
+    const parent = await project(),
+      linked = await building(parent.id);
+    const row = await draft({
+      buildingId: linked.id,
+      areaSqm: "123456789012.123456",
+      bedrooms: 0,
+      bathrooms: 1,
+      floorLabel: "12A",
+      legacyReference: "Private archive legacy",
+    });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const parentsBefore = {
+      project: await db.project.findUniqueOrThrow({ where: { id: parent.id } }),
+      building: await db.building.findUniqueOrThrow({ where: { id: linked.id } }),
+    };
+    const response = await archiveProperty(row.id.toUpperCase(), { expectedVersion: 1 }, "manager");
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const after = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.archivedAt).toBeInstanceOf(Date);
+    expect(after.updatedAt).toEqual(after.archivedAt);
+    expect(after).toEqual({
+      ...before,
+      version: 2,
+      archivedAt: after.archivedAt,
+      updatedAt: after.updatedAt,
+    });
+    expect({
+      project: await db.project.findUniqueOrThrow({ where: { id: parent.id } }),
+      building: await db.building.findUniqueOrThrow({ where: { id: linked.id } }),
+    }).toEqual(parentsBefore);
+    const events = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.archived" },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      actorId: actors.manager.id,
+      actorRoleKey: "manager",
+      capabilityKey: capability,
+      correlationId: response.headers.get("x-correlation-id"),
+      occurredAt: after.archivedAt,
+      safeChanges: {
+        propertyCode: row.propertyCode,
+        before: { version: 1, archivedAt: null },
+        after: { version: 2, archivedAt: after.archivedAt.toISOString() },
+      },
+    });
+    expect(JSON.stringify(events[0].safeChanges)).not.toContain("Private archive legacy");
+    expect(JSON.stringify(events[0].safeChanges)).not.toContain("12A");
+    expect((await propertyDetail(row.id)).status).toBe(404);
+    expect(
+      (await (await request("manager", undefined, "?pageSize=100")).json()).items.some(
+        (p) => p.id === row.id,
+      ),
+    ).toBe(false);
+    expect(
+      (
+        await fetch(base + "/api/v1/admin/properties/" + row.id, {
+          method: "DELETE",
+          headers: { authorization: "Bearer " + tokens.admin },
+        })
+      ).status,
+    ).toBe(404);
+  });
+
+  test("makes concurrent and later authorized archive retries no-ops with one version/Audit", async () => {
+    const row = await draft();
+    const responses = await Promise.all(
+      ["admin", "superadmin"].map((key) => archiveProperty(row.id, { expectedVersion: 1 }, key)),
+    );
+    expect(responses.map((r) => r.status)).toEqual([204, 204]);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(before.version).toBe(2);
+    for (const expectedVersion of [1, 2, 3])
+      expect((await archiveProperty(row.id, { expectedVersion }, "manager")).status).toBe(204);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.archived" } }),
+    ).toBe(1);
+  });
+
+  test("rejects active stale versions, malformed archive payloads and media without changing data", async () => {
+    const row = await draft();
+    expect(
+      (await putProperty(row.id, { expectedVersion: 1, snapshot: snapshot(row, { bedrooms: 0 }) }))
+        .status,
+    ).toBe(200);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect((await archiveProperty(row.id, { expectedVersion: 1 })).status).toBe(409);
+    for (const payload of [
+      {},
+      { expectedVersion: 0 },
+      { expectedVersion: 1.5 },
+      { expectedVersion: "2" },
+      { expectedVersion: 2147483648 },
+      { expectedVersion: 2, archivedAt: new Date().toISOString() },
+      { expectedVersion: 2, createdById: actors.agent.id },
+    ])
+      expect((await archiveProperty(row.id, payload)).status).toBe(400);
+    expect((await archiveProperty("bad", { expectedVersion: 2 })).status).toBe(400);
+    expect((await archiveProperty(randomUUID(), { expectedVersion: 2 })).status).toBe(404);
+    expect(
+      (await archiveProperty(row.id, { expectedVersion: 2 }, "admin", "text/plain")).status,
+    ).toBe(415);
+    expect(
+      (
+        await catalog.archiveProperty({
+          propertyId: row.id,
+          ...(await actorInput("admin")),
+          expectedVersion: 0,
+        })
+      ).status,
+    ).toBe("invalid-input");
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.archived" } }),
+    ).toBe(0);
+    expect((await archiveProperty(row.id, { expectedVersion: 2 })).status).toBe(204);
+    expect((await db.property.findUniqueOrThrow({ where: { id: row.id } })).version).toBe(3);
+  });
+
+  test("authorizes active archives and already-archived retries before exposing resource state", async () => {
+    const row = await draft();
+    for (const archived of [false, true]) {
+      if (archived) expect((await archiveProperty(row.id)).status).toBe(204);
+      const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      expect((await archiveProperty(row.id, { expectedVersion: 1 }, "")).status).toBe(401);
+      for (const key of ["agent", "other", "denied"]) {
+        expect((await archiveProperty(row.id, { expectedVersion: 1 }, key)).status).toBe(403);
+        expect((await archiveProperty(randomUUID(), { expectedVersion: 1 }, key)).status).toBe(403);
+      }
+      const admin = await actorInput("admin"),
+        manager = await actorInput("manager");
+      expect(
+        (
+          await catalog.archiveProperty({
+            ...admin,
+            actorSessionId: manager.actorSessionId,
+            propertyId: row.id,
+            expectedVersion: 1,
+          })
+        ).status,
+      ).toBe("invalid-session");
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    }
+  });
+
+  test("rechecks live scope/session after guard even for an already satisfied archive", async () => {
+    const original = auth.getSession.bind(auth);
+    for (const archived of [false, true]) {
+      const row = await draft();
+      if (archived) expect((await archiveProperty(row.id)).status).toBe(204);
+      const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      for (const change of ["grant", "role", "revocation", "expiry", "disabled"]) {
+        const key = "archive-live-" + archived + change;
+        await account(key);
+        const session = await original(tokens[key]);
+        const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+          const ctx = await original(token);
+          if (change === "grant") await grant(key, "DENY");
+          if (change === "role")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { roleId: actors.agent.roleId },
+            });
+          if (change === "revocation")
+            await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+          if (change === "expiry")
+            await db.session.update({
+              where: { id: session.id },
+              data: {
+                createdAt: new Date(Date.now() - 10000),
+                expiresAt: new Date(Date.now() - 1000),
+              },
+            });
+          if (change === "disabled")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { status: "DISABLED" },
+            });
+          return ctx;
+        });
+        try {
+          expect((await archiveProperty(row.id, { expectedVersion: 1 }, key)).status).toBe(
+            ["grant", "role"].includes(change) ? 403 : 401,
+          );
+        } finally {
+          spy.mockRestore();
+        }
+      }
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    }
+  });
+
+  test("rolls archive fields/version back with failed Audit and arbitrates update versus archive", async () => {
+    const row = await draft({ bedrooms: 0, floorLabel: "G" });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    await expect(
+      catalog.archiveProperty({
+        ...(await actorInput("admin")),
+        propertyId: row.id,
+        expectedVersion: 1,
+        correlationId: "invalid",
+      }),
+    ).rejects.toThrow();
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.archived" } }),
+    ).toBe(0);
+    const responses = await Promise.all([
+      archiveProperty(row.id, { expectedVersion: 1 }, "admin"),
+      putProperty(
+        row.id,
+        { expectedVersion: 1, snapshot: snapshot(row, { bedrooms: 2 }) },
+        "manager",
+      ),
+    ]);
+    expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual(
+      responses[0].status === 204 ? [204, 409] : [200, 409],
+    );
+    const after = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after.version).toBe(2);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: { in: ["property.archived", "property.updated"] } },
+      }),
+    ).toBe(1);
+    expect(after.bedrooms).toBe(after.archivedAt ? 0 : 2);
+  });
+
+  test("refuses active archive at version exhaustion but does not rewrite an already archived record", async () => {
+    const row = await draft();
+    await db.property.update({ where: { id: row.id }, data: { version: 2147483647 } });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect((await archiveProperty(row.id, { expectedVersion: 2147483647 })).status).toBe(503);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    const archived = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect((await archiveProperty(row.id, { expectedVersion: 1 })).status).toBe(204);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(archived);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.archived" } }),
+    ).toBe(0);
+  });
+
   test("edits every approved fact/context with immutable identity, incremented version and atomic safe Audit", async () => {
     const row = await draft(),
       parent = await project(),

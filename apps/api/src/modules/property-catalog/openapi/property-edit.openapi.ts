@@ -6,8 +6,21 @@ import {
   problemDetailsContent,
 } from "#api/platform/openapi/openapi-schema";
 import { propertyDetailSchema, propertyUpdateSchema } from "../schemas/property-edit.schema.js";
+import { propertyArchiveSchema } from "../schemas/property-archive.schema.js";
 function propertyParameter() {
   return ApiParam({ name: "propertyId", schema: { type: "string", format: "uuid" } });
+}
+export function ApiArchiveProperty() {
+  return applyDecorators(
+    propertyParameter(),
+    ApiOperation({
+      description:
+        "Archive a Draft Property under live Catalog authorization. Requires expectedVersion for an active record; stale returns 409, missing 404. Sets archivedAt/updatedAt and increments version with one atomic property.archived Audit. Preserves all facts, code, attribution and context; no parent cascade, hard delete, restore or publication command. Authorized retries for already archived Properties return empty 204 without another write or Audit, even with the original version. Authorization is rechecked before this no-op. Active Int32 version exhaustion returns 503. Existing list/detail reads exclude archived Properties.",
+    }),
+    ApiBody({ schema: openApiInput(propertyArchiveSchema) }),
+    ApiResponse({ status: 204, description: "Archived or already archived; no response body" }),
+    ...[404, 409, 415].map((status) => ApiResponse({ status, content: problemDetailsContent })),
+  );
 }
 export function ApiReadProperty() {
   return applyDecorators(

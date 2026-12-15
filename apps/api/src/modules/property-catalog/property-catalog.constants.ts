@@ -7,6 +7,7 @@ export const CATALOG_CODE_LENGTH = 8;
 export const CATALOG_CODE_ATTEMPTS = 5;
 export const PROPERTY_CREATED_ACTION = "property.created";
 export const PROPERTY_UPDATED_ACTION = "property.updated";
+export const PROPERTY_ARCHIVED_ACTION = "property.archived";
 export const PROPERTY_VERSION_MAX = 2147483647;
 export const PROJECT_CODE_PREFIX = "PJ-";
 export const PROJECT_CREATED_ACTION = "project.created";

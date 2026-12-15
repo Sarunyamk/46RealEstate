@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
+  HttpStatus,
   Post,
   Put,
   Param,
@@ -40,13 +42,39 @@ import {
   propertyDetailSchema,
   type PropertyUpdate,
 } from "./schemas/property-edit.schema.js";
-import { ApiReadProperty, ApiUpdateProperty } from "./openapi/property-edit.openapi.js";
+import {
+  ApiReadProperty,
+  ApiUpdateProperty,
+  ApiArchiveProperty,
+} from "./openapi/property-edit.openapi.js";
+import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
 
 @ApiPropertyCatalogAccess()
 @Controller("api/v1/admin/properties")
 @UseGuards(SessionGuard)
 export class PropertyCatalogController {
   constructor(private readonly catalog: PropertyCatalogService) {}
+
+  @Post(":propertyId/archive")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JsonBodyGuard)
+  @ApiArchiveProperty()
+  async archiveProperty(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @Body({ schema: propertyArchiveSchema }) body: PropertyArchive,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.catalog.archiveProperty({
+      ...body,
+      propertyId: params.propertyId,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    if (result.status !== "archived" && result.status !== "unchanged")
+      throwCatalogHttpError(result.status);
+  }
 
   @Post()
   @UseGuards(JsonBodyGuard)

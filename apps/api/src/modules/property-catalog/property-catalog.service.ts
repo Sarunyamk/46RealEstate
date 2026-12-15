@@ -38,6 +38,8 @@ import {
   type PropertyUpdate,
 } from "./schemas/property-edit.schema.js";
 import { decidePropertyEdit } from "./property-edit.policy.js";
+import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
+import { decidePropertyArchive } from "./property-archive.policy.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -62,6 +64,22 @@ export class PropertyCatalogService {
     return result.status === "ok"
       ? ({ status: "ok", record: this.toResponse(result.record) } as const)
       : result;
+  }
+  async archiveProperty({
+    actorId,
+    actorSessionId,
+    propertyId,
+    correlationId,
+    ...body
+  }: PropertyArchive & CatalogActor & { propertyId: string; correlationId: string }) {
+    const parsed = propertyArchiveSchema.safeParse(body),
+      id = propertyIdSchema.safeParse(propertyId);
+    if (!parsed.success || !id.success) return { status: "invalid-input" } as const;
+    return this.repository.archiveProperty(
+      { ...parsed.data, actorId, actorSessionId, propertyId: id.data, correlationId },
+      (context) => this.authorizedRole(context),
+      (current) => decidePropertyArchive(current, parsed.data.expectedVersion),
+    );
   }
   async updateProperty({
     actorId,

@@ -13,6 +13,7 @@ import {
   PROJECT_CREATED_ACTION,
   BUILDING_CREATED_ACTION,
   PROPERTY_UPDATED_ACTION,
+  PROPERTY_ARCHIVED_ACTION,
 } from "./property-catalog.constants.js";
 import {
   propertySelect,
@@ -36,6 +37,56 @@ import type { PropertyInput } from "./schemas/property-catalog.schema.js";
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  archiveProperty(
+    input: Parameters<PropertyCatalogRepositoryPort["archiveProperty"]>[0],
+    authorize: CatalogAuthorization,
+    decide: Parameters<PropertyCatalogRepositoryPort["archiveProperty"]>[2],
+  ): ReturnType<PropertyCatalogRepositoryPort["archiveProperty"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.authorizeActor(tx, input, authorize);
+        if (actor.status !== "authorized") return actor;
+        await tx.$queryRaw`SELECT id FROM properties WHERE id=${input.propertyId}::uuid FOR UPDATE`;
+        const current = await tx.property.findUnique({
+          where: { id: input.propertyId },
+          select: { id: true, propertyCode: true, archivedAt: true, version: true },
+        });
+        if (!current) return { status: "missing-property" };
+        const decision = decide({
+          version: current.version,
+          archived: current.archivedAt !== null,
+        });
+        if (decision.status !== "archive") return decision;
+        const now = new Date();
+        const changed = await tx.property.updateMany({
+          where: { id: current.id, archivedAt: null, version: input.expectedVersion },
+          data: { archivedAt: now, updatedAt: now, version: { increment: 1 } },
+        });
+        if (changed.count !== 1) return { status: "stale-property" };
+        await tx.auditEvent.create({
+          data: {
+            actorId: input.actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY,
+            action: PROPERTY_ARCHIVED_ACTION,
+            targetType: "Property",
+            targetId: current.id,
+            result: "SUCCEEDED",
+            correlationId: input.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              propertyCode: current.propertyCode,
+              before: { version: current.version, archivedAt: null },
+              after: { version: current.version + 1, archivedAt: now.toISOString() },
+            },
+          },
+        });
+        return { status: "archived" };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
+  }
 
   async readProperty(
     actor: CatalogActor,
