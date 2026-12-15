@@ -255,6 +255,22 @@ Next Draft Property archive accepted in checkpoint `31b407f`. Proposed next boun
 
 The answers authorize the bounded storage foundation and its tests. Nest value editing/type-change reconciliation and Next UI follow as separately reviewed packages; storage alone does not expose a value-writing endpoint.
 
+### Nest Attribute Value editing behavior
+
+Storage accepted in `5068afa`. The Product Owner confirmed the following Nest editing choices on 2026-12-15. Value validation is the next bounded package; value-edit/adoption/reconciliation endpoints follow separately.
+
+- [x] `VALUE-Q03: A` — Confirmed 2026-12-15: Existing values may be edited against their saved version and validation. Adopting a newer version is explicit.
+  - A (recommended): Allow editing against the saved version and its validation. Adopting the newer version is a separate explicit choice; never switch versions silently.
+  - B: Keep the old value readable, but require explicit adoption of the latest version before editing it.
+- [x] `VALUE-Q04: A` — Confirmed 2026-12-15: Deprecated-definition values remain readable and may be explicitly retired/cleared, but cannot be edited or newly entered.
+  - A (recommended): Keep it readable; allow explicit retirement/clearing, but disallow further value edits and new entries for that definition. Retain its history.
+  - B: Allow continued edits against the saved version on existing Properties, but disallow first-time entries for the deprecated definition.
+- [x] `VALUE-Q05: A` — Confirmed 2026-12-15: Show affected fields and require explicit confirmation before retirement in the versioned type-change transaction; missing/stale acknowledgment must not silently retire values.
+  - A (recommended): Show the affected fields and require explicit confirmation before retiring them in the same versioned type-change transaction. A stale or missing acknowledgment cannot silently retire values.
+  - B: Retire non-applicable values automatically with the type change and report what moved to history after saving.
+
+Recommended package order after answers: Property Schema-owned value validation using the confirmed six types; then Catalog-owned authorized reads/versioned writes/adoption/type reconciliation and generated OpenAPI/client; then separately reviewed Next controls. Maintain Controller → Service → owned repository port; do not introduce a separate login-style service per individual action or expose provider/database types across module boundaries.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

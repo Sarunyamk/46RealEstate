@@ -125,6 +125,8 @@ The Product Owner accepted migration `20261215070000_property_attribute_values` 
 
 SQL guards serialize value intake and type changes on the Property and reject incompatible type changes until non-applicable current values are retired. These writes use the Catalog ReadCommitted boundary; snapshot-isolated variants fail closed. Migration/upgrade and rollback/concurrency tests pass, and native deployment preserves all rows in 16 existing business tables, including 30 Properties, without inventing Attribute Values. The new table starts empty. Storage acceptance does not authorize bypassing the future versioned Nest workflow to populate it.
 
+The Property Schema-owned value validator was accepted on 2026-12-15. It shares constraints and exact decimal handling with Attribute Definition intake/revision and validates only the rules supplied for a selected saved version. It preserves strings/booleans/selection order, rejects implicit coercion and does not interpret null or undefined as clearing. It does not select a version, authorize, check deprecation or write data. Under VALUE-Q03/Q04/Q05: A, the forthcoming Catalog workflow must allow edits using saved-version rules, prohibit edits/new entries for deprecated definitions while allowing explicit clearing, and require explicit acknowledgment before retiring non-applicable values during a type change. That HTTP/application workflow remains a separate package.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

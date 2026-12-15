@@ -6,6 +6,10 @@ Catalog นี้บอก Public Reuse Contract ที่ Agent ต้องต
 
 Phase 0 มี reusable platform contracts ตามตารางด้านล่าง ส่วน `prototype/` และ `guide/` ใช้สำหรับทบทวน
 
+### Property Schema validation checkpoint
+
+The accepted Attribute Value validation package owns [rule schemas](./apps/api/src/modules/property-schema/schemas/attribute-value-rules.schema.ts) shared by existing Attribute Definition intake/revision and the [saved-value validator](./apps/api/src/modules/property-schema/schemas/attribute-value.schema.ts). These stay inside the Nest Property Schema module; do not copy them into Next or a shared business-rules package. The validator takes explicit dataType/validation/optionKeys from the caller's selected definition version and returns only valid/value, invalid-value or invalid-definition. It preserves input representations, uses exact scaled decimals, and never authorizes, selects/adopts a version, reads persistence or clears values implicitly. Catalog's HTTP/application consumer follows in a separately reviewed package; this checkpoint adds no route or DI surface. Definition constraints and number scaling must be changed here with tests for both consumers. The Product Owner accepted this validation checkpoint on 2026-12-15 after 251 passing tests, unchanged OpenAPI/client and existing HTTP smoke.
+
 ## Planned Shared Packages
 
 | Package | Status | Owns | Must not contain |

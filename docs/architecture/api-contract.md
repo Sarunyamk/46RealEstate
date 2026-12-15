@@ -202,6 +202,10 @@ Next Project list/create renders a Thai Back Office UI at `/th/back-office/proje
 
 Next Building list/create lives at `/th/back-office/buildings` with a Thai UI and required bilingual names. Browser creates use private `POST /api/buildings` through the shared Catalog mutation boundary. `GET /api/buildings/project-choices` uses the shared cookie/query/status boundary and returns only display-oriented id/label pages (Thai Project name plus PJ code); the Property type-choice projection stays unchanged. Owner-specific wrappers compose the controlled Catalog reference picker, preserving selection labels across pages and distinguishing required Property Type from optional standalone Project. Stale Project responses require explicit reload/reselection while retaining names; uncertain saves preserve input without automatic POST retry. Existing archived Project names remain visible in the Building list.
 
+## Attribute Value validation boundary
+
+The Property Schema value-validation contract is implemented and accepted independently of HTTP endpoints. Definition intake/revision and saved-value validation share module-owned rule schemas. The validator accepts explicit dataType, validation and optionKeys for the caller-selected version; its result is a plain valid/value, invalid-value or invalid-definition outcome. It does not expose Zod errors or rejected input through its failure result. Exact numeric strings, strict booleans, stable option keys and date-only values are validated without implicit conversion. Catalog owns permission, lifecycle, version selection/adoption, explicit clearing and atomic persistence/Audit. No Attribute Value HTTP operation or generated-client change is introduced by this validation package; OpenAPI freshness and existing HTTP regression tests pass.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

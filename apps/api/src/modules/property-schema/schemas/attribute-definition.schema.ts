@@ -3,7 +3,6 @@ import {
   ATTRIBUTE_DATA_TYPES,
   ATTRIBUTE_MAX_OPTIONS,
   ATTRIBUTE_MAX_TYPES,
-  ATTRIBUTE_MAX_TEXT_LENGTH,
   RESERVED_ATTRIBUTE_KEYS,
 } from "../attribute-definition.constants.js";
 import { PROPERTY_SCHEMA_MAX_PAGE } from "../property-schema.constants.js";
@@ -13,6 +12,10 @@ import {
   schemaPageSchema,
   schemaPageSizeSchema,
 } from "./property-schema-fields.schema.js";
+import {
+  attributeValidationSchemas,
+  attributeSelectionFitsOptions,
+} from "./attribute-value-rules.schema.js";
 
 const sortOrderSchema = z.int().nonnegative().max(2147483647);
 const optionSchema = z.strictObject({
@@ -39,52 +42,29 @@ const fields = z.strictObject({
   propertyTypeIds: z.array(z.uuid()).max(ATTRIBUTE_MAX_TYPES),
   options: z.array(optionSchema).max(ATTRIBUTE_MAX_OPTIONS).default([]),
 });
-const decimal = z.string().regex(/^-?(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/);
-const emptyValidation = z.strictObject({}).default({});
 const input = z.discriminatedUnion("dataType", [
   fields.extend({
     dataType: z.literal("TEXT"),
-    validation: z
-      .strictObject({
-        minLength: z.int().min(0).max(ATTRIBUTE_MAX_TEXT_LENGTH).optional(),
-        maxLength: z.int().min(1).max(ATTRIBUTE_MAX_TEXT_LENGTH).optional(),
-      })
-      .default({}),
+    validation: attributeValidationSchemas.TEXT,
   }),
   fields.extend({
     dataType: z.literal("NUMBER"),
-    validation: z
-      .strictObject({
-        min: decimal.optional(),
-        max: decimal.optional(),
-        integer: z.boolean().optional(),
-      })
-      .default({}),
+    validation: attributeValidationSchemas.NUMBER,
   }),
-  fields.extend({ dataType: z.literal("BOOLEAN"), validation: emptyValidation }),
-  fields.extend({ dataType: z.literal("SINGLE_SELECT"), validation: emptyValidation }),
+  fields.extend({ dataType: z.literal("BOOLEAN"), validation: attributeValidationSchemas.BOOLEAN }),
+  fields.extend({
+    dataType: z.literal("SINGLE_SELECT"),
+    validation: attributeValidationSchemas.SINGLE_SELECT,
+  }),
   fields.extend({
     dataType: z.literal("MULTI_SELECT"),
-    validation: z
-      .strictObject({
-        minSelected: z.int().min(0).max(ATTRIBUTE_MAX_OPTIONS).optional(),
-        maxSelected: z.int().min(1).max(ATTRIBUTE_MAX_OPTIONS).optional(),
-      })
-      .default({}),
+    validation: attributeValidationSchemas.MULTI_SELECT,
   }),
   fields.extend({
     dataType: z.literal("DATE"),
-    validation: z
-      .strictObject({ min: z.iso.date().optional(), max: z.iso.date().optional() })
-      .default({}),
+    validation: attributeValidationSchemas.DATE,
   }),
 ]);
-
-function scaledDecimal(value: string) {
-  const [whole, fraction = ""] = value.replace("-", "").split(".");
-  const scaled = BigInt(whole! + fraction.padEnd(6, "0"));
-  return value.startsWith("-") ? -scaled : scaled;
-}
 
 export const attributeDefinitionInputSchema = input.superRefine((value, context) => {
   const reject = (path: string[], message: string) =>
@@ -111,31 +91,11 @@ export const attributeDefinitionInputSchema = input.superRefine((value, context)
     reject(["unitTh"], "Numeric units require both languages");
   if (!value.isPublic && (value.isFilterable || value.isSearchable || value.isComparable))
     reject(["isPublic"], "Discovery flags require public visibility");
-  if (value.dataType === "TEXT") {
-    const { minLength = 0, maxLength = ATTRIBUTE_MAX_TEXT_LENGTH } = value.validation;
-    if (minLength > maxLength) reject(["validation"], "Minimum length exceeds maximum");
-  }
   if (
-    value.dataType === "NUMBER" &&
-    value.validation.min !== undefined &&
-    value.validation.max !== undefined &&
-    decimal.safeParse(value.validation.min).success &&
-    decimal.safeParse(value.validation.max).success &&
-    scaledDecimal(value.validation.min) > scaledDecimal(value.validation.max)
+    value.dataType === "MULTI_SELECT" &&
+    !attributeSelectionFitsOptions(value.validation, value.options.length)
   )
-    reject(["validation"], "Minimum exceeds maximum");
-  if (
-    value.dataType === "DATE" &&
-    value.validation.min &&
-    value.validation.max &&
-    value.validation.min > value.validation.max
-  )
-    reject(["validation"], "Minimum date exceeds maximum");
-  if (value.dataType === "MULTI_SELECT") {
-    const { minSelected = 0, maxSelected = value.options.length } = value.validation;
-    if (minSelected > maxSelected || maxSelected > value.options.length)
-      reject(["validation"], "Selection bounds exceed options");
-  }
+    reject(["validation"], "Selection bounds exceed options");
 });
 export type AttributeDefinitionInput = z.output<typeof attributeDefinitionInputSchema>;
 // A full editable snapshot. Identity and data type are resolved from the locked definition.
