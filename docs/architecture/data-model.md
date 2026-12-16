@@ -139,6 +139,8 @@ The Product Owner accepted confirmed Type-change mutation on 2026-12-16 under VA
 
 Product Owner accepted the read-only Next Attribute page on 2026-12-16. Its display projection reads the saved-version model without changing Property/value/Audit state; it does not expose historical retirement records or adopt newer versions. Native Demo PR-62JK4FH7 provides eleven fields/eight current values at Property version2 across all six types, preserving 35 preceding Properties/16 values and parent rows. No storage or API change was needed. Editing/adoption and Type-change controls follow separately.
 
+Product Owner accepted the Next current-page Attribute set/edit/clear form on 2026-12-16 under ATTR-UI-Q01:A. It uses the existing versioned atomic Nest workflow and immutable history without a storage/API migration. Explicit blank/empty/false values remain distinct from clear, and UI retries cannot silently adopt metadata or restore retired records. Native review Demo PR-2EYVBJE5 reaches version6 with9current/8retired values and5 Attribute Audits; saved-version identities and exact numeric representation remain intact, and37 preceding Properties/41 values and parent rows are preserved. UI adoption and Type-change review remain separately gated.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

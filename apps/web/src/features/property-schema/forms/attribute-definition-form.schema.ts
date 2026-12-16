@@ -12,7 +12,7 @@ const key = z
   .regex(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/, labels.invalidKey);
 const label = z.string().trim().min(1, labels.requiredField).max(160, labels.tooLong);
 const integer = /^(?:0|[1-9]\d*)$/;
-const decimal = /^-?(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/;
+export const attributeDecimalInputPattern = /^-?(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/;
 export const attributeDefinitionFormSchema = z
   .object({
     key,
@@ -69,7 +69,7 @@ export const attributeDefinitionFormSchema = z
     }
     if (value.dataType === "NUMBER") {
       for (const field of ["min", "max"] as const)
-        if (value.validation[field] && !decimal.test(value.validation[field]))
+        if (value.validation[field] && !attributeDecimalInputPattern.test(value.validation[field]))
           error(["validation", field], labels.invalidNumber);
       if (Boolean(value.unitTh) !== Boolean(value.unitEn)) error(["unitTh"], labels.unitPair);
       if (value.unitTh.length > 64 || value.unitEn.length > 64) error(["unitTh"], labels.tooLong);

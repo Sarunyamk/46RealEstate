@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { smokePropertyAttributeWrites } from "./smoke-property-attribute-writes.mjs";
 
 export async function smokePropertyAttributes({
   api,
@@ -229,6 +230,7 @@ export async function smokePropertyAttributes({
       stored,
     );
     assert.equal(await db.auditEvent.count({ where: { targetId: property.id } }), auditCount);
+    await smokePropertyAttributeWrites({ web, db, property, fields, managerCookie, viewerCookie });
   } finally {
     if (previous)
       await db.userGrant.update({ where: grantWhere, data: { effect: previous.effect } });

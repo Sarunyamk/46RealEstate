@@ -8,11 +8,12 @@ export async function catalogMutation(
   request: NextRequest,
   send: (body: unknown, token: string) => Promise<{ response?: Response | undefined }>,
   statuses: ReadonlySet<number>,
+  maximumBytes = 4096,
 ) {
   if (!isSameOrigin(request)) return privateResponse(403);
   const token = requestSessionToken(request);
   if (!token) return privateResponse(401);
-  const parsed = await readJsonMutation(request, 4096);
+  const parsed = await readJsonMutation(request, maximumBytes);
   if (!parsed.ok) return privateResponse(parsed.status);
   try {
     const result = await send(parsed.body, token);

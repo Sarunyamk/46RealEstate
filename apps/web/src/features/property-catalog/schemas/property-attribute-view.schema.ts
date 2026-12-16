@@ -3,9 +3,13 @@ import type { ReadPropertyAttributesResponse } from "@46/api-client";
 import { backOfficePageQuery } from "@/features/identity/back-office-table-query";
 import { propertyEditorSchema } from "../forms/property-editor.schema";
 
-export const propertyAttributeQuerySchema = z.strictObject(backOfficePageQuery);
+export const propertyAttributeQuerySchema = z.strictObject({
+  ...backOfficePageQuery,
+  edit: z.literal("1").optional(),
+  updated: z.literal("1").optional(),
+});
 // Display projection only. Nest remains the owner of value rules and applicability.
-const displayVersion = z.object({
+export const propertyAttributeDisplayVersionSchema = z.object({
   version: z.int().positive(),
   dataType: z.enum(["TEXT", "NUMBER", "BOOLEAN", "SINGLE_SELECT", "MULTI_SELECT", "DATE"]),
   labelTh: z.string(),
@@ -17,7 +21,7 @@ const displayVersion = z.object({
 const itemSchema = z.object({
   definitionId: z.uuid(),
   deprecated: z.boolean(),
-  definitionVersion: displayVersion,
+  definitionVersion: propertyAttributeDisplayVersionSchema,
   newerVersion: z.object({ version: z.int().positive() }).nullable(),
   currentValue: z
     .object({

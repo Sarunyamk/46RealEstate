@@ -285,6 +285,12 @@ Attribute read accepted in `9e452b5`. These choices govern the next bounded valu
   - A (recommended): Numeric strings such as 1 and 1.00, and multi-select selections with identical keys in a different order, are unchanged. Preserve the stored representation and do not retire/reinsert, increment Property version/timestamps or append Audit for a batch with no real changes. Text remains exact; duplicate selection keys remain invalid.
   - B: Treat representation/order differences as changes and create replacement/history/version/Audit.
 
+### Next Attribute Value editing
+
+- [x] `ATTR-UI-Q01: A` — Confirmed 2026-12-16: Save only changed fields on the current page as one atomic batch; other pages stay untouched. Warn before changing page with unsaved changes. Do not accumulate a cross-page draft in this package.
+  - A (recommended): Save current-page changes and warn before leaving an unsaved page.
+  - B: Accumulate changes across pages and save the entire draft together; requires a separately defined cross-page state/conflict strategy.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

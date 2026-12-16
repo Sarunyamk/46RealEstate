@@ -32,7 +32,12 @@ The existing `updateProperty` HTTP contract now accepts optional `attributeRetir
 
 The feature-owned [display projection](./apps/web/src/features/property-catalog/schemas/property-attribute-view.schema.ts) narrows generated read responses for the private page; it strips unused English metadata, validation, provider and value/version/creator identities. It checks transport shape only; Nest owns applicability and value rules. The server-only loader uses generated `readPropertyAttributes`, no database access. `propertyAttributesPath` is shared by Catalog list and core editor navigation. `PropertyEditorError` now supports a heading for edit/read consumers and retains the pinned Next16.5 `retry` callback. Attribute cards reuse exact saved-version names/options, existing date presentation and semantic tokens; pagination reuses `BackOfficeTablePagination` and loading uses shadcn Skeleton. No new UI primitive or generic helper was introduced. Product Owner accepted this read-only Next package on 2026-12-16 after 296 tests, SSR smoke, native Demo PR-62JK4FH7 and Chrome360/1440 verification; mutations/adoption/Type-change confirmation UI remain separate packages.
 
+### Next Attribute set/edit/clear
+
+The feature-owned editor schema narrows generated Attribute reads to saved version ID, Thai labels/options, values and allowlisted UI rule hints; the read-only projection remains separate. `propertyAttributeDisplayVersionSchema` is shared by both projections. Existing `catalogMutation` now accepts an optional maximum byte limit (default4096 unchanged); the Attribute BFF uses96KiB and generated `writePropertyAttributes`, strips response bodies and rechecks authorization in Nest. `attributeDecimalInputPattern` is shared by Definition-form configuration and Attribute value input; numeric range/integer decisions remain in Nest. Existing `BackOfficeTablePagination` adds optional `onNavigate`/`disabled` for the editor's dirty/pending guard, preserving existing consumers. The form uses RHF/Zod and existing shadcn controls, explicit add/clear and current-page batches under ATTR-UI-Q01:A. Product Owner accepted on 2026-12-16 after296tests, BFF/SSR smoke, native Demo PR-2EYVBJE5 and Chrome360/1440 checks; adoption and Type-change confirmation UI are separate work.
+
 ## Planned Shared Packages
+
 
 | Package | Status | Owns | Must not contain |
 | --- | --- | --- | --- |

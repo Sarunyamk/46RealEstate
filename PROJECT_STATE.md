@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ Next หน้าอ่านรายละเอียดเพิ่มเติมของทรัพย์แล้ว ปิด checkpoint ก่อนเริ่มฟอร์ม set/edit/clear แบบตรวจแยก; adoption/ยืนยันเปลี่ยนประเภทเป็นชุดภายหลัง ดู PROGRESS
+- Active objective: Product Owner รับ Next ฟอร์ม set/edit/clear ทีละหน้าแล้ว ปิด checkpoint ก่อนเตรียม explicit version-adoption UX; ถามพฤติกรรมที่ยังไม่ตัดสินก่อนเริ่ม และแยก Type-change confirmation เป็นอีกชุด ดู PROGRESS
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline

@@ -17,12 +17,16 @@ export function BackOfficeTablePagination({
   page,
   pageSize,
   totalPages,
+  onNavigate,
+  disabled = false,
 }: {
   navigationLabel: string;
   path: string;
   page: number;
   pageSize: number;
   totalPages: number;
+  onNavigate?: ((href: string) => void) | undefined;
+  disabled?: boolean;
 }) {
   const labels = backOfficeMessages.pagination;
   const router = useRouter();
@@ -30,7 +34,26 @@ export function BackOfficeTablePagination({
 
   function renderPageLink(targetPage: number) {
     return (
-      <Link prefetch={false} href={backOfficeTablePath(path, { page: targetPage, pageSize })} />
+      <Link
+        prefetch={false}
+        href={backOfficeTablePath(path, { page: targetPage, pageSize })}
+        onClick={
+          onNavigate
+            ? (event) => {
+                if (
+                  event.defaultPrevented ||
+                  event.ctrlKey ||
+                  event.metaKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                onNavigate(backOfficeTablePath(path, { page: targetPage, pageSize }));
+              }
+            : undefined
+        }
+      />
     );
   }
 
@@ -56,11 +79,13 @@ export function BackOfficeTablePagination({
           : undefined
       }
       pageSizes={backOfficePageSizes}
-      pending={pending}
+      pending={pending || disabled}
       previous={page > 1 ? renderPageLink(page - 1) : undefined}
       next={page < totalPages ? renderPageLink(page + 1) : undefined}
       onPageSizeChange={(selectedSize) => {
-        startTransition(() => router.push(backOfficeTablePath(path, { pageSize: selectedSize })));
+        const href = backOfficeTablePath(path, { pageSize: selectedSize });
+        if (onNavigate) onNavigate(href);
+        else startTransition(() => router.push(href));
       }}
     />
   );
