@@ -8,7 +8,7 @@ import { propertyVersionSchema } from "./property-edit.schema.js";
 const attributeId = z.uuid().transform((id) => id.toLowerCase());
 const change = z.discriminatedUnion("operation", [
   z.strictObject({
-    operation: z.literal("set"),
+    operation: z.enum(["set", "adopt"]),
     definitionId: attributeId,
     definitionVersionId: attributeId,
     value: z.union([

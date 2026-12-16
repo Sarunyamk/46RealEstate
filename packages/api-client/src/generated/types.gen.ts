@@ -1881,7 +1881,7 @@ export type WritePropertyAttributesData = {
     body: {
         expectedPropertyVersion: number;
         changes: Array<{
-            operation: 'set';
+            operation: 'set' | 'adopt';
             definitionId: string;
             definitionVersionId: string;
             value: string | boolean | Array<string>;

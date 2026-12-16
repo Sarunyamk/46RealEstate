@@ -122,7 +122,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
             throw new Error("Locked attribute retirement did not match its plan");
         }
         const values = decision.changes.flatMap((change) =>
-          change.operation === "set"
+          change.operation !== "clear"
             ? [
                 {
                   propertyId: property.id,
@@ -156,7 +156,7 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
                 operation: change.operation,
                 definitionId: change.definitionId,
                 fromVersionId: byDefinition.get(change.definitionId)?.definitionVersion.id ?? null,
-                toVersionId: change.operation === "set" ? change.definitionVersionId : null,
+                toVersionId: change.operation !== "clear" ? change.definitionVersionId : null,
               })),
             },
           },

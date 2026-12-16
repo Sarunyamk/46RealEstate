@@ -30,7 +30,17 @@ export function decidePropertyAttributeWrite(
       continue;
     }
     if (field.deprecated) return { status: "inactive-attribute" };
-    const version = field.current?.version ?? field.latest;
+    const adopting = change.operation === "adopt";
+    if (
+      adopting &&
+      (!field.current ||
+        !field.latest ||
+        field.latest.versionId === field.current.version.versionId)
+    )
+      return { status: "stale-attribute" };
+    if (adopting && field.current?.version.dataType !== field.latest?.dataType)
+      return { status: "busy" }; // Definition data type is immutable across snapshots.
+    const version = adopting ? field.latest : (field.current?.version ?? field.latest);
     if (!version) return { status: "busy" };
     if (version.versionId !== change.definitionVersionId) return { status: "stale-attribute" };
     if (!version.propertyTypeIds.includes(state.propertyTypeId))
@@ -39,12 +49,12 @@ export function decidePropertyAttributeWrite(
     const parsed = validation.validate(version, change.value);
     if (parsed.status !== "valid") return { status: "invalid-input" };
     if (field.current) {
-      if (validation.validate(version, field.current.value).status !== "valid")
+      if (validation.validate(field.current.version, field.current.value).status !== "valid")
         return { status: "busy" };
-      if (validation.equivalent(version, field.current.value, parsed.value)) continue;
+      if (!adopting && validation.equivalent(version, field.current.value, parsed.value)) continue;
     }
     plans.push({
-      operation: "set",
+      operation: change.operation,
       definitionId: field.definitionId,
       definitionVersionId: version.versionId,
       value: parsed.value,

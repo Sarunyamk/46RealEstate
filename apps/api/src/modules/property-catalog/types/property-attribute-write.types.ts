@@ -11,7 +11,12 @@ export interface PropertyAttributeValidationPort {
 }
 
 export type PropertyAttributeChange =
-  | { operation: "set"; definitionId: string; definitionVersionId: string; value: unknown }
+  | {
+      operation: "set" | "adopt";
+      definitionId: string;
+      definitionVersionId: string;
+      value: unknown;
+    }
   | { operation: "clear"; definitionId: string };
 export interface PropertyAttributeVersionState extends AttributeValueRules {
   versionId: string;
@@ -31,7 +36,7 @@ export interface PropertyAttributeWriteState {
 }
 export type PropertyAttributeChangePlan =
   | {
-      operation: "set";
+      operation: "set" | "adopt";
       definitionId: string;
       definitionVersionId: string;
       value: ValidatedAttributeValue;

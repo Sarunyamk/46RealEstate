@@ -130,6 +130,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     value,
   });
   const clearAttribute = (field) => ({ operation: "clear", definitionId: field.definition.id });
+  const adoptAttribute = (field, versionId, value) => ({
+    ...setAttribute(field, value, versionId),
+    operation: "adopt",
+  });
   const writeAttributes = (id, expectedPropertyVersion, changes, key = "admin", extra = {}) =>
     fetch(base + `/api/v1/admin/properties/${id}/attributes` + (extra.query ?? ""), {
       method: "PATCH",
@@ -142,6 +146,359 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
     });
   const currentAttributeRows = (id) =>
     db.propertyAttributeValue.findMany({ where: { propertyId: id }, orderBy: { id: "asc" } });
+
+  test("adopts atomically with set/clear operations and rejects the entire mixed batch on invalid values", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      a = await attributeField(own.id, "NUMBER"),
+      b = await attributeField(own.id, "TEXT", { validation: { maxLength: 3 } }),
+      c = await attributeField(own.id, "BOOLEAN");
+    await writeAttributes(row.id, 1, [
+      setAttribute(a, "1.00"),
+      setAttribute(b, "Old"),
+      setAttribute(c, false),
+    ]);
+    const next = await attributeVersion(a.definition.id, own.id, "NUMBER", { version: 2 });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    expect(
+      (
+        await writeAttributes(row.id, 2, [
+          adoptAttribute(a, next.id, "1"),
+          setAttribute(b, "PRIVATE-INVALID"),
+          clearAttribute(c),
+        ])
+      ).status,
+    ).toBe(400);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const response = await writeAttributes(row.id, 2, [
+      adoptAttribute(a, next.id, "1"),
+      setAttribute(b, "New"),
+      clearAttribute(c),
+    ]);
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result).toMatchObject({ propertyVersion: 3, changed: true });
+    const rows = await currentAttributeRows(row.id);
+    expect(rows).toHaveLength(5);
+    expect(rows.filter((value) => !value.retiredAt)).toHaveLength(2);
+    for (const old of values)
+      expect(rows.find((value) => value.id === old.id)).toEqual({
+        ...old,
+        retiredAt: new Date(result.updatedAt),
+        updatedAt: new Date(result.updatedAt),
+      });
+    const events = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.attributes.updated" },
+      orderBy: { occurredAt: "desc" },
+    });
+    expect(events).toHaveLength(2);
+    expect(events[0].safeChanges.changes.map((change) => change.operation)).toEqual([
+      "adopt",
+      "set",
+      "clear",
+    ]);
+    expect(events[0].occurredAt.toISOString()).toBe(result.updatedAt);
+  });
+
+  test("applies adoption authorization, live session checks, archived targets and version exhaustion", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "NUMBER");
+    await writeAttributes(row.id, 1, [setAttribute(field, "1")]);
+    const latest = await attributeVersion(field.definition.id, own.id, "NUMBER", { version: 2 }),
+      change = adoptAttribute(field, latest.id, "1");
+    expect((await writeAttributes(row.id, 2, [change], "")).status).toBe(401);
+    for (const key of ["agent", "other", "denied"])
+      expect((await writeAttributes(row.id, 2, [change], key)).status).toBe(403);
+    expect((await writeAttributes(row.id, 1, [change])).status).toBe(409);
+    expect((await writeAttributes(randomUUID(), 2, [change])).status).toBe(404);
+    const key = "adoption-live-denial";
+    await account(key);
+    const original = auth.getSession.bind(auth);
+    const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+      const context = await original(token);
+      await grant(key, "DENY");
+      return context;
+    });
+    try {
+      expect((await writeAttributes(row.id, 2, [change], key)).status).toBe(403);
+    } finally {
+      spy.mockRestore();
+    }
+    await db.property.update({ where: { id: row.id }, data: { version: 2147483647 } });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    expect((await writeAttributes(row.id, 2147483647, [change])).status).toBe(503);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await writeAttributes(row.id, 2147483647, [change])).status).toBe(409);
+  });
+
+  test("rolls adoption history/Audit back, serializes adopters and rejects metadata revised after the guard", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "NUMBER");
+    await writeAttributes(row.id, 1, [setAttribute(field, "1")]);
+    const second = await attributeVersion(field.definition.id, own.id, "NUMBER", { version: 2 });
+    const actor = await actorInput("admin"),
+      before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    await expect(
+      catalog.writePropertyAttributes({
+        ...actor,
+        correlationId: "invalid",
+        propertyId: row.id,
+        expectedPropertyVersion: 2,
+        changes: [adoptAttribute(field, second.id, "1")],
+      }),
+    ).rejects.toThrow();
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const results = await Promise.all([
+      writeAttributes(row.id, 2, [adoptAttribute(field, second.id, "1")]),
+      writeAttributes(row.id, 2, [adoptAttribute(field, second.id, "2")], "manager"),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    const saved = await currentAttributeRows(row.id);
+    expect(saved).toHaveLength(2);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: "property.attributes.updated" },
+      }),
+    ).toBe(2);
+    const third = await attributeVersion(field.definition.id, own.id, "NUMBER", { version: 3 });
+    const original = auth.getSession.bind(auth),
+      spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+        const context = await original(token);
+        await attributeVersion(field.definition.id, own.id, "NUMBER", { version: 4 });
+        return context;
+      });
+    try {
+      expect(
+        (await writeAttributes(row.id, 3, [adoptAttribute(field, third.id, "3")])).status,
+      ).toBe(409);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await currentAttributeRows(row.id)).toEqual(saved);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({
+      version: 3,
+    });
+  });
+
+  test("fails adoption closed for corrupt target rules or a forbidden cross-version data-type change", async () => {
+    for (const mode of ["rules", "data-type"]) {
+      const own = await createType(),
+        row = await draft({ propertyTypeId: own.id }),
+        field = await attributeField(own.id, "NUMBER");
+      await writeAttributes(row.id, 1, [setAttribute(field, "1")]);
+      const target = await attributeVersion(
+        field.definition.id,
+        own.id,
+        mode === "rules" ? "NUMBER" : "TEXT",
+        {
+          version: 2,
+          ...(mode === "rules" ? { validation: { providerSecret: "PRIVATE-RULES" } } : {}),
+        },
+      );
+      const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+        values = await currentAttributeRows(row.id);
+      const response = await writeAttributes(row.id, 2, [
+        adoptAttribute(field, target.id, "PRIVATE-VALUE"),
+      ]);
+      expect(response.status).toBe(503);
+      expect(await response.text()).not.toContain("PRIVATE");
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+      expect(await currentAttributeRows(row.id)).toEqual(values);
+    }
+  });
+
+  test("explicitly adopts latest metadata with identical value as one real history/version/Audit change", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "NUMBER");
+    await writeAttributes(row.id, 1, [setAttribute(field, "1.00")]);
+    const old = (await currentAttributeRows(row.id))[0];
+    const next = await attributeVersion(field.definition.id, own.id, "NUMBER", {
+      version: 2,
+      labelTh: "Demo หน่วยใหม่",
+      unitTh: "หน่วย",
+      unitEn: "units",
+      validation: { min: "0", max: "10" },
+    });
+    const response = await writeAttributes(
+      row.id,
+      2,
+      [adoptAttribute(field, next.id, "1.00")],
+      "manager",
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const result = await response.json();
+    expect(result).toMatchObject({ propertyId: row.id, propertyVersion: 3, changed: true });
+    const values = await currentAttributeRows(row.id);
+    expect(values).toHaveLength(2);
+    expect(values.find((value) => value.id === old.id)).toEqual({
+      ...old,
+      retiredAt: new Date(result.updatedAt),
+      updatedAt: new Date(result.updatedAt),
+    });
+    const current = values.find((value) => value.retiredAt === null);
+    expect(current).toMatchObject({
+      value: "1.00",
+      definitionVersionId: next.id,
+      createdById: actors.manager.id,
+      createdAt: new Date(result.updatedAt),
+      updatedAt: new Date(result.updatedAt),
+    });
+    const events = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.attributes.updated" },
+      orderBy: { occurredAt: "desc" },
+    });
+    expect(events).toHaveLength(2);
+    expect(events[0].correlationId).toBe(response.headers.get("x-correlation-id"));
+    expect(events[0].safeChanges).toMatchObject({
+      fromVersion: 2,
+      toVersion: 3,
+      changes: [
+        {
+          operation: "adopt",
+          definitionId: field.definition.id,
+          fromVersionId: field.version.id,
+          toVersionId: next.id,
+        },
+      ],
+    });
+    expect(JSON.stringify(events[0].safeChanges)).not.toContain("1.00");
+    const read = await (await attributes(row.id)).json();
+    expect(read.items[0]).toMatchObject({
+      definitionVersion: { versionId: next.id, version: 2, labelTh: "Demo หน่วยใหม่" },
+      newerVersion: null,
+      currentValue: { value: "1.00", createdByName: actors.manager.displayName },
+    });
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, next.id, "1.00")])).status,
+    ).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 3, [adoptAttribute(field, next.id, "1.00")])).status,
+    ).toBe(409);
+    expect(
+      await (await writeAttributes(row.id, 3, [setAttribute(field, "1", next.id)])).json(),
+    ).toMatchObject({ changed: false, propertyVersion: 3 });
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: row.id, action: "property.attributes.updated" },
+      }),
+    ).toBe(2);
+  });
+
+  test("validates explicit adopted values against new options while retaining old valid option history", async () => {
+    const own = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id, "SINGLE_SELECT");
+    await writeAttributes(row.id, 1, [setAttribute(field, "garden")]);
+    const next = await attributeVersion(field.definition.id, own.id, "SINGLE_SELECT", {
+      version: 2,
+      options: { create: { key: "pool", labelTh: "Demo สระ", labelEn: "Demo pool" } },
+    });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      old = await currentAttributeRows(row.id);
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, next.id, "garden")])).status,
+    ).toBe(400);
+    expect((await writeAttributes(row.id, 2, [setAttribute(field, "pool", next.id)])).status).toBe(
+      409,
+    );
+    for (const change of [
+      { operation: "adopt", definitionId: field.definition.id, definitionVersionId: next.id },
+      adoptAttribute(field, next.id, null),
+    ])
+      expect((await writeAttributes(row.id, 2, [change])).status).toBe(400);
+    expect(
+      (
+        await writeAttributes(row.id, 2, [
+          adoptAttribute(field, next.id, "pool"),
+          clearAttribute(field),
+        ])
+      ).status,
+    ).toBe(400);
+    expect(await currentAttributeRows(row.id)).toEqual(old);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, next.id, "pool")])).status,
+    ).toBe(200);
+    const rows = await currentAttributeRows(row.id);
+    expect(rows.find((value) => value.id === old[0].id)).toMatchObject({
+      value: "garden",
+      definitionVersionId: field.version.id,
+      retiredAt: expect.any(Date),
+    });
+    expect(rows.find((value) => value.retiredAt === null)).toMatchObject({
+      value: "pool",
+      definitionVersionId: next.id,
+    });
+  });
+
+  test("rejects adoption without current values, non-latest/older/same/inapplicable targets and deprecated definitions", async () => {
+    const own = await createType(),
+      other = await createType(),
+      row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    const second = await attributeVersion(field.definition.id, own.id, "TEXT", { version: 2 });
+    expect(
+      (await writeAttributes(row.id, 1, [adoptAttribute(field, second.id, "Demo")])).status,
+    ).toBe(409);
+    await writeAttributes(row.id, 1, [setAttribute(field, "Demo current", second.id)]);
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, second.id, "Demo")])).status,
+    ).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, field.version.id, "Demo")])).status,
+    ).toBe(409);
+    const third = await attributeVersion(field.definition.id, own.id, "TEXT", { version: 3 });
+    const fourth = await attributeVersion(field.definition.id, other.id, "TEXT", { version: 4 });
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, third.id, "Demo")])).status,
+    ).toBe(409);
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, fourth.id, "Demo")])).status,
+    ).toBe(409);
+    const fifth = await attributeVersion(field.definition.id, own.id, "TEXT", { version: 5 });
+    await db.attributeDefinition.update({
+      where: { id: field.definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    expect(
+      (await writeAttributes(row.id, 2, [adoptAttribute(field, fifth.id, "Demo")])).status,
+    ).toBe(409);
+    await writeAttributes(row.id, 2, [clearAttribute(field)]);
+    expect(
+      (await writeAttributes(row.id, 3, [adoptAttribute(field, fifth.id, "Demo historical")]))
+        .status,
+    ).toBe(409);
+    expect((await currentAttributeRows(row.id)).every((value) => value.retiredAt !== null)).toBe(
+      true,
+    );
+    const fresh = await draft({ propertyTypeId: own.id }),
+      active = await attributeField(own.id);
+    await writeAttributes(fresh.id, 1, [setAttribute(active, "Demo old")]);
+    const latest = await attributeVersion(active.definition.id, own.id, "TEXT", { version: 2 });
+    await writeAttributes(fresh.id, 2, [clearAttribute(active)]);
+    expect(
+      (await writeAttributes(fresh.id, 3, [adoptAttribute(active, latest.id, "Demo old")])).status,
+    ).toBe(409);
+    expect(
+      (
+        await writeAttributes(fresh.id, 3, [
+          setAttribute(active, "Demo explicit re-entry", latest.id),
+        ])
+      ).status,
+    ).toBe(200);
+  });
 
   test("blocks unconfirmed type changes with 409 while retaining compatible values and missing-Type behavior", async () => {
     const own = await createType(),
