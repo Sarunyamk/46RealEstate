@@ -143,6 +143,8 @@ Product Owner accepted the Next current-page Attribute set/edit/clear form on 20
 
 Product Owner accepted the Next explicit Attribute adoption UI on 2026-12-16 under ADOPT-UI-Q01:A. Preparing a candidate is local draft state; only the current-page atomic Save invokes the existing Nest version/history transaction. Same-value adoption still creates a version transition, and stale targets or invalid mixed batches do not partially persist. No storage or API migration was needed. Native write QA and an untouched review Demo verify these boundaries; PROGRESS owns their identities and preservation evidence. Type-change review controls remain separate work.
 
+Product Owner accepted the Next confirmed Type-change UI on 2026-12-16 under TYPE-UI-Q01/Q02:A. Preview/review is read-only; explicit confirmation invokes the existing atomic core update/retirement transaction for the captured draft. Compatible values remain current, affected saved-version values become historical and changing Type back never reactivates them. A no-impact preview sends no retirement key. Native/Chrome checks verify eleven affected values across two pages, retained compatible false, concurrent conflicts and manual recovery after a committed response is lost. No schema or storage change was needed; PROGRESS owns Demo and preservation evidence.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

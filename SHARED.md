@@ -40,6 +40,10 @@ The feature-owned editor schema narrows generated Attribute reads to saved versi
 
 The editor's `propertyAttributeEditorVersionSchema` now projects the same bounded Thai metadata/rule hints for saved and candidate versions; the read-only projection stays unchanged. `PropertyAttributeInput` accepts an explicit RHF form instance so the page editor and isolated adoption review reuse the six controls without nested FormProviders or shared draft state. `PropertyAttributeRuleHints` is used by both the editor and old/new version comparison. The feature-owned adoption mapper prepares candidate values and reports removed options; Nest remains authoritative for eligibility and exact validation. `ADOPT-UI-Q01: A` stages an explicit adopt intent for the existing current-page atomic Save. Product Owner accepted on 2026-12-16 after296tests, expanded HTTP smoke and native/Chrome360–1440 verification; PROGRESS owns detailed evidence. Type-change confirmation UI remains separate work.
 
+### Next Type-change review
+
+The feature-owned `propertyTypeImpactSchema` is shared by the private preview BFF and client loader; it retains Thai saved-version labels/counts and the opaque confirmation fingerprint, while stripping unused persistence identities and English metadata. Existing `TablePagination` renders action controls inside the review without navigating away from the core draft. `PropertyForm` shares its existing snapshot mapper and generated PUT adapter with normal edits; the review hook captures that snapshot and attaches the Nest key only after explicit confirmation. No generic dialog, new UI primitive or handwritten API request contract is introduced. Product Owner accepted on 2026-12-16 after296tests, expanded HTTP smoke and native/Chrome360–1440 verification; PROGRESS owns evidence. Core-edit recovery also blocks retry after an actual network failure until explicit current-state inspection.
+
 ## Planned Shared Packages
 
 

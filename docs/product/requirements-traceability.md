@@ -38,6 +38,10 @@
 
 FR-A02 / FR-A03: Product Owner accepted the explicit version-adoption UI on 2026-12-16 under ADOPT-UI-Q01:A. [Adoption HTTP smoke](../../scripts/smoke-property-attribute-adoptions.mjs) verifies bounded target projection, removed-option batch rollback, mixed adopt/set/clear, same-value history and stale Property/target conflicts. Chrome360/1440 and native PostgreSQL checks verify staging without a request, isolated Cancel, Undo, target rules, unsaved navigation, preserved adopt intent, pending duplicates and manual recovery after an actual committed response was masked503. Full296tests and prior read/write smoke pass; [PROGRESS](../../PROGRESS.md) owns the exact Demo and evidence paths. This closes Next Attribute adoption delivery; Type-change confirmation UI remains a separate package.
 
+## Accepted Next Type-change confirmation evidence
+
+FR-A02 / FR-A03: Product Owner accepted the Type-change review/confirmation UI on 2026-12-16 under TYPE-UI-Q01/Q02:A. [Type-change HTTP smoke](../../scripts/smoke-property-type-impact.mjs) verifies private boundaries, bounded saved-version metadata, multi-page preview without writes, rejected invalid/missing/stale confirmation, atomic retirement, retained compatible false and no-impact change-back without restoring history. Chrome360/1440 and native PostgreSQL checks verify captured draft/Cancel/focus, loading, keyboard pagination, changed cross-page fingerprint blocking, pending duplicate prevention, stale draft retention and explicit recovery after ConnectionReset on an actual committed response. Full296tests and prior Back Office smoke pass; [PROGRESS](../../PROGRESS.md) owns exact fixture/log paths. This closes the Next Type-change package, not the Phase2 gate.
+
 ## Gate Rule
 
 ทุก Requirement ที่อยู่ใน Release ต้องมีลิงก์จากงาน Implementation ไปยัง Requirement ID และมี Acceptance Evidence อย่างน้อยหนึ่งรายการ Prototype ใช้ยืนยัน Flow และ Content Ownership แต่ไม่แทน Automated Test ของ Production

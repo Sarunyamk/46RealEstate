@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { smokePropertyAttributeWrites } from "./smoke-property-attribute-writes.mjs";
+import { smokePropertyTypeImpact } from "./smoke-property-type-impact.mjs";
 
 export async function smokePropertyAttributes({
   api,
@@ -246,5 +247,6 @@ export async function smokePropertyAttributes({
   }
   await db.property.update({ where: { id: property.id }, data: { archivedAt: new Date() } });
   assert.match(await (await read()).text(), /ไม่พบทรัพย์นี้/);
+  await smokePropertyTypeImpact({ web, db, send, managerCookie, viewerCookie });
   console.log("Back Office Property Attribute read-only SSR smoke passed");
 }

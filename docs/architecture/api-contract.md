@@ -258,6 +258,10 @@ Under ATTR-UI-Q01:A, RHF/Zod sends only changed definitions from the current pag
 
 Under ADOPT-UI-Q01:A, the editor projects bounded candidate-version metadata through the existing private read path. A per-field review compares saved/target metadata and validates an explicit proposed value; confirmation stages only a local adopt intent. The existing current-page Save sends adopt/set/clear changes atomically through generated `writePropertyAttributes`. Later input edits retain the staged target version, while Cancel and Undo preserve their existing draft semantics. No per-field immediate write, automatic metadata adoption or new HTTP endpoint is introduced. Target conflicts and uncertain responses retain the draft and require manual reload/discard before another write. Product Owner accepted on 2026-12-16 after296tests, BFF/SSR smoke and native/Chrome verification; see PROGRESS for evidence. Core Type-change confirmation UI remains separately scoped.
 
+### Next confirmed Property Type change
+
+Under TYPE-UI-Q01/Q02:A, core Save captures the validated draft and, when the Type differs, calls private POST `/api/properties/{propertyId}/type-change-preview` through the generated Nest client. The BFF enforces origin/session/UUID/query/media/body-size boundaries and projects only Thai saved-version labels/counts, target identity/name and the confirmation fingerprint. Preview does not write. A no-impact result continues the requested PUT without a key; affected values require an explicit paged review and confirmation for the captured snapshot. Cross-page fingerprint/Property/target mismatches block confirmation. Cancel retains draft and restores Save focus. Pending prevents duplicates; stale or uncertain writes, including network rejection after commit, require manual latest-state recovery before retry. Product Owner accepted on 2026-12-16 after296tests, HTTP/SSR smoke and native/Chrome360–1440 verification. No Nest endpoint, migration or generated contract changed; PROGRESS owns detailed evidence.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

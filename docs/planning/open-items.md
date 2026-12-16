@@ -297,6 +297,15 @@ Attribute read accepted in `9e452b5`. These choices govern the next bounded valu
   - A (recommended): Review/prepare adoption per field, then submit it with other changed fields through the current-page atomic Save button. This aligns with ATTR-UI-Q01:A.
   - B: Confirm and save the adopted field immediately, separately from the page draft; requires explicit handling of other unsaved edits and the changed Property version.
 
+### Next Property Type-change confirmation UX
+
+- [x] `TYPE-UI-Q01: A` — Confirmed 2026-12-16: On Save, capture the validated core draft and preview; require explicit confirmation when values would be retired. Cancel retains the draft.
+  - A (recommended): On Save, validate/capture the complete core draft, request preview, then confirm affected-value retirement before the atomic PUT. Cancel retains all entered values.
+  - B: Provide a separate preview/confirmation action before Save; the UI must invalidate its review when target, Property baseline or captured draft changes.
+- [x] `TYPE-UI-Q02: A` — Confirmed 2026-12-16: If preview reports no affected values, continue the requested Save without another confirmation or retirement key.
+  - A (recommended): Continue the requested Save without another confirmation; affected-value cases always require explicit confirmation.
+  - B: Show confirmation for every Type change, including zero impacts. Never attach a retirement key when the accepted Nest contract reports none.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

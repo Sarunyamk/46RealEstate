@@ -1,0 +1,1 @@
+export const PROPERTY_TYPE_IMPACT_STATUSES = new Set([400, 401, 403, 404, 409, 503]);
