@@ -1,5 +1,5 @@
 "use client";
-import { useController, useFormContext } from "react-hook-form";
+import { useController, type UseFormReturn } from "react-hook-form";
 import { Input } from "@46/ui/input";
 import { Textarea } from "@46/ui/textarea";
 import { NativeSelect } from "@46/ui/native-select";
@@ -15,19 +15,21 @@ export function PropertyAttributeInput({
   id,
   disabled,
   invalid,
+  form,
 }: {
   item: PropertyAttributeEditorItem;
   index: number;
   id: string;
   disabled: boolean;
   invalid: boolean;
+  form: UseFormReturn<PropertyAttributeFormValues>;
 }) {
-  const form = useFormContext<PropertyAttributeFormValues>();
   const { field } = useController({ name: `entries.${index}.value`, control: form.control });
   const definition = item.definitionVersion;
   function change(value: string | string[]) {
     field.onChange(value);
-    form.setValue(`entries.${index}.intent`, "set", { shouldDirty: true });
+    if (form.getValues(`entries.${index}.intent`) !== "adopt")
+      form.setValue(`entries.${index}.intent`, "set", { shouldDirty: true });
   }
   const common = {
     id,

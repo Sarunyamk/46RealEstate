@@ -36,6 +36,10 @@ The feature-owned [display projection](./apps/web/src/features/property-catalog/
 
 The feature-owned editor schema narrows generated Attribute reads to saved version ID, Thai labels/options, values and allowlisted UI rule hints; the read-only projection remains separate. `propertyAttributeDisplayVersionSchema` is shared by both projections. Existing `catalogMutation` now accepts an optional maximum byte limit (default4096 unchanged); the Attribute BFF uses96KiB and generated `writePropertyAttributes`, strips response bodies and rechecks authorization in Nest. `attributeDecimalInputPattern` is shared by Definition-form configuration and Attribute value input; numeric range/integer decisions remain in Nest. Existing `BackOfficeTablePagination` adds optional `onNavigate`/`disabled` for the editor's dirty/pending guard, preserving existing consumers. The form uses RHF/Zod and existing shadcn controls, explicit add/clear and current-page batches under ATTR-UI-Q01:A. Product Owner accepted on 2026-12-16 after296tests, BFF/SSR smoke, native Demo PR-2EYVBJE5 and Chrome360/1440 checks; adoption and Type-change confirmation UI are separate work.
 
+### Next Attribute adoption reuse
+
+The editor's `propertyAttributeEditorVersionSchema` now projects the same bounded Thai metadata/rule hints for saved and candidate versions; the read-only projection stays unchanged. `PropertyAttributeInput` accepts an explicit RHF form instance so the page editor and isolated adoption review reuse the six controls without nested FormProviders or shared draft state. `PropertyAttributeRuleHints` is used by both the editor and old/new version comparison. The feature-owned adoption mapper prepares candidate values and reports removed options; Nest remains authoritative for eligibility and exact validation. `ADOPT-UI-Q01: A` stages an explicit adopt intent for the existing current-page atomic Save. Product Owner accepted on 2026-12-16 after296tests, expanded HTTP smoke and native/Chrome360–1440 verification; PROGRESS owns detailed evidence. Type-change confirmation UI remains separate work.
+
 ## Planned Shared Packages
 
 

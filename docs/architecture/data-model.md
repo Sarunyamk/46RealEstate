@@ -141,6 +141,8 @@ Product Owner accepted the read-only Next Attribute page on 2026-12-16. Its disp
 
 Product Owner accepted the Next current-page Attribute set/edit/clear form on 2026-12-16 under ATTR-UI-Q01:A. It uses the existing versioned atomic Nest workflow and immutable history without a storage/API migration. Explicit blank/empty/false values remain distinct from clear, and UI retries cannot silently adopt metadata or restore retired records. Native review Demo PR-2EYVBJE5 reaches version6 with9current/8retired values and5 Attribute Audits; saved-version identities and exact numeric representation remain intact, and37 preceding Properties/41 values and parent rows are preserved. UI adoption and Type-change review remain separately gated.
 
+Product Owner accepted the Next explicit Attribute adoption UI on 2026-12-16 under ADOPT-UI-Q01:A. Preparing a candidate is local draft state; only the current-page atomic Save invokes the existing Nest version/history transaction. Same-value adoption still creates a version transition, and stale targets or invalid mixed batches do not partially persist. No storage or API migration was needed. Native write QA and an untouched review Demo verify these boundaries; PROGRESS owns their identities and preservation evidence. Type-change review controls remain separate work.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

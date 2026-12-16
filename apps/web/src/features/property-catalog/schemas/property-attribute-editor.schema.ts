@@ -14,15 +14,16 @@ const rules = z.object({
   minSelected: z.int().nonnegative().optional(),
   maxSelected: z.int().positive().optional(),
 });
+export const propertyAttributeEditorVersionSchema = propertyAttributeDisplayVersionSchema.extend({
+  versionId: z.uuid(),
+  multiline: z.boolean(),
+  validation: rules,
+});
 export const propertyAttributeEditorItemSchema = z.object({
   definitionId: z.uuid(),
   deprecated: z.boolean(),
-  definitionVersion: propertyAttributeDisplayVersionSchema.extend({
-    versionId: z.uuid(),
-    multiline: z.boolean(),
-    validation: rules,
-  }),
-  newerVersion: z.object({ version: z.int().positive() }).nullable(),
+  definitionVersion: propertyAttributeEditorVersionSchema,
+  newerVersion: propertyAttributeEditorVersionSchema.nullable(),
   currentValue: z
     .object({
       value: z.union([z.string(), z.boolean(), z.array(z.string())]),
@@ -45,4 +46,5 @@ export function projectPropertyAttributeEditor(data: ReadPropertyAttributesRespo
   return propertyAttributeEditorPageSchema.safeParse(data);
 }
 export type PropertyAttributeEditorItem = z.output<typeof propertyAttributeEditorItemSchema>;
+export type PropertyAttributeEditorVersion = z.output<typeof propertyAttributeEditorVersionSchema>;
 export type PropertyAttributeEditorPage = z.output<typeof propertyAttributeEditorPageSchema>;

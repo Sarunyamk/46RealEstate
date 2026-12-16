@@ -291,6 +291,12 @@ Attribute read accepted in `9e452b5`. These choices govern the next bounded valu
   - A (recommended): Save current-page changes and warn before leaving an unsaved page.
   - B: Accumulate changes across pages and save the entire draft together; requires a separately defined cross-page state/conflict strategy.
 
+### Next Attribute version-adoption UX
+
+- [x] `ADOPT-UI-Q01: A` — Confirmed 2026-12-16: Review/prepare adoption per field, then save it atomically with other changed fields using the current-page Save button. The review confirmation stages a draft only; it does not write immediately. Nest adoption validation/history semantics remain unchanged.
+  - A (recommended): Review/prepare adoption per field, then submit it with other changed fields through the current-page atomic Save button. This aligns with ATTR-UI-Q01:A.
+  - B: Confirm and save the adopted field immediately, separately from the page draft; requires explicit handling of other unsaved edits and the changed Property version.
+
 ## Confirmed Prototype Follow-up
 
 - Full interactive HTML prototype หลังเอกสารได้รับการยืนยันร่วมกัน

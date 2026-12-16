@@ -61,7 +61,8 @@ export function useAttributeNavigation(dirty: boolean, pending: boolean) {
       if (
         bypass.current ||
         !(event.target instanceof HTMLFormElement) ||
-        event.target.id === "property-attribute-form"
+        event.target.id === "property-attribute-form" ||
+        event.target.hasAttribute("data-property-attribute-editor-form")
       )
         return;
       const form = event.target,

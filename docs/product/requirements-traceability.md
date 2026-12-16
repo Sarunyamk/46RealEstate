@@ -34,6 +34,10 @@
 | SEO | Public pages | Server metadata + governed content | Canonical, hreflang, robots, sitemap, schema and CWV checks |
 | Security/Audit | All privileged flows | Capability policy, AuditEvent | [Audit Events HTTP tests](../../apps/api/test/audit-events.test.mjs) verify capability and role scope, display-name projection, omitted email addresses, pagination and read attribution. [Account HTTP tests](../../apps/api/test/user-account-status.test.mjs) cover role changes, session and account-link revocation, retained denials, retries, rollback and historical event visibility. [Back Office smoke](../../scripts/smoke.mjs) verifies sign-in, visible names and the absence of account IDs in the audit table, plus role changes via the Next BFF, including origin, session, role scope and fresh invitation eligibility. |
 
+## Accepted Next Attribute adoption evidence
+
+FR-A02 / FR-A03: Product Owner accepted the explicit version-adoption UI on 2026-12-16 under ADOPT-UI-Q01:A. [Adoption HTTP smoke](../../scripts/smoke-property-attribute-adoptions.mjs) verifies bounded target projection, removed-option batch rollback, mixed adopt/set/clear, same-value history and stale Property/target conflicts. Chrome360/1440 and native PostgreSQL checks verify staging without a request, isolated Cancel, Undo, target rules, unsaved navigation, preserved adopt intent, pending duplicates and manual recovery after an actual committed response was masked503. Full296tests and prior read/write smoke pass; [PROGRESS](../../PROGRESS.md) owns the exact Demo and evidence paths. This closes Next Attribute adoption delivery; Type-change confirmation UI remains a separate package.
+
 ## Gate Rule
 
 ทุก Requirement ที่อยู่ใน Release ต้องมีลิงก์จากงาน Implementation ไปยัง Requirement ID และมี Acceptance Evidence อย่างน้อยหนึ่งรายการ Prototype ใช้ยืนยัน Flow และ Content Ownership แต่ไม่แทน Automated Test ของ Production

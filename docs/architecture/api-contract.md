@@ -254,6 +254,10 @@ The same private page supports `edit=1`; read view remains available. GET `/api/
 
 Under ATTR-UI-Q01:A, RHF/Zod sends only changed definitions from the current page as one set/clear batch. Add and clear are explicit, so blank text/empty selections/false do not become implicit clears. Saved-version options/rules remain selected and deprecated values allow clear only. Client format/text/date/option checks improve feedback; exact numeric bounds/integer decisions remain in Nest. Dirty navigation asks before losing input; pending prevents duplicate submissions/navigation. Stale or uncertain responses keep drafts and require explicit reload/discard review before resubmission. No automatic value adoption is exposed. Product Owner accepted on 2026-12-16 after296tests, expanded BFF/SSR smoke and native/Chrome360–1440 verification, including an actual commit whose response was masked503 and safely reconciled without another Audit. PROGRESS owns detailed evidence. Adoption and core Type-change confirmation UI remain separate packages.
 
+### Next explicit Attribute version adoption
+
+Under ADOPT-UI-Q01:A, the editor projects bounded candidate-version metadata through the existing private read path. A per-field review compares saved/target metadata and validates an explicit proposed value; confirmation stages only a local adopt intent. The existing current-page Save sends adopt/set/clear changes atomically through generated `writePropertyAttributes`. Later input edits retain the staged target version, while Cancel and Undo preserve their existing draft semantics. No per-field immediate write, automatic metadata adoption or new HTTP endpoint is introduced. Target conflicts and uncertain responses retain the draft and require manual reload/discard before another write. Product Owner accepted on 2026-12-16 after296tests, BFF/SSR smoke and native/Chrome verification; see PROGRESS for evidence. Core Type-change confirmation UI remains separately scoped.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

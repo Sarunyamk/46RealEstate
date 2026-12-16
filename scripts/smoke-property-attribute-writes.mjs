@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { smokePropertyAttributeAdoptions } from "./smoke-property-attribute-adoptions.mjs";
 export async function smokePropertyAttributeWrites({
   web,
   db,
@@ -6,6 +7,7 @@ export async function smokePropertyAttributeWrites({
   fields,
   managerCookie,
   viewerCookie,
+  send,
 }) {
   const path = `/api/properties/${property.id}/attributes`,
     page = `/th/back-office/properties/${property.id}/attributes`;
@@ -156,4 +158,5 @@ export async function smokePropertyAttributeWrites({
   ).text();
   assert.match(notice, /บันทึกรายละเอียดเพิ่มเติมแล้ว/);
   console.log("Back Office Property Attribute set/edit/clear BFF and SSR smoke passed");
+  await smokePropertyAttributeAdoptions({ db, property, fields, get, patch, send });
 }

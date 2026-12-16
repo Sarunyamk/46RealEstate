@@ -230,7 +230,15 @@ export async function smokePropertyAttributes({
       stored,
     );
     assert.equal(await db.auditEvent.count({ where: { targetId: property.id } }), auditCount);
-    await smokePropertyAttributeWrites({ web, db, property, fields, managerCookie, viewerCookie });
+    await smokePropertyAttributeWrites({
+      web,
+      db,
+      property,
+      fields,
+      managerCookie,
+      viewerCookie,
+      send,
+    });
   } finally {
     if (previous)
       await db.userGrant.update({ where: grantWhere, data: { effect: previous.effect } });

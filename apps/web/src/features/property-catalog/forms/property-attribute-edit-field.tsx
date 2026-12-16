@@ -13,6 +13,9 @@ import {
   type PropertyAttributeFormValues,
 } from "./property-attribute-form.schema";
 import { PropertyAttributeInput } from "./property-attribute-input";
+import { PropertyAttributeAdoptionDialog } from "./property-attribute-adoption-dialog";
+import { PropertyAttributeRuleHints } from "../components/property-attribute-rule-hints";
+import { propertyAttributeAdoptionMessages as adoptionLabels } from "@/i18n/messages/back-office/property-attribute-adoption.th";
 
 export function PropertyAttributeEditField({
   item,
@@ -27,15 +30,13 @@ export function PropertyAttributeEditField({
     intent = useWatch({ control: form.control, name: `entries.${index}.intent` });
   const error = form.formState.errors.entries?.[index]?.value,
     id = `attribute-value-${index}`,
-    definition = item.definitionVersion;
+    definition =
+      intent === "adopt" && item.newerVersion ? item.newerVersion : item.definitionVersion;
   const editing =
-    intent !== "clear" && !item.deprecated && (!!item.currentValue || intent === "set");
-  const hints = [
-    definition.validation.min !== undefined ? `${labels.minimum} ${definition.validation.min}` : "",
-    definition.validation.max !== undefined ? `${labels.maximum} ${definition.validation.max}` : "",
-    definition.validation.integer ? labels.integer : "",
-    definition.unitTh ? `${labels.unit} ${definition.unitTh}` : "",
-  ].filter(Boolean);
+    intent !== "clear" &&
+    !item.deprecated &&
+    (!!item.currentValue || intent === "set" || intent === "adopt");
+  const selectedItem = { ...item, definitionVersion: definition };
   return (
     <Field
       data-invalid={!!error}
@@ -54,14 +55,20 @@ export function PropertyAttributeEditField({
         </p>
       )}
       <p className="text-sm text-muted-foreground">
-        {item.currentValue ? labels.savedVersion : readLabels.currentVersion} {definition.version}
+        {intent === "adopt"
+          ? adoptionLabels.staged
+          : item.currentValue
+            ? labels.savedVersion
+            : readLabels.currentVersion}{" "}
+        {definition.version}
       </p>
       {definition.isRequired && (
         <p className="text-sm text-muted-foreground">{readLabels.required}</p>
       )}
       {editing ? (
         <PropertyAttributeInput
-          item={item}
+          form={form}
+          item={selectedItem}
           index={index}
           id={id}
           disabled={busy}
@@ -72,14 +79,19 @@ export function PropertyAttributeEditField({
           {intent === "clear" ? labels.clearing : formatPropertyAttributeValue(item)}
         </p>
       )}
-      {!!hints.length && <p className="text-sm text-muted-foreground">{hints.join(" · ")}</p>}
+      <PropertyAttributeRuleHints definition={definition} />
       {definition.dataType === "NUMBER" && (
         <p className="text-sm text-muted-foreground">{labels.rangeHint}</p>
       )}
       {error && <FieldError id={id + "-error"} errors={[error]} />}
       {item.deprecated && <p className="text-sm text-muted-foreground">{labels.deprecated}</p>}
-      {item.newerVersion && <p className="text-sm text-muted-foreground">{labels.newer}</p>}
+      {intent === "adopt" ? (
+        <p className="text-sm text-muted-foreground">{adoptionLabels.notSaved}</p>
+      ) : (
+        item.newerVersion && <p className="text-sm text-muted-foreground">{labels.newer}</p>
+      )}
       <div className="flex flex-wrap gap-3">
+        <PropertyAttributeAdoptionDialog item={item} index={index} busy={busy} />
         {!item.currentValue && intent === "keep" && !item.deprecated && (
           <Button
             type="button"

@@ -3,8 +3,9 @@ import type { WritePropertyAttributesData } from "@46/api-client";
 import type { PropertyAttributeEditorItem } from "../schemas/property-attribute-editor.schema";
 import { attributeDecimalInputPattern } from "@/features/property-schema/forms/attribute-definition-form.schema";
 import { propertyAttributeFormMessages as labels } from "@/i18n/messages/back-office/property-attribute-form.th";
+import { propertyAttributeAdoptionMessages as adoptionLabels } from "@/i18n/messages/back-office/property-attribute-adoption.th";
 const entry = z.object({
-  intent: z.enum(["keep", "set", "clear"]),
+  intent: z.enum(["keep", "set", "clear", "adopt"]),
   value: z.union([z.string(), z.array(z.string())]),
 });
 export type PropertyAttributeFormValues = { entries: z.output<typeof entry>[] };
@@ -21,10 +22,25 @@ export function attributeFormEntry(item: PropertyAttributeEditorItem): z.output<
 export function propertyAttributeFormSchema(items: PropertyAttributeEditorItem[]) {
   return z.object({ entries: z.array(entry).length(items.length) }).superRefine((form, context) => {
     for (const [index, input] of form.entries.entries()) {
-      if (input.intent !== "set") continue;
+      if (input.intent !== "set" && input.intent !== "adopt") continue;
       const item = items[index]!,
-        definition = item.definitionVersion,
-        rules = definition.validation;
+        definition = input.intent === "adopt" ? item.newerVersion : item.definitionVersion;
+      if (
+        !definition ||
+        (input.intent === "adopt" &&
+          (!item.currentValue ||
+            item.deprecated ||
+            definition.version <= item.definitionVersion.version ||
+            definition.dataType !== item.definitionVersion.dataType))
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["entries", index, "value"],
+          message: adoptionLabels.invalid,
+        });
+        continue;
+      }
+      const rules = definition.validation;
       let schema: z.ZodType;
       switch (definition.dataType) {
         case "TEXT":
@@ -97,9 +113,12 @@ export function propertyAttributeWriteRequest(
           return [{ operation: "clear" as const, definitionId: item.definitionId }];
         return [
           {
-            operation: "set" as const,
+            operation: entry.intent === "adopt" ? ("adopt" as const) : ("set" as const),
             definitionId: item.definitionId,
-            definitionVersionId: item.definitionVersion.versionId,
+            definitionVersionId:
+              entry.intent === "adopt"
+                ? item.newerVersion!.versionId
+                : item.definitionVersion.versionId,
             value:
               item.definitionVersion.dataType === "BOOLEAN" ? entry.value === "true" : entry.value,
           },
