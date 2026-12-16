@@ -20,6 +20,10 @@ The accepted Catalog attribute-read package adds [Property Attribute read schema
 
 The Catalog write schema/policy now add explicit `adopt` to the existing batch and generated `writePropertyAttributes`; set and adopt reuse one value payload shape. Adoption requires a current value and a different latest applicable version with an explicit target-valid value. Validate the saved value against its saved rules, not against new rules; the target value uses target rules. Version changes always plan replacement/history/Audit even when values are semantically equivalent. Preserve `operation: adopt` in safe Audit metadata. This reuses the existing lock/transaction/validation-port/projection path, adds no route/module/provider/migration and was accepted by the Product Owner on 2026-12-16 after 282 tests, generated-client compatibility and native adoption verification. Type-change impact/ack and Next remain separate work.
 
+### Property Type-change preview
+
+The Catalog-owned [preview schemas](./apps/api/src/modules/property-catalog/schemas/property-type-change.schema.ts) and generated `previewPropertyTypeChange` expose affected saved-version labels/identities with Catalog pagination. They reuse Property Schema metadata and the existing Property version/UUID contracts. [The persistence projection](./apps/api/src/modules/property-catalog/persistence/property-type-change.projection.ts) owns `affectedPropertyTypeValues`, shared by preview and the existing core-edit retirement guard so applicability cannot diverge. Its full-set fingerprint binds Property/version, target metadata and every affected immutable value ID; it is independent of page and is not an authorization token. Next must use the generated HTTP client. The Product Owner accepted this read-only package on 2026-12-16 after 288 tests, generated-contract compatibility and native Demo PR-93YHMAET verification; PUT confirmation/retirement and Next controls remain separate work.
+
 ## Planned Shared Packages
 
 | Package | Status | Owns | Must not contain |

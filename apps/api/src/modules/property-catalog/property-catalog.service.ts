@@ -51,6 +51,12 @@ import {
   type PropertyAttributeWrite,
 } from "./schemas/property-attribute-write.schema.js";
 import { decidePropertyAttributeWrite } from "./property-attribute-write.policy.js";
+import {
+  propertyTypeChangePreviewInputSchema,
+  propertyTypeChangePreviewSchema,
+  type PropertyTypeChangePreviewInput,
+} from "./schemas/property-type-change.schema.js";
+import { decidePropertyTypeChangePreview } from "./property-type-change.policy.js";
 
 @Injectable()
 export class PropertyCatalogService {
@@ -65,6 +71,39 @@ export class PropertyCatalogService {
   private authorizedRole(context: CapabilityContext) {
     const role = this.users.roleFromCapabilityContext(context);
     return role && PROPERTY_CATALOG_ROLES.some((allowed) => allowed === role) ? role : null;
+  }
+  async previewPropertyTypeChange(
+    actor: CatalogActor,
+    propertyId: string,
+    input: PropertyTypeChangePreviewInput,
+    page: CatalogPage,
+  ) {
+    const id = propertyIdSchema.safeParse(propertyId),
+      parsed = propertyTypeChangePreviewInputSchema.safeParse(input);
+    if (!id.success || !parsed.success || !this.validPage(page))
+      return { status: "invalid-input" } as const;
+    const result = await this.repository.previewPropertyTypeChange(
+      actor,
+      id.data,
+      parsed.data,
+      page,
+      (context) => this.authorizedRole(context),
+      (state) => decidePropertyTypeChangePreview(state, parsed.data.expectedPropertyVersion),
+    );
+    if (result.status !== "ok") return result;
+    const response = propertyTypeChangePreviewSchema.safeParse({
+      propertyId: result.propertyId,
+      propertyCode: result.propertyCode,
+      propertyVersion: result.propertyVersion,
+      targetPropertyType: result.targetPropertyType,
+      requiresConfirmation: result.totalItems > 0,
+      confirmationKey: result.confirmationKey,
+      items: result.records,
+      ...this.pageEnvelope(page, result.totalItems),
+    });
+    return response.success
+      ? { status: "ok" as const, data: response.data }
+      : { status: "busy" as const };
   }
   async writePropertyAttributes({
     actorId,

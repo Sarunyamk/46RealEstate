@@ -232,6 +232,12 @@ A definition-version transition is a real change even if the value is semantical
 
 The Product Owner accepted adoption on 2026-12-16 after 282 tests and native Demo PR-TN2EVYFG verification. It adds no route, service, provider, module or migration. Type-change impact/acknowledgment and Next controls remain separate work.
 
+### Property Type-change impact preview
+
+`POST /api/v1/admin/properties/{propertyId}/type-change-preview` accepts strict `{expectedPropertyVersion,targetPropertyTypeId}` with Catalog page/pageSize query parameters. It is a private/no-store read under live Catalog authorization. One authorized RepeatableRead snapshot supplies Property version, target names, total count, affected saved-version labels/identities and a full-set SHA256 confirmationKey. Affected means a current non-retired value whose saved definition version does not apply to the target Type, including deprecated definitions. Latest-version applicability cannot reinterpret a saved value. No raw values, owner contacts or private Property facts are returned.
+
+The key binds Property identity/version, target identity/metadata and all affected immutable value IDs, independently of pagination. It is a freshness fingerprint, not authentication or proof of viewing. Zero impacts returns null/false, including the same retained archived Type. Missing/archived Property or missing target returns404; stale Property or a different archived target returns409. Preview writes no Property/value/version/timestamp/Audit. Product Owner accepted the read package on 2026-12-16 after 288 tests and native Demo PR-93YHMAET verification. Current PUT still rejects retirement-requiring changes; explicit confirmation mutation and Next controls remain separate work. OpenAPI/generated client owns exact shapes; PROGRESS owns verification evidence.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

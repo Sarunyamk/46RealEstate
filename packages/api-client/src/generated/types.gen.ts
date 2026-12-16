@@ -1753,6 +1753,106 @@ export type CreateAttributeDefinitionResponses = {
 
 export type CreateAttributeDefinitionResponse = CreateAttributeDefinitionResponses[keyof CreateAttributeDefinitionResponses];
 
+export type PreviewPropertyTypeChangeData = {
+    body: {
+        expectedPropertyVersion: number;
+        targetPropertyTypeId: string;
+    };
+    path: {
+        propertyId: string;
+    };
+    query?: {
+        page?: number;
+        pageSize?: 10 | 25 | 50 | 100;
+    };
+    url: '/api/v1/admin/properties/{propertyId}/type-change-preview';
+};
+
+export type PreviewPropertyTypeChangeErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type PreviewPropertyTypeChangeError = PreviewPropertyTypeChangeErrors[keyof PreviewPropertyTypeChangeErrors];
+
+export type PreviewPropertyTypeChangeResponses = {
+    200: {
+        propertyId: string;
+        propertyCode: string;
+        propertyVersion: number;
+        page: number;
+        pageSize: 10 | 25 | 50 | 100;
+        totalItems: number;
+        totalPages: number;
+        targetPropertyType: {
+            id: string;
+            nameTh: string;
+            nameEn: string;
+            archived: boolean;
+        };
+        requiresConfirmation: boolean;
+        confirmationKey: string | null;
+        items: Array<{
+            key: string;
+            labelTh: string;
+            labelEn: string;
+            version: number;
+            valueId: string;
+            definitionId: string;
+            definitionVersionId: string;
+        }>;
+    };
+};
+
+export type PreviewPropertyTypeChangeResponse = PreviewPropertyTypeChangeResponses[keyof PreviewPropertyTypeChangeResponses];
+
 export type ReadPropertyAttributesData = {
     body?: never;
     path: {

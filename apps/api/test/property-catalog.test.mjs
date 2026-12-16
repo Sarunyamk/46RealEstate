@@ -147,6 +147,335 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
   const currentAttributeRows = (id) =>
     db.propertyAttributeValue.findMany({ where: { propertyId: id }, orderBy: { id: "asc" } });
 
+  const typeChangePreview = (
+    id,
+    targetPropertyTypeId,
+    expectedPropertyVersion = 1,
+    key = "admin",
+    query = "",
+  ) =>
+    request(
+      key,
+      { targetPropertyTypeId, expectedPropertyVersion },
+      query,
+      `/api/v1/admin/properties/${id}/type-change-preview`,
+    );
+
+  test("previews saved-version impact labels without values, persistence or Schema edit rights", async () => {
+    const own = await createType(),
+      target = await createType();
+    const row = await draft({
+      propertyTypeId: own.id,
+      internalName: "PRIVATE-SUBJECT",
+      legacyReference: "PRIVATE-LEGACY",
+    });
+    const affected = await attributeField(own.id),
+      compatible = await attributeField(own.id, "BOOLEAN", {
+        propertyTypes: { create: [{ propertyTypeId: own.id }, { propertyTypeId: target.id }] },
+      });
+    await savedAttribute(row, affected, "PRIVATE-VALUE");
+    await savedAttribute(row, compatible, false);
+    // A latest snapshot that supports the target cannot change saved-version applicability.
+    await attributeVersion(affected.definition.id, target.id, "TEXT", {
+      version: 2,
+      labelTh: "Demo หัวข้อใหม่",
+    });
+    // Conversely the compatible saved snapshot remains applicable after latest removes the target.
+    await attributeVersion(compatible.definition.id, own.id, "BOOLEAN", { version: 2 });
+    await db.attributeDefinition.update({
+      where: { id: affected.definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    const audits = await db.auditEvent.count({ where: { targetId: row.id } });
+    let first;
+    for (const key of ["admin", "superadmin", "manager"]) {
+      const response = await typeChangePreview(
+        row.id.toUpperCase(),
+        target.id.toUpperCase(),
+        1,
+        key,
+      );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      const json = await response.json();
+      expect(json).toMatchObject({
+        propertyId: row.id,
+        propertyVersion: 1,
+        requiresConfirmation: true,
+        totalItems: 1,
+        totalPages: 1,
+        targetPropertyType: { id: target.id, nameTh: target.nameTh, archived: false },
+        items: [
+          {
+            definitionId: affected.definition.id,
+            definitionVersionId: affected.version.id,
+            labelTh: "Demo หัวข้อเดิม",
+            version: 1,
+          },
+        ],
+      });
+      expect(json.confirmationKey).toMatch(/^[a-f0-9]{64}$/);
+      first ??= json.confirmationKey;
+      expect(json.confirmationKey).toBe(first);
+      expect(Object.keys(json.items[0]).sort()).toEqual(
+        [
+          "valueId",
+          "definitionId",
+          "definitionVersionId",
+          "key",
+          "labelTh",
+          "labelEn",
+          "version",
+        ].sort(),
+      );
+      for (const secret of [
+        "PRIVATE",
+        actors.admin.id,
+        actors.admin.email,
+        "currentValue",
+        "validation",
+        "createdById",
+      ])
+        expect(JSON.stringify(json)).not.toContain(secret);
+    }
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(audits);
+    const detail = await (await propertyDetail(row.id)).json();
+    expect(
+      (
+        await putProperty(row.id, {
+          expectedVersion: 1,
+          snapshot: snapshot(detail, { propertyTypeId: target.id }),
+        })
+      ).status,
+    ).toBe(409);
+  });
+
+  test("uses one full-set fingerprint across pages, including out-of-range pages and changes outside the page", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const fields = [];
+    for (let i = 0; i < 11; i++) {
+      const field = await attributeField(own.id, "TEXT", { sortOrder: i });
+      fields.push(field);
+      await savedAttribute(row, field, "PRIVATE-PAGED-VALUE");
+    }
+    const read = async (query = "", version = 1) => {
+      const response = await typeChangePreview(row.id, target.id, version, "admin", query);
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const a = await read("?pageSize=10"),
+      b = await read("?pageSize=10&page=2"),
+      empty = await read("?pageSize=10&page=3");
+    expect(a.items).toHaveLength(10);
+    expect(b.items).toHaveLength(1);
+    expect(empty.items).toEqual([]);
+    expect(a.totalItems).toBe(11);
+    expect(a.totalPages).toBe(2);
+    expect(b.confirmationKey).toBe(a.confirmationKey);
+    expect(empty.confirmationKey).toBe(a.confirmationKey);
+    expect(new Set([...a.items, ...b.items].map((item) => item.valueId)).size).toBe(11);
+    expect((await read("?pageSize=25")).confirmationKey).toBe(a.confirmationKey);
+    const targetBefore = await db.propertyType.findUniqueOrThrow({ where: { id: target.id } });
+    // Include labels as well as updatedAt: a same-millisecond update still invalidates the key.
+    await db.propertyType.update({
+      where: { id: target.id },
+      data: { nameTh: "Demo เป้าหมายใหม่", updatedAt: targetBefore.updatedAt },
+    });
+    const renamed = await read();
+    expect(renamed.confirmationKey).not.toBe(a.confirmationKey);
+    expect(renamed.targetPropertyType.nameTh).toBe("Demo เป้าหมายใหม่");
+    expect((await writeAttributes(row.id, 1, [clearAttribute(fields[10])])).status).toBe(200);
+    expect((await typeChangePreview(row.id, target.id, 1)).status).toBe(409);
+    const cleared = await read("?pageSize=10", 2);
+    expect(cleared.totalItems).toBe(10);
+    expect(cleared.confirmationKey).not.toBe(renamed.confirmationKey);
+    expect(cleared.items.map((item) => item.definitionId)).not.toContain(fields[10].definition.id);
+  });
+
+  test("handles zero impacts, same retained archived Type and rejects stale/missing/archived resources", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    let json = await (await typeChangePreview(row.id, target.id)).json();
+    expect(json).toMatchObject({
+      requiresConfirmation: false,
+      confirmationKey: null,
+      items: [],
+      totalItems: 0,
+      totalPages: 0,
+    });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE");
+    await db.propertyType.update({ where: { id: own.id }, data: { archivedAt: new Date() } });
+    json = await (await typeChangePreview(row.id, own.id)).json();
+    expect(json).toMatchObject({
+      requiresConfirmation: false,
+      confirmationKey: null,
+      totalItems: 0,
+      targetPropertyType: { archived: true },
+    });
+    expect((await typeChangePreview(row.id, randomUUID())).status).toBe(404);
+    expect((await typeChangePreview(randomUUID(), target.id)).status).toBe(404);
+    expect((await typeChangePreview(row.id, target.id, 2)).status).toBe(409);
+    await db.propertyType.update({ where: { id: target.id }, data: { archivedAt: new Date() } });
+    expect((await typeChangePreview(row.id, target.id)).status).toBe(409);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await typeChangePreview(row.id, own.id)).status).toBe(404);
+  });
+
+  test("rejects malformed preview body/query/media and checks Catalog authorization before lookup", async () => {
+    const row = await draft();
+    const path = `/api/v1/admin/properties/${row.id}/type-change-preview`;
+    for (const input of [
+      {},
+      { expectedPropertyVersion: 0, targetPropertyTypeId: type.id },
+      { expectedPropertyVersion: "1", targetPropertyTypeId: type.id },
+      { expectedPropertyVersion: 1, targetPropertyTypeId: "bad" },
+      { expectedPropertyVersion: 1, targetPropertyTypeId: type.id, confirmationKey: "forged" },
+    ])
+      expect((await request("admin", input, "", path)).status).toBe(400);
+    for (const query of ["?page=0", "?pageSize=11", "?page=1&page=2", "?extra=x"])
+      expect((await typeChangePreview(row.id, type.id, 1, "admin", query)).status).toBe(400);
+    expect((await typeChangePreview("bad", type.id)).status).toBe(400);
+    expect(
+      (
+        await fetch(base + path, {
+          method: "POST",
+          headers: { authorization: "Bearer " + tokens.admin, "content-type": "text/plain" },
+          body: "{}",
+        })
+      ).status,
+    ).toBe(415);
+    for (const key of [undefined, "agent", "denied", "other"]) {
+      expect((await typeChangePreview(row.id, type.id, 1, key ?? "")).status).toBe(key ? 403 : 401);
+      expect((await typeChangePreview(randomUUID(), randomUUID(), 1, key ?? "")).status).toBe(
+        key ? 403 : 401,
+      );
+    }
+    const actor = await actorInput("admin"),
+      input = { expectedPropertyVersion: 1, targetPropertyTypeId: type.id },
+      page = { page: 1, pageSize: 25 };
+    for (const bad of [
+      { ...input, expectedPropertyVersion: 0 },
+      { ...input, extra: true },
+    ])
+      expect(await catalog.previewPropertyTypeChange(actor, row.id, bad, page)).toEqual({
+        status: "invalid-input",
+      });
+    expect(
+      await catalog.previewPropertyTypeChange(
+        { ...actor, actorSessionId: (await actorInput("manager")).actorSessionId },
+        row.id,
+        input,
+        page,
+      ),
+    ).toEqual({ status: "invalid-session" });
+  });
+
+  test("rechecks preview grants/role/session after guard before reading even an empty result", async () => {
+    const row = await draft(),
+      key = "preview-live";
+    await account(key);
+    for (const mode of ["deny", "role", "revoked", "expired", "disabled"]) {
+      const session = await auth.getSession(tokens[key]),
+        get = auth.getSession.bind(auth);
+      const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (...args) => {
+        const result = await get(...args);
+        if (mode === "deny") await grant(key, "DENY");
+        if (mode === "role")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { roleId: (await ensureInternalRole(db, "agent")).id },
+          });
+        if (mode === "revoked")
+          await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+        if (mode === "expired")
+          await db.session.update({
+            where: { id: session.id },
+            data: { createdAt: new Date(0), expiresAt: new Date(1) },
+          });
+        if (mode === "disabled")
+          await db.internalUser.update({
+            where: { id: actors[key].id },
+            data: { status: "DISABLED" },
+          });
+        return result;
+      });
+      try {
+        expect((await typeChangePreview(row.id, type.id, 1, key)).status).toBe(
+          ["deny", "role"].includes(mode) ? 403 : 401,
+        );
+      } finally {
+        spy.mockRestore();
+      }
+      await db.userGrant.deleteMany({ where: { userId: actors[key].id } });
+      await db.internalUser.update({
+        where: { id: actors[key].id },
+        data: { status: "ACTIVE", roleId: (await ensureInternalRole(db, "manager")).id },
+      });
+      tokens[key] = (await auth.login({ email: actors[key].email, password })).token;
+    }
+  });
+
+  test("keeps preview version, labels, count and fingerprint on one snapshot during concurrent changes", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE");
+    const before = await (await typeChangePreview(row.id, target.id)).json();
+    const transaction = db.$transaction.bind(db),
+      actor = await actorInput("admin");
+    let changed = false;
+    const spy = vi.spyOn(db, "$transaction").mockImplementationOnce((action, options) =>
+      transaction(async (tx) => {
+        const query = tx.$queryRaw.bind(tx);
+        const local = vi.spyOn(tx, "$queryRaw").mockImplementation(async (...args) => {
+          const result = await query(...args);
+          if (!changed && args[0]?.sql?.includes('AS "confirmationKey"')) {
+            await db.property.update({
+              where: { id: row.id },
+              data: { version: { increment: 1 } },
+            });
+            await db.propertyType.update({
+              where: { id: target.id },
+              data: { nameTh: "Demo changed during preview" },
+            });
+            changed = true;
+          }
+          return result;
+        });
+        try {
+          return await action(tx);
+        } finally {
+          local.mockRestore();
+        }
+      }, options),
+    );
+    let result;
+    try {
+      result = await catalog.previewPropertyTypeChange(
+        actor,
+        row.id,
+        { targetPropertyTypeId: target.id, expectedPropertyVersion: 1 },
+        { page: 1, pageSize: 25 },
+      );
+    } finally {
+      spy.mockRestore();
+    }
+    expect(changed).toBe(true);
+    expect(result).toEqual({ status: "ok", data: before });
+    const after = await (await typeChangePreview(row.id, target.id, 2)).json();
+    expect(after.confirmationKey).not.toBe(before.confirmationKey);
+    expect(after.targetPropertyType.nameTh).toBe("Demo changed during preview");
+  });
+
   test("adopts atomically with set/clear operations and rejects the entire mixed batch on invalid values", async () => {
     const own = await createType(),
       row = await draft({ propertyTypeId: own.id }),

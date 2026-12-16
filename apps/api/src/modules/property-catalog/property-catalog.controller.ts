@@ -60,12 +60,39 @@ import {
   propertyAttributeWrittenSchema,
   type PropertyAttributeWrite,
 } from "./schemas/property-attribute-write.schema.js";
+import {
+  propertyTypeChangePreviewInputSchema,
+  propertyTypeChangePreviewSchema,
+  type PropertyTypeChangePreviewInput,
+} from "./schemas/property-type-change.schema.js";
+import { ApiPreviewPropertyTypeChange } from "./openapi/property-type-change.openapi.js";
 
 @ApiPropertyCatalogAccess()
 @Controller("api/v1/admin/properties")
 @UseGuards(SessionGuard)
 export class PropertyCatalogController {
   constructor(private readonly catalog: PropertyCatalogService) {}
+
+  @Post(":propertyId/type-change-preview")
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JsonBodyGuard)
+  @ApiPreviewPropertyTypeChange()
+  @SerializeOptions({ schema: propertyTypeChangePreviewSchema })
+  async previewPropertyTypeChange(
+    @Param({ schema: propertyParamsSchema }) params: { propertyId: string },
+    @Query({ schema: propertyQuerySchema }) query: CatalogPage,
+    @Body({ schema: propertyTypeChangePreviewInputSchema }) body: PropertyTypeChangePreviewInput,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.previewPropertyTypeChange(
+      { actorId: session.userId, actorSessionId: session.id },
+      params.propertyId,
+      body,
+      query,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.data;
+  }
 
   @Patch(":propertyId/attributes")
   @UseGuards(JsonBodyGuard)

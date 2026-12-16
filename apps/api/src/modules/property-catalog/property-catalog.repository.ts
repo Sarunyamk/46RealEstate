@@ -45,10 +45,59 @@ import {
   attributeWriteCurrentSelect,
   toAttributeWriteState,
 } from "./persistence/property-attribute-write.projection.js";
+import {
+  affectedPropertyTypeValues,
+  readPropertyTypeChangeImpact,
+  typeChangeTargetSelect,
+} from "./persistence/property-type-change.projection.js";
 
 @Injectable()
 export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
+
+  async previewPropertyTypeChange(
+    actor: CatalogActor,
+    propertyId: string,
+    input: Parameters<PropertyCatalogRepositoryPort["previewPropertyTypeChange"]>[2],
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+    decide: Parameters<PropertyCatalogRepositoryPort["previewPropertyTypeChange"]>[5],
+  ): ReturnType<PropertyCatalogRepositoryPort["previewPropertyTypeChange"]> {
+    const result = await this.readAuthorized(actor, authorize, async (tx) => {
+      const property = await tx.property.findUnique({
+        where: { id: propertyId, archivedAt: null },
+        select: { id: true, propertyCode: true, version: true, propertyTypeId: true },
+      });
+      if (!property) return { preview: { status: "missing-property" } as const };
+      const target = await tx.propertyType.findUnique({
+        where: { id: input.targetPropertyTypeId },
+        select: typeChangeTargetSelect,
+      });
+      const decision = decide({
+        propertyVersion: property.version,
+        currentPropertyTypeId: property.propertyTypeId,
+        target: target ? { id: target.id, archived: target.archivedAt !== null } : null,
+      });
+      if (decision.status !== "ready") return { preview: decision };
+      const selected = target!;
+      return {
+        preview: {
+          status: "ok" as const,
+          propertyId: property.id,
+          propertyCode: property.propertyCode,
+          propertyVersion: property.version,
+          targetPropertyType: {
+            id: selected.id,
+            nameTh: selected.nameTh,
+            nameEn: selected.nameEn,
+            archived: selected.archivedAt !== null,
+          },
+          ...(await readPropertyTypeChangeImpact(tx, property, selected, page)),
+        },
+      };
+    });
+    return result.status === "ok" ? result.preview : result;
+  }
 
   writePropertyAttributes(
     input: Parameters<PropertyCatalogRepositoryPort["writePropertyAttributes"]>[0],
@@ -314,12 +363,10 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         const [retirement] =
           before.propertyTypeId === input.snapshot.propertyTypeId
             ? [{ count: 0 }]
-            : await tx.$queryRaw<{ count: number }[]>`SELECT count(*)::int AS count
-            FROM property_attribute_values v JOIN property_types t ON t.id=${input.snapshot.propertyTypeId}::uuid
-            WHERE v.property_id=${current.id}::uuid AND v.retired_at IS NULL AND NOT EXISTS (
-              SELECT 1 FROM attribute_type_assignments a
-              WHERE a.version_id=v.definition_version_id AND a.property_type_id=t.id
-            )`;
+            : await tx.$queryRaw<{ count: number }[]>(Prisma.sql`
+                ${affectedPropertyTypeValues(current.id, before.propertyTypeId, input.snapshot.propertyTypeId)}
+                SELECT count(*)::int AS count FROM affected
+                JOIN property_types t ON t.id=${input.snapshot.propertyTypeId}::uuid`);
         const decision = decide({
           snapshot: before,
           version: current.version,

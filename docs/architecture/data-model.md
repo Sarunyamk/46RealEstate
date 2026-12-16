@@ -133,6 +133,8 @@ The Product Owner accepted atomic Attribute Value set/edit/clear on 2026-12-15. 
 
 The Product Owner accepted explicit version adoption on 2026-12-16. It uses the existing Property version, immutable values, retirement timestamp and Audit transaction without a migration. A current value can move only to the different latest applicable definition version after the operator supplies a value valid under target rules. Validate the old value under its saved rules; never reinterpret it through the new options or constraints. A version transition retires/inserts even when the value is semantically equivalent, preserving the complete prior payload/version identity. Safe Audit metadata distinguishes adopt from set/clear. Native Demo PR-TN2EVYFG reaches Property version3 with two current/two retired values and two attribute Audit Events while preserving 32 preceding Properties and eight existing value rows.
 
+The Product Owner accepted read-only Type-change impact preview on 2026-12-16 under VALUE-Q05. It projects current values using saved-version applicability and returns affected identities/labels without payloads. A stateless full-set fingerprint binds the Property/version, target metadata and affected immutable record identities; it creates no preview table or mutation. Existing PUT still blocks unconfirmed retirement. Native Demo PR-93YHMAET has two current values at Property version2; preview preserves all rows/Audit and all 33 preceding Properties/12 values. Confirmation and atomic retirement remain the next separately reviewed package.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

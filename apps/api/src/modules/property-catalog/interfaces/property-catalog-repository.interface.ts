@@ -8,6 +8,14 @@ import type { PropertySnapshot, PropertyUpdate } from "../schemas/property-edit.
 import type { PropertyAttributeItem } from "../schemas/property-attributes.schema.js";
 import type { PropertyAttributeWrite } from "../schemas/property-attribute-write.schema.js";
 import type {
+  PropertyTypeChangePreviewInput,
+  PropertyTypeChangeImpactItem,
+} from "../schemas/property-type-change.schema.js";
+import type {
+  PropertyTypeChangePreviewState,
+  PropertyTypeChangePreviewDecision,
+} from "../types/property-type-change.types.js";
+import type {
   PropertyAttributeWriteState,
   PropertyAttributeWriteDecision,
 } from "../types/property-attribute-write.types.js";
@@ -107,6 +115,27 @@ export interface BuildingChoice {
   project: ProjectChoice | null;
 }
 export interface PropertyCatalogRepositoryPort {
+  previewPropertyTypeChange(
+    actor: CatalogActor,
+    propertyId: string,
+    input: PropertyTypeChangePreviewInput,
+    page: CatalogPage,
+    authorize: CatalogAuthorization,
+    decide: (state: PropertyTypeChangePreviewState) => PropertyTypeChangePreviewDecision,
+  ): Promise<
+    | Denied
+    | { status: "missing-property" | "stale-property" | "missing-type" | "archived-type" }
+    | {
+        status: "ok";
+        propertyId: string;
+        propertyCode: string;
+        propertyVersion: number;
+        targetPropertyType: PropertyTypeChoice & { archived: boolean };
+        records: PropertyTypeChangeImpactItem[];
+        totalItems: number;
+        confirmationKey: string | null;
+      }
+  >;
   writePropertyAttributes(
     input: PropertyAttributeWrite & CatalogActor & { propertyId: string; correlationId: string },
     authorize: CatalogAuthorization,

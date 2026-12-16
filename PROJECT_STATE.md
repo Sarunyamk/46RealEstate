@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ explicit latest-version adoption ในNest batchเดิมแล้ว ปิด checkpoint ชุดนี้ก่อนเตรียม type-change impact/ack ตามVALUE-Q05 และแยกreviewก่อนNext ดู PROGRESS
+- Active objective: Product Owner รับ Nest type-change impact preview ตาม VALUE-Q05 แล้ว ปิด checkpoint ก่อนต่อคำยืนยันกับ atomic retirement ใน PUT เดิม ยังไม่เริ่ม Next ดู PROGRESS
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
