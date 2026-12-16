@@ -244,6 +244,10 @@ The existing versioned PUT accepts optional `attributeRetirementConfirmation` eq
 
 Product Owner accepted on 2026-12-16 after 296 tests, generated-contract/Next compatibility and native Demo PR-S85Q9D26 verification. Preview output remains compatible. No route, migration, provider or automatic adoption was added; Next controls remain separate work.
 
+### Next Property Attribute read page
+
+The private Thai-only page `/th/back-office/properties/{propertyId}/attributes` uses generated `readPropertyAttributes` from the Next server with no-store and an explicit display projection. It renders saved-version labels/options and exact values, including false and explicit empty values, while distinguishing absence. Deprecated/newer-version notices do not mutate state. Core/attribute versions must agree or the page asks for a manual reload. Existing workspace pagination/loading/error conventions apply; Catalog list and core editor link here. Unused English/rule/provider/value-version/creator identities are not rendered. This adds no BFF write route. Product Owner accepted on 2026-12-16 after 296 tests, SSR authorization/privacy/read-only smoke, native Demo PR-62JK4FH7 and Chrome360/1440 verification. Set/edit/clear/adoption and Type-change review controls remain separate packages.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.

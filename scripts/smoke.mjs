@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { setTimeout } from "node:timers/promises";
+import { smokePropertyAttributes } from "./smoke-property-attributes.mjs";
 
 const api = "http://127.0.0.1:4400";
 const web = "http://127.0.0.1:3300";
@@ -1824,6 +1825,23 @@ async function testBackOffice() {
     await editFixtureDb.$disconnect();
   }
   console.log("Back Office Property detail/edit BFF and SSR smoke passed");
+
+  const attributeViewDb = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: databaseUrl }),
+  });
+  try {
+    await smokePropertyAttributes({
+      api,
+      web,
+      adminCookie,
+      managerCookie: catalogManagerCookie,
+      viewerCookie,
+      managerEmail: catalogManagerEmail,
+      db: attributeViewDb,
+    });
+  } finally {
+    await attributeViewDb.$disconnect();
+  }
 
   const propertyArchiveTypeResponse = await fetch(api + "/api/v1/admin/property-types", {
     method: "POST",

@@ -10,7 +10,8 @@ import { TableCell } from "@46/ui/table-cell";
 import { propertyCatalogMessages as labels } from "@/i18n/messages/back-office/property-catalog.th";
 import { catalogDates, formatCatalogArea } from "../property-catalog-presentation";
 import { PropertyContextSummary } from "./property-context-summary";
-import { editPropertyPath } from "../property-catalog-routes";
+import { editPropertyPath, propertyAttributesPath } from "../property-catalog-routes";
+import { propertyAttributeMessages } from "@/i18n/messages/back-office/property-attributes.th";
 import { PropertyRoomSummary } from "./property-room-summary";
 import { PropertyArchiveDialog } from "./property-archive-dialog";
 const headings = [
@@ -95,6 +96,14 @@ export function PropertyCatalogTable({
                     aria-label={`${labels.editAction} ${item.internalName} ${item.propertyCode}`}
                   >
                     {labels.editAction}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    nativeButton={false}
+                    render={<Link href={propertyAttributesPath(item.id)} prefetch={false} />}
+                    aria-label={`${propertyAttributeMessages.action} ${item.internalName} ${item.propertyCode}`}
+                  >
+                    {propertyAttributeMessages.action}
                   </Button>
                   <PropertyArchiveDialog
                     propertyId={item.id}

@@ -1,6 +1,8 @@
 import { backOfficePath, backOfficeTablePath } from "@/features/identity/back-office-routes";
 export const propertyCatalogPath = `${backOfficePath}/properties`;
 export const createPropertyPath = `${propertyCatalogPath}/new`;
+export const propertyAttributesPath = (id: string) =>
+  `${propertyCatalogPath}/${encodeURIComponent(id)}/attributes`;
 export const editPropertyPath = (id: string) =>
   `${propertyCatalogPath}/${encodeURIComponent(id)}/edit`;
 export function propertyCatalogListPath({

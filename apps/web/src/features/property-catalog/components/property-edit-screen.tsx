@@ -15,7 +15,13 @@ import {
   projectPropertyBuildingChoices,
 } from "../forms/property-context-choice.schema";
 import { PropertyForm } from "../forms/property-form";
-import { editPropertyPath, propertyCatalogPath } from "../property-catalog-routes";
+import { Button } from "@46/ui/button";
+import { propertyAttributeMessages } from "@/i18n/messages/back-office/property-attributes.th";
+import {
+  editPropertyPath,
+  propertyCatalogPath,
+  propertyAttributesPath,
+} from "../property-catalog-routes";
 export async function PropertyEditScreen({ propertyId }: { propertyId: string }) {
   const [record, types, projects, buildings] = await Promise.all([
     readCatalogProperty(propertyId),
@@ -36,18 +42,30 @@ export async function PropertyEditScreen({ propertyId }: { propertyId: string })
           <p className="mt-2 text-muted-foreground">{labels.draftHint}</p>
         </header>
         {record.status === "ok" ? (
-          <PropertyForm
-            propertyId={propertyId}
-            initial={record.data}
-            types={parsedTypes?.success ? parsedTypes.data : { page: 1, totalPages: 0, items: [] }}
-            typeError={parsedTypes?.success ? undefined : labels.unavailable}
-            projects={
-              projects.status === "ok" ? projectPropertyProjectChoices(projects.data) : null
-            }
-            buildings={
-              buildings.status === "ok" ? projectPropertyBuildingChoices(buildings.data) : null
-            }
-          />
+          <>
+            <Button
+              variant="outline"
+              nativeButton={false}
+              render={<Link href={propertyAttributesPath(propertyId)} prefetch={false} />}
+              className="justify-self-start"
+            >
+              {propertyAttributeMessages.action}
+            </Button>
+            <PropertyForm
+              propertyId={propertyId}
+              initial={record.data}
+              types={
+                parsedTypes?.success ? parsedTypes.data : { page: 1, totalPages: 0, items: [] }
+              }
+              typeError={parsedTypes?.success ? undefined : labels.unavailable}
+              projects={
+                projects.status === "ok" ? projectPropertyProjectChoices(projects.data) : null
+              }
+              buildings={
+                buildings.status === "ok" ? projectPropertyBuildingChoices(buildings.data) : null
+              }
+            />
+          </>
         ) : (
           <div className="grid gap-3 rounded-lg border border-border bg-card p-5">
             <p role="alert">
