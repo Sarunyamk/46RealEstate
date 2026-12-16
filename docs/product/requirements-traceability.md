@@ -42,6 +42,10 @@ FR-A02 / FR-A03: Product Owner accepted the explicit version-adoption UI on 2026
 
 FR-A02 / FR-A03: Product Owner accepted the Type-change review/confirmation UI on 2026-12-16 under TYPE-UI-Q01/Q02:A. [Type-change HTTP smoke](../../scripts/smoke-property-type-impact.mjs) verifies private boundaries, bounded saved-version metadata, multi-page preview without writes, rejected invalid/missing/stale confirmation, atomic retirement, retained compatible false and no-impact change-back without restoring history. Chrome360/1440 and native PostgreSQL checks verify captured draft/Cancel/focus, loading, keyboard pagination, changed cross-page fingerprint blocking, pending duplicate prevention, stale draft retention and explicit recovery after ConnectionReset on an actual committed response. Full296tests and prior Back Office smoke pass; [PROGRESS](../../PROGRESS.md) owns exact fixture/log paths. This closes the Next Type-change package, not the Phase2 gate.
 
+## Accepted Project concurrency foundation evidence
+
+FR-A02: Product Owner accepted the Project version schema foundation on 2026-12-16. [Project version tests](../../apps/api/test/project-version-schema.test.mjs) verify ORM/SQL defaults, required positive Int32 bounds, concurrent conditional-write winner/stale-write preservation, transactional Audit rollback and migration of populated active/archived Projects with existing references intact. Full300tests/24files, migration deploy/redeploy/drift and complete Back Office HTTP/SSR smoke pass. Native local migration preserves prior business columns/rows across17tables; API/Next Project reads retain the existing HTTP shape. [PROGRESS](../../PROGRESS.md) owns exact counts/logs. These checks establish storage capability; Project edit/archive application commands and their authorization remain separate packages.
+
 ## Gate Rule
 
 ทุก Requirement ที่อยู่ใน Release ต้องมีลิงก์จากงาน Implementation ไปยัง Requirement ID และมี Acceptance Evidence อย่างน้อยหนึ่งรายการ Prototype ใช้ยืนยัน Flow และ Content Ownership แต่ไม่แทน Automated Test ของ Production

@@ -188,6 +188,7 @@ model Project {
   projectCode      String       @unique(map: "uq_projects_project_code") @map("project_code") @db.VarChar(11)
   nameTh           String       @map("name_th") @db.VarChar(160)
   nameEn           String       @map("name_en") @db.VarChar(160)
+  version          Int          @default(1)
   createdById      String       @map("created_by_id") @db.Uuid
   createdAt        DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt        DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)

@@ -6,7 +6,7 @@
 
 - Stage: Phase 2 — Property Catalog and Configurable Schema
 - Production implementation: Product Owner รับ Phase 1 และอนุมัติ Phase 2 เมื่อ 2026-12-05 (`PHASE1-Q01: A`)
-- Active objective: Product Owner รับ Next Type-change confirmation UI ตาม TYPE-UI-Q01/Q02:A แล้วเมื่อ 2026-12-16; ปิด checkpoint code/tests/docs และทบทวนงานค้าง Phase2 โดยเฉพาะ Unit และ Project/Building lifecycle ก่อนเสนอชุด Nest ถัดไป Phase2 ยังไม่ปิด ดูหลักฐานและ Resume ใน PROGRESS
+- Active objective: Product Owner รับ Project concurrency schema foundation แล้วเมื่อ 2026-12-16; ปิด checkpoint schema/tests/docs งานถัดไปคือสรุปขอบเขต Nest Project detail/edit และถามพฤติกรรมที่ยังไม่ยืนยัน ก่อนทำ contract และส่งตรวจแยกจาก Next Building lifecycle และ Unit อยู่ถัดไป Phase2 ยังไม่ปิด ดูหลักฐานและ Resume ใน PROGRESS
 - Last verified Git state: ใช้ `git log -1 --oneline`; เอกสารนี้ต้องถูก commit พร้อม checkpoint ที่อธิบาย
 
 ## Completed Baseline
