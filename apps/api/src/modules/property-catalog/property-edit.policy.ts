@@ -15,9 +15,9 @@ export function decidePropertyEdit(
 ): PropertyEditDecision {
   if (current.archived) return { status: "archived-property" };
   if (current.version !== input.expectedVersion) return { status: "stale-property" };
+  if (!current.targetPropertyTypeExists) return { status: "missing-type" };
   if (
-    current.snapshot.propertyTypeId !== input.snapshot.propertyTypeId &&
-    current.attributeRetirementCount > 0
+    current.attributeRetirementConfirmationKey !== (input.attributeRetirementConfirmation ?? null)
   )
     return { status: "attribute-confirmation-required" };
   const before = { ...current.snapshot, areaSqm: exactArea(current.snapshot.areaSqm) };

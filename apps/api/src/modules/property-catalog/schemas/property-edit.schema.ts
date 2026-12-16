@@ -2,6 +2,7 @@ import { z } from "zod";
 import { propertyInputSchema, propertyRecordSchema } from "./property-catalog.schema.js";
 import { PROPERTY_VERSION_MAX } from "../property-catalog.constants.js";
 import type { PropertyRoomFacts } from "./property-room-facts.schema.js";
+import { propertyTypeChangeConfirmationKeySchema } from "./property-type-change-fields.schema.js";
 export const propertyVersionSchema = z.int().min(1).max(PROPERTY_VERSION_MAX);
 export const propertyIdSchema = z.uuid().transform((id) => id.toLowerCase());
 export const propertyParamsSchema = z.strictObject({ propertyId: propertyIdSchema });
@@ -17,6 +18,7 @@ export type PropertySnapshot = z.output<typeof propertySnapshotSchema> & Propert
 export const propertyUpdateSchema = z.strictObject({
   expectedVersion: propertyVersionSchema,
   snapshot: propertySnapshotSchema,
+  attributeRetirementConfirmation: propertyTypeChangeConfirmationKeySchema.optional(),
 });
 export type PropertyUpdate = z.output<typeof propertyUpdateSchema>;
 export const propertyDetailSchema = propertyRecordSchema.extend({

@@ -161,6 +161,440 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Property Catalog HTTP", () => {
       `/api/v1/admin/properties/${id}/type-change-preview`,
     );
 
+  async function confirmedTypeChange(row, targetId, extra = {}) {
+    const response = await typeChangePreview(row.id, targetId, row.version);
+    expect(response.status).toBe(200);
+    const preview = await response.json();
+    return {
+      expectedVersion: row.version,
+      snapshot: snapshot(row, { propertyTypeId: targetId }),
+      ...(preview.confirmationKey
+        ? { attributeRetirementConfirmation: preview.confirmationKey }
+        : {}),
+      ...extra,
+    };
+  }
+
+  test("confirms full-set retirement from any preview page with one Property version/Audit and no automatic restoration", async () => {
+    const own = await createType(),
+      target = await createType();
+    let row = await draft({
+      propertyTypeId: own.id,
+      bedrooms: 0,
+      bathrooms: 1,
+      floorLabel: "M",
+      areaSqm: "67.123456",
+    });
+    const fields = [];
+    for (let i = 0; i < 11; i++) {
+      const field = await attributeField(own.id, "TEXT", { sortOrder: i });
+      await savedAttribute(row, field, "PRIVATE-CONFIRMED-VALUE-" + i);
+      fields.push(field);
+    }
+    const shared = await attributeField(own.id, "BOOLEAN", {
+      propertyTypes: { create: [{ propertyTypeId: own.id }, { propertyTypeId: target.id }] },
+    });
+    const compatible = await savedAttribute(row, shared, false);
+    await db.attributeDefinition.update({
+      where: { id: fields[0].definition.id },
+      data: { deprecatedAt: new Date() },
+    });
+    await attributeVersion(fields[1].definition.id, target.id, "TEXT", { version: 2 });
+    await attributeVersion(shared.definition.id, own.id, "BOOLEAN", { version: 2 });
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    const oldValues = await currentAttributeRows(row.id),
+      parents = {
+        types: await db.propertyType.findMany({
+          where: { id: { in: [own.id, target.id] } },
+          orderBy: { id: "asc" },
+        }),
+        definitions: await db.attributeDefinition.findMany({
+          where: { id: { in: fields.map((field) => field.definition.id) } },
+          orderBy: { id: "asc" },
+        }),
+      };
+    const preview = await (
+      await typeChangePreview(row.id, target.id, 1, "manager", "?page=2&pageSize=10")
+    ).json();
+    expect(preview.items).toHaveLength(1);
+    expect(preview.totalItems).toBe(11);
+    const response = await putProperty(
+      row.id,
+      {
+        expectedVersion: 1,
+        snapshot: snapshot(row, { propertyTypeId: target.id }),
+        attributeRetirementConfirmation: preview.confirmationKey,
+      },
+      "manager",
+    );
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    row = await response.json();
+    expect(row.version).toBe(2);
+    expect(row.propertyType.id).toBe(target.id);
+    const after = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+    expect(after).toEqual({
+      ...before,
+      propertyTypeId: target.id,
+      version: 2,
+      updatedAt: new Date(row.updatedAt),
+    });
+    const values = await currentAttributeRows(row.id);
+    expect(values).toHaveLength(12);
+    for (const value of oldValues)
+      expect(values.find((item) => item.id === value.id)).toEqual(
+        value.id === compatible.id
+          ? value
+          : { ...value, retiredAt: after.updatedAt, updatedAt: after.updatedAt },
+      );
+    const audits = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "property.updated" },
+    });
+    expect(audits).toHaveLength(1);
+    expect(audits[0]).toMatchObject({
+      actorId: actors.manager.id,
+      occurredAt: after.updatedAt,
+      safeChanges: {
+        fromVersion: 1,
+        toVersion: 2,
+        changedFields: ["propertyTypeId"],
+        attributeRetirement: {
+          confirmationKey: preview.confirmationKey,
+          count: 11,
+          valueIds: oldValues
+            .filter((value) => value.id !== compatible.id)
+            .map((value) => value.id)
+            .sort(),
+        },
+      },
+    });
+    expect(JSON.stringify(audits[0].safeChanges)).not.toContain("PRIVATE");
+    expect(JSON.stringify(audits[0].safeChanges)).not.toContain("Demo หัวข้อ");
+    expect(
+      await db.propertyType.findMany({
+        where: { id: { in: [own.id, target.id] } },
+        orderBy: { id: "asc" },
+      }),
+    ).toEqual(parents.types);
+    expect(
+      await db.attributeDefinition.findMany({
+        where: { id: { in: fields.map((field) => field.definition.id) } },
+        orderBy: { id: "asc" },
+      }),
+    ).toEqual(parents.definitions);
+    expect(
+      (await (await attributes(row.id)).json()).items.find(
+        (item) => item.definitionId === shared.definition.id,
+      ).currentValue.value,
+    ).toBe(false);
+    const back = await putProperty(row.id, {
+      expectedVersion: 2,
+      snapshot: snapshot(row, { propertyTypeId: own.id }),
+    });
+    expect(back.status).toBe(200);
+    row = await back.json();
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const returned = await (await attributes(row.id)).json();
+    expect(
+      returned.items
+        .filter((item) => fields.some((field) => field.definition.id === item.definitionId))
+        .every((item) => item.currentValue === null),
+    ).toBe(true);
+    expect(
+      (await putProperty(row.id, { expectedVersion: 3, snapshot: snapshot(row) })).status,
+    ).toBe(200);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(2);
+  });
+
+  test("rejects missing/forged/cross-property/cross-target and unsolicited confirmations without writes", async () => {
+    const own = await createType(),
+      target = await createType(),
+      otherTarget = await createType();
+    const row = await draft({ propertyTypeId: own.id }),
+      other = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE");
+    await savedAttribute(other, field, "PRIVATE");
+    const valid = await confirmedTypeChange(row, target.id);
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id);
+    const audits = await db.auditEvent.count({ where: { targetId: row.id } });
+    for (const input of [
+      { ...valid, attributeRetirementConfirmation: undefined },
+      { ...valid, attributeRetirementConfirmation: "0".repeat(64) },
+      { ...(await confirmedTypeChange(other, target.id)), snapshot: valid.snapshot },
+      { ...valid, snapshot: snapshot(row, { propertyTypeId: otherTarget.id }) },
+      { ...valid, snapshot: snapshot(row) },
+    ])
+      expect((await putProperty(row.id, input)).status).toBe(409);
+    for (const confirmation of [
+      true,
+      null,
+      "bad",
+      "A".repeat(64),
+      { confirmationKey: valid.attributeRetirementConfirmation },
+    ])
+      expect(
+        (await putProperty(row.id, { ...valid, attributeRetirementConfirmation: confirmation }))
+          .status,
+      ).toBe(400);
+    expect(
+      (
+        await putProperty(row.id, {
+          ...valid,
+          confirmationKey: valid.attributeRetirementConfirmation,
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await putProperty(row.id, {
+          ...valid,
+          snapshot: snapshot(row, { propertyTypeId: randomUUID() }),
+        })
+      ).status,
+    ).toBe(404);
+    expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(audits);
+  });
+
+  test("recomputes confirmation after Property/value or target metadata changes, requiring explicit fresh review", async () => {
+    const own = await createType(),
+      target = await createType();
+    let row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE-OLD");
+    const original = await confirmedTypeChange(row, target.id);
+    expect((await writeAttributes(row.id, 1, [setAttribute(field, "PRIVATE-NEW")])).status).toBe(
+      200,
+    );
+    row = await (await propertyDetail(row.id)).json();
+    const values = await currentAttributeRows(row.id);
+    expect((await putProperty(row.id, original)).status).toBe(409);
+    expect((await putProperty(row.id, { ...original, expectedVersion: 2 })).status).toBe(409);
+    const fresh = await confirmedTypeChange(row, target.id),
+      previousType = await db.propertyType.findUniqueOrThrow({ where: { id: target.id } });
+    await db.propertyType.update({
+      where: { id: target.id },
+      data: { nameEn: "Demo changed label", updatedAt: previousType.updatedAt },
+    });
+    expect((await putProperty(row.id, fresh)).status).toBe(409);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const final = await confirmedTypeChange(row, target.id);
+    expect((await putProperty(row.id, final)).status).toBe(200);
+    expect((await putProperty(row.id, final)).status).toBe(409); // Lost-response retries must read current state.
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(1);
+  });
+
+  test("retires nothing for invalid context, archived targets/subjects or exhausted versions", async () => {
+    const own = await createType(),
+      target = await createType();
+    const row = await draft({ propertyTypeId: own.id }),
+      field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE");
+    const valid = await confirmedTypeChange(row, target.id),
+      values = await currentAttributeRows(row.id);
+    expect(
+      (
+        await putProperty(row.id, {
+          ...valid,
+          snapshot: { ...valid.snapshot, directProjectId: randomUUID() },
+        })
+      ).status,
+    ).toBe(404);
+    await db.propertyType.update({ where: { id: target.id }, data: { archivedAt: new Date() } });
+    expect((await putProperty(row.id, valid)).status).toBe(409);
+    const active = await createType();
+    const activeInput = await confirmedTypeChange(row, active.id);
+    await db.property.update({ where: { id: row.id }, data: { archivedAt: new Date() } });
+    expect((await putProperty(row.id, activeInput)).status).toBe(409);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    const maximum = await draft({ propertyTypeId: own.id });
+    await savedAttribute(maximum, field, "PRIVATE-MAX");
+    await db.property.update({ where: { id: maximum.id }, data: { version: 2147483647 } });
+    const detail = await (await propertyDetail(maximum.id)).json(),
+      maxValues = await currentAttributeRows(maximum.id);
+    expect(
+      (await putProperty(maximum.id, await confirmedTypeChange(detail, active.id))).status,
+    ).toBe(503);
+    expect(await currentAttributeRows(maximum.id)).toEqual(maxValues);
+    expect(
+      await db.auditEvent.count({
+        where: { targetId: { in: [row.id, maximum.id] }, action: "property.updated" },
+      }),
+    ).toBe(0);
+  });
+
+  test("rolls retirement and Property back when Audit or locked write counts fail", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE-ROLLBACK");
+    const input = {
+      ...(await confirmedTypeChange(row, target.id)),
+      ...(await actorInput("admin")),
+      propertyId: row.id,
+    };
+    const before = await db.property.findUniqueOrThrow({ where: { id: row.id } }),
+      values = await currentAttributeRows(row.id),
+      count = await db.auditEvent.count({ where: { targetId: row.id } });
+    await expect(catalog.updateProperty({ ...input, correlationId: "invalid" })).rejects.toThrow();
+    for (const delegate of ["propertyAttributeValue", "property"]) {
+      const transaction = db.$transaction.bind(db);
+      const spy = vi.spyOn(db, "$transaction").mockImplementationOnce((action, options) =>
+        transaction(async (tx) => {
+          const update = tx[delegate].updateMany.bind(tx[delegate]);
+          const local = vi
+            .spyOn(tx[delegate], "updateMany")
+            .mockImplementationOnce(async (...args) => {
+              await update(...args);
+              return { count: 0 };
+            });
+          try {
+            return await action(tx);
+          } finally {
+            local.mockRestore();
+          }
+        }, options),
+      );
+      try {
+        await expect(catalog.updateProperty(input)).rejects.toThrow("Locked");
+      } finally {
+        spy.mockRestore();
+      }
+      expect(await db.property.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+      expect(await currentAttributeRows(row.id)).toEqual(values);
+      expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(count);
+    }
+  });
+
+  test("serializes confirmed changes against competing confirmations and value writers", async () => {
+    for (const competitor of ["confirm", "value"]) {
+      const own = await createType(),
+        target = await createType(),
+        row = await draft({ propertyTypeId: own.id });
+      const field = await attributeField(own.id);
+      await savedAttribute(row, field, "PRIVATE-COMPETING");
+      const input = await confirmedTypeChange(row, target.id);
+      const responses = await Promise.all([
+        putProperty(row.id, input),
+        competitor === "confirm"
+          ? putProperty(row.id, input, "manager")
+          : writeAttributes(row.id, 1, [setAttribute(field, "PRIVATE-WINNER")], "manager"),
+      ]);
+      expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+      const final = await db.property.findUniqueOrThrow({ where: { id: row.id } });
+      expect(final.version).toBe(2);
+      const events = await db.auditEvent.findMany({
+        where: {
+          targetId: row.id,
+          action: { in: ["property.updated", "property.attributes.updated"] },
+        },
+      });
+      expect(events).toHaveLength(1);
+      const active = (await currentAttributeRows(row.id)).filter(
+        (value) => value.retiredAt === null,
+      );
+      if (final.propertyTypeId === target.id) {
+        expect(active).toEqual([]);
+        expect(events[0].action).toBe("property.updated");
+      } else {
+        expect(final.propertyTypeId).toBe(own.id);
+        expect(active).toHaveLength(1);
+        expect(active[0].value).toBe("PRIVATE-WINNER");
+      }
+    }
+  });
+
+  test("locks target metadata before recomputing a confirmation after a concurrent rename", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE-TARGET-LOCK");
+    const input = await confirmedTypeChange(row, target.id),
+      values = await currentAttributeRows(row.id);
+    let release, signal;
+    const gate = new Promise((resolve) => {
+        release = resolve;
+      }),
+      ready = new Promise((resolve) => {
+        signal = resolve;
+      });
+    const holding = db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM property_types WHERE id=${target.id}::uuid FOR UPDATE`;
+      signal();
+      await gate;
+      await tx.propertyType.update({
+        where: { id: target.id },
+        data: { nameTh: "Demo เปลี่ยนขณะรอ lock" },
+      });
+    });
+    await ready;
+    const response = putProperty(row.id, input);
+    let waited = false;
+    try {
+      for (let i = 0; i < 80; i++) {
+        const [{ waiting }] = await db.$queryRaw`SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+          WHERE wait_event_type='Lock' AND query LIKE '%property_types%' AND query LIKE '%FOR SHARE%') AS waiting`;
+        if (waiting) {
+          waited = true;
+          break;
+        }
+        await setTimeout(20);
+      }
+    } finally {
+      release();
+      await holding;
+    }
+    expect((await response).status).toBe(409);
+    expect(waited).toBe(true);
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect((await db.property.findUniqueOrThrow({ where: { id: row.id } })).version).toBe(1);
+    expect((await putProperty(row.id, await confirmedTypeChange(row, target.id))).status).toBe(200);
+  });
+
+  test("rechecks authorization before confirmed retirement after HTTP guards", async () => {
+    const own = await createType(),
+      target = await createType(),
+      row = await draft({ propertyTypeId: own.id });
+    const field = await attributeField(own.id);
+    await savedAttribute(row, field, "PRIVATE-AUTH");
+    const input = await confirmedTypeChange(row, target.id),
+      values = await currentAttributeRows(row.id);
+    for (const key of [null, "agent", "other", "denied"])
+      expect((await putProperty(row.id, input, key)).status).toBe(key ? 403 : 401);
+    for (const mode of ["deny", "revoked"]) {
+      const key = "type-change-live-" + mode;
+      await account(key);
+      const get = auth.getSession.bind(auth),
+        session = await get(tokens[key]);
+      const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (...args) => {
+        const result = await get(...args);
+        if (mode === "deny") await grant(key, "DENY");
+        else
+          await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+        return result;
+      });
+      try {
+        expect((await putProperty(row.id, input, key)).status).toBe(mode === "deny" ? 403 : 401);
+      } finally {
+        spy.mockRestore();
+      }
+    }
+    expect(await currentAttributeRows(row.id)).toEqual(values);
+    expect((await db.property.findUniqueOrThrow({ where: { id: row.id } })).version).toBe(1);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "property.updated" } }),
+    ).toBe(0);
+  });
+
   test("previews saved-version impact labels without values, persistence or Schema edit rights", async () => {
     const own = await createType(),
       target = await createType();

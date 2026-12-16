@@ -58,7 +58,8 @@ export interface PropertyEditState {
   snapshot: PropertySnapshot;
   version: number;
   archived: boolean;
-  attributeRetirementCount: number;
+  targetPropertyTypeExists: boolean;
+  attributeRetirementConfirmationKey: string | null;
 }
 export type PropertyArchiveDecision =
   | { status: "archive" }
@@ -70,6 +71,7 @@ export type PropertyEditDecision =
         | "stale-property"
         | "archived-property"
         | "version-exhausted"
+        | "missing-type"
         | "attribute-confirmation-required";
     }
   | {

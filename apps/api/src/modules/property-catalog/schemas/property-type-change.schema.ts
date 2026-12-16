@@ -2,6 +2,7 @@ import { z } from "zod";
 import { attributeDefinitionRecordSchema } from "#api/modules/property-schema/schemas/attribute-definition.schema";
 import { propertyIdSchema, propertyVersionSchema } from "./property-edit.schema.js";
 import { propertyAttributesSchema } from "./property-attributes.schema.js";
+import { propertyTypeChangeConfirmationKeySchema } from "./property-type-change-fields.schema.js";
 
 export const propertyTypeChangePreviewInputSchema = z.strictObject({
   expectedPropertyVersion: propertyVersionSchema,
@@ -20,10 +21,7 @@ export const propertyTypeChangePreviewSchema = propertyAttributesSchema
       archived: z.boolean(),
     }),
     requiresConfirmation: z.boolean(),
-    confirmationKey: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .nullable(),
+    confirmationKey: propertyTypeChangeConfirmationKeySchema.nullable(),
     items: z.array(propertyTypeChangeImpactItemSchema),
   });
 export type PropertyTypeChangePreviewInput = z.output<typeof propertyTypeChangePreviewInputSchema>;

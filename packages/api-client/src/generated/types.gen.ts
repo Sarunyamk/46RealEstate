@@ -2637,6 +2637,7 @@ export type UpdatePropertyData = {
             directProjectId: string | null;
             buildingId: string | null;
         };
+        attributeRetirementConfirmation?: string;
     };
     path: {
         propertyId: string;

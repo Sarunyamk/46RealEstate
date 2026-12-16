@@ -24,6 +24,10 @@ The Catalog write schema/policy now add explicit `adopt` to the existing batch a
 
 The Catalog-owned [preview schemas](./apps/api/src/modules/property-catalog/schemas/property-type-change.schema.ts) and generated `previewPropertyTypeChange` expose affected saved-version labels/identities with Catalog pagination. They reuse Property Schema metadata and the existing Property version/UUID contracts. [The persistence projection](./apps/api/src/modules/property-catalog/persistence/property-type-change.projection.ts) owns `affectedPropertyTypeValues`, shared by preview and the existing core-edit retirement guard so applicability cannot diverge. Its full-set fingerprint binds Property/version, target metadata and every affected immutable value ID; it is independent of page and is not an authorization token. Next must use the generated HTTP client. The Product Owner accepted this read-only package on 2026-12-16 after 288 tests, generated-contract compatibility and native Demo PR-93YHMAET verification; PUT confirmation/retirement and Next controls remain separate work.
 
+### Confirmed Type-change write
+
+The existing `updateProperty` HTTP contract now accepts optional `attributeRetirementConfirmation`; its [key schema](./apps/api/src/modules/property-catalog/schemas/property-type-change-fields.schema.ts) is shared with preview output without circular schema imports. `readPropertyTypeChangeImpactSnapshot` in the existing Catalog persistence projection computes the same full-set fingerprint for preview and locked mutation. Keep that context/affected-set definition in one place. The edit policy compares the explicit key before applying any change; persistence retires exactly the planned IDs and writes one Property version/update/Audit atomically. No key is needed when there are no impacts; an unsolicited or mismatched key conflicts. Product Owner accepted on 2026-12-16 after 296 tests and native Demo PR-S85Q9D26 verification. Next must use generated `updateProperty`; its explicit review/reload UX follows as a separately reviewed work package.
+
 ## Planned Shared Packages
 
 | Package | Status | Owns | Must not contain |

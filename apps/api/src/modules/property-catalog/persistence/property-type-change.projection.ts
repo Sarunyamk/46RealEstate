@@ -27,11 +27,10 @@ export const typeChangeTargetSelect = {
 } satisfies Prisma.PropertyTypeSelect;
 type Target = Prisma.PropertyTypeGetPayload<{ select: typeof typeChangeTargetSelect }>;
 
-export async function readPropertyTypeChangeImpact(
+export async function readPropertyTypeChangeImpactSnapshot(
   tx: Prisma.TransactionClient,
   property: { id: string; version: number; propertyTypeId: string },
   target: Target,
-  page: { page: number; pageSize: number },
 ) {
   const affected = affectedPropertyTypeValues(property.id, property.propertyTypeId, target.id);
   // The digest covers every affected immutable record, independently of pagination.
@@ -48,12 +47,28 @@ export async function readPropertyTypeChangeImpact(
     target.updatedAt.toISOString(),
   ]);
   const [summary] = await tx.$queryRaw<
-    { totalItems: number; confirmationKey: string }[]
+    { totalItems: number; valueIds: string[]; confirmationKey: string }[]
   >(Prisma.sql`
     ${affected} SELECT count(*)::int AS "totalItems",
+      COALESCE(array_agg(id::text ORDER BY id), ARRAY[]::text[]) AS "valueIds",
       encode(sha256(convert_to(jsonb_build_array(${context}::jsonb,
         COALESCE(array_agg(id::text ORDER BY id), ARRAY[]::text[]))::text,'UTF8')),'hex') AS "confirmationKey"
     FROM affected`);
+  return {
+    valueIds: summary!.valueIds,
+    totalItems: summary!.totalItems,
+    confirmationKey: summary!.totalItems > 0 ? summary!.confirmationKey : null,
+  };
+}
+
+export async function readPropertyTypeChangeImpact(
+  tx: Prisma.TransactionClient,
+  property: { id: string; version: number; propertyTypeId: string },
+  target: Target,
+  page: { page: number; pageSize: number },
+) {
+  const summary = await readPropertyTypeChangeImpactSnapshot(tx, property, target);
+  const affected = affectedPropertyTypeValues(property.id, property.propertyTypeId, target.id);
   const records = await tx.$queryRaw<PropertyTypeChangeImpactItem[]>(Prisma.sql`
     ${affected} SELECT a.id AS "valueId", a.definition_id AS "definitionId",
       a.definition_version_id AS "definitionVersionId", d.key,
@@ -64,7 +79,7 @@ export async function readPropertyTypeChangeImpact(
     LIMIT ${page.pageSize} OFFSET ${(page.page - 1) * page.pageSize}`);
   return {
     records,
-    totalItems: summary!.totalItems,
-    confirmationKey: summary!.totalItems > 0 ? summary!.confirmationKey : null,
+    totalItems: summary.totalItems,
+    confirmationKey: summary.confirmationKey,
   };
 }

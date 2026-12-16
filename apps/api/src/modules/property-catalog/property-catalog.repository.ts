@@ -46,8 +46,8 @@ import {
   toAttributeWriteState,
 } from "./persistence/property-attribute-write.projection.js";
 import {
-  affectedPropertyTypeValues,
   readPropertyTypeChangeImpact,
+  readPropertyTypeChangeImpactSnapshot,
   typeChangeTargetSelect,
 } from "./persistence/property-type-change.projection.js";
 
@@ -358,20 +358,22 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         });
         if (!current) return { status: "missing-property" };
         const before = toPropertySnapshot(current);
-        // Count only against an existing target Type; normal reference handling
-        // retains the established 404 behavior for a missing target.
-        const [retirement] =
-          before.propertyTypeId === input.snapshot.propertyTypeId
-            ? [{ count: 0 }]
-            : await tx.$queryRaw<{ count: number }[]>(Prisma.sql`
-                ${affectedPropertyTypeValues(current.id, before.propertyTypeId, input.snapshot.propertyTypeId)}
-                SELECT count(*)::int AS count FROM affected
-                JOIN property_types t ON t.id=${input.snapshot.propertyTypeId}::uuid`);
+        // Target metadata stays stable until commit; value writers serialize on the Property.
+        await tx.$queryRaw`SELECT id FROM property_types WHERE id=${input.snapshot.propertyTypeId}::uuid FOR SHARE`;
+        const targetType = await tx.propertyType.findUnique({
+          where: { id: input.snapshot.propertyTypeId },
+          select: typeChangeTargetSelect,
+        });
+        const retirement =
+          targetType && before.propertyTypeId !== targetType.id
+            ? await readPropertyTypeChangeImpactSnapshot(tx, current, targetType)
+            : { totalItems: 0, valueIds: [], confirmationKey: null };
         const decision = decide({
           snapshot: before,
           version: current.version,
           archived: current.archivedAt !== null,
-          attributeRetirementCount: retirement!.count,
+          targetPropertyTypeExists: targetType !== null,
+          attributeRetirementConfirmationKey: retirement.confirmationKey,
         });
         if (decision.status === "unchanged")
           return { status: "unchanged", record: toPropertyDetailRecord(current) };
@@ -384,11 +386,20 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         );
         if (references.status !== "ok") return references;
         const now = new Date();
+        if (retirement.valueIds.length) {
+          const retired = await tx.propertyAttributeValue.updateMany({
+            where: { id: { in: retirement.valueIds }, propertyId: current.id, retiredAt: null },
+            data: { retiredAt: now, updatedAt: now },
+          });
+          if (retired.count !== retirement.valueIds.length)
+            throw new Error("Locked type-change retirement did not match its plan");
+        }
         const changed = await tx.property.updateMany({
           where: { id: input.propertyId, version: input.expectedVersion, archivedAt: null },
           data: { ...decision.snapshot, version: { increment: 1 }, updatedAt: now },
         });
-        if (changed.count !== 1) return { status: "stale-property" };
+        if (changed.count !== 1)
+          throw new Error("Locked Property update did not match its version");
         await tx.auditEvent.create({
           data: {
             actorId: input.actorId,
@@ -405,6 +416,15 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
               fromVersion: current.version,
               toVersion: current.version + 1,
               changedFields: decision.changedFields,
+              ...(retirement.valueIds.length
+                ? {
+                    attributeRetirement: {
+                      confirmationKey: retirement.confirmationKey,
+                      count: retirement.totalItems,
+                      valueIds: retirement.valueIds,
+                    },
+                  }
+                : {}),
               before: {
                 propertyTypeId: before.propertyTypeId,
                 directProjectId: before.directProjectId,

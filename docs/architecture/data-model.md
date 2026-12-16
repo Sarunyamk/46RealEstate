@@ -135,6 +135,8 @@ The Product Owner accepted explicit version adoption on 2026-12-16. It uses the 
 
 The Product Owner accepted read-only Type-change impact preview on 2026-12-16 under VALUE-Q05. It projects current values using saved-version applicability and returns affected identities/labels without payloads. A stateless full-set fingerprint binds the Property/version, target metadata and affected immutable record identities; it creates no preview table or mutation. Existing PUT still blocks unconfirmed retirement. Native Demo PR-93YHMAET has two current values at Property version2; preview preserves all rows/Audit and all 33 preceding Properties/12 values. Confirmation and atomic retirement remain the next separately reviewed package.
 
+The Product Owner accepted confirmed Type-change mutation on 2026-12-16 under VALUE-Q02/Q05. The same PUT now compares the full-set preview fingerprint under Property/target locks, retires exactly the non-applicable saved-version records and commits one core Property version/update/Audit together. It preserves compatible values and cannot reactivate history when Type changes back. No migration or preview storage was added. Native Demo PR-S85Q9D26 reaches version4 with one current compatible false value, one retired TEXT value and two core update Audits, while preserving 34 preceding Properties/14 values and parent rows. Next review controls remain a separate package.
+
 ## 4. Location and Nearby Discovery
 
 ### GeographicArea

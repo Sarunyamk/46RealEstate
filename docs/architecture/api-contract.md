@@ -238,6 +238,12 @@ The Product Owner accepted adoption on 2026-12-16 after 282 tests and native Dem
 
 The key binds Property identity/version, target identity/metadata and all affected immutable value IDs, independently of pagination. It is a freshness fingerprint, not authentication or proof of viewing. Zero impacts returns null/false, including the same retained archived Type. Missing/archived Property or missing target returns404; stale Property or a different archived target returns409. Preview writes no Property/value/version/timestamp/Audit. Product Owner accepted the read package on 2026-12-16 after 288 tests and native Demo PR-93YHMAET verification. Current PUT still rejects retirement-requiring changes; explicit confirmation mutation and Next controls remain separate work. OpenAPI/generated client owns exact shapes; PROGRESS owns verification evidence.
 
+### Confirmed Property Type change
+
+The existing versioned PUT accepts optional `attributeRetirementConfirmation` equal to the preview key. Under live authorization and the existing ReadCommitted boundary, lock the Property then target Type, recompute the authoritative whole impact set and compare the key before writes. Missing, stale, wrong-Property, wrong-target or unsolicited confirmation returns409; malformed confirmation returns400. No-impact changes need no key. Resolve reference/lifecycle checks before retirement. Retire exactly the non-applicable saved-version values, update Property/Type/version once and append the same `property.updated` Audit atomically. A downstream error or mismatched locked-write count rolls everything back. Audit contains retired IDs/count/key without values or labels. Compatible values and historical payloads stay unchanged; changing Type back never restores values. After an uncertain response, read current state before explicitly resubmitting.
+
+Product Owner accepted on 2026-12-16 after 296 tests, generated-contract/Next compatibility and native Demo PR-S85Q9D26 verification. Preview output remains compatible. No route, migration, provider or automatic adoption was added; Next controls remain separate work.
+
 ## Versioning
 
 - Start with `/v1`; additive compatible changes stay in v1.
