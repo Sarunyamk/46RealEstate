@@ -11,6 +11,7 @@ import {
   PROPERTY_CATALOG_MANAGE_CAPABILITY,
   PROPERTY_CREATED_ACTION,
   PROJECT_CREATED_ACTION,
+  PROJECT_UPDATED_ACTION,
   BUILDING_CREATED_ACTION,
   PROPERTY_UPDATED_ACTION,
   PROPERTY_ARCHIVED_ACTION,
@@ -28,6 +29,8 @@ import {
 } from "./persistence/property.projection.js";
 import {
   projectSelect,
+  projectDetailSelect,
+  toProjectDetailRecord,
   toProjectRecord,
   projectChoiceSelect,
   projectReferenceSelect,
@@ -545,6 +548,87 @@ export class PropertyCatalogRepository implements PropertyCatalogRepositoryPort 
         totalItems: await tx.project.count({ where }),
       };
     });
+  }
+
+  async readProject(
+    actor: CatalogActor,
+    projectId: string,
+    authorize: CatalogAuthorization,
+  ): ReturnType<PropertyCatalogRepositoryPort["readProject"]> {
+    const result = await this.readAuthorized(actor, authorize, async (tx) => {
+      const found = await tx.project.findUnique({
+        where: { id: projectId },
+        select: { ...projectDetailSelect, createdBy: { select: { displayName: true } } },
+      });
+      if (!found) return { record: null };
+      const { createdBy, ...row } = found;
+      return { record: toProjectDetailRecord(row, createdBy.displayName) };
+    });
+    if (result.status !== "ok") return result;
+    return result.record ? { status: "ok", record: result.record } : { status: "missing-project" };
+  }
+
+  updateProject(
+    input: Parameters<PropertyCatalogRepositoryPort["updateProject"]>[0],
+    authorize: CatalogAuthorization,
+    decide: Parameters<PropertyCatalogRepositoryPort["updateProject"]>[2],
+  ): ReturnType<PropertyCatalogRepositoryPort["updateProject"]> {
+    return this.prisma.client.$transaction(
+      async (tx) => {
+        const actor = await this.authorizeActor(tx, input, authorize);
+        if (actor.status !== "authorized") return actor;
+        await tx.$queryRaw`SELECT id FROM projects WHERE id=${input.projectId}::uuid FOR UPDATE`;
+        const found = await tx.project.findUnique({
+          where: { id: input.projectId },
+          select: { ...projectDetailSelect, createdBy: { select: { displayName: true } } },
+        });
+        if (!found) return { status: "missing-project" };
+        const { createdBy, ...current } = found;
+        const decision = decide({
+          nameTh: current.nameTh,
+          nameEn: current.nameEn,
+          version: current.version,
+          archived: current.archivedAt !== null,
+        });
+        if (decision.status === "unchanged")
+          return {
+            status: "unchanged",
+            record: toProjectDetailRecord(current, createdBy.displayName),
+          };
+        if (decision.status !== "apply") return decision;
+        const now = new Date();
+        const changed = await tx.project.updateMany({
+          where: { id: input.projectId, version: input.expectedVersion, archivedAt: null },
+          data: { ...input.snapshot, version: { increment: 1 }, updatedAt: now },
+        });
+        if (changed.count !== 1) throw new Error("Locked Project update did not match its version");
+        await tx.auditEvent.create({
+          data: {
+            actorId: input.actorId,
+            actorRoleKey: actor.actorRole,
+            capabilityKey: PROPERTY_CATALOG_MANAGE_CAPABILITY,
+            action: PROJECT_UPDATED_ACTION,
+            targetType: "Project",
+            targetId: current.id,
+            result: "SUCCEEDED",
+            correlationId: input.correlationId,
+            occurredAt: now,
+            safeChanges: {
+              projectCode: current.projectCode,
+              fromVersion: current.version,
+              toVersion: current.version + 1,
+              changedFields: decision.changedFields,
+            },
+          },
+        });
+        const row = await tx.project.findUniqueOrThrow({
+          where: { id: current.id },
+          select: projectDetailSelect,
+        });
+        return { status: "updated", record: toProjectDetailRecord(row, createdBy.displayName) };
+      },
+      { isolationLevel: "ReadCommitted" },
+    );
   }
 
   createProject(

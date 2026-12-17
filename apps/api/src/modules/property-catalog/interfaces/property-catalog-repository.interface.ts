@@ -2,6 +2,8 @@ import type { PropertyInput } from "../schemas/property-catalog.schema.js";
 import type { PropertyRoomFacts } from "../schemas/property-room-facts.schema.js";
 import type { PropertyArchive } from "../schemas/property-archive.schema.js";
 import type { ProjectInput } from "../schemas/project.schema.js";
+import type { ProjectUpdate } from "../schemas/project-edit.schema.js";
+import type { ProjectEditState, ProjectEditDecision } from "../types/project-edit.types.js";
 import type { BuildingInput } from "../schemas/building.schema.js";
 import type { CapabilityContext } from "#api/modules/user/interfaces/user-repository.interface";
 import type { PropertySnapshot, PropertyUpdate } from "../schemas/property-edit.schema.js";
@@ -90,6 +92,10 @@ export interface ProjectRecord {
   createdByName: string;
   createdAt: Date;
   updatedAt: Date;
+}
+export interface ProjectDetailRecord extends ProjectRecord {
+  version: number;
+  archivedAt: Date | null;
 }
 type Denied = { status: "invalid-session" | "forbidden" | "busy" };
 export interface ProjectChoice {
@@ -241,6 +247,22 @@ export interface PropertyCatalogRepositoryPort {
     page: CatalogPage,
     authorize: CatalogAuthorization,
   ): Promise<Denied | { status: "ok"; records: ProjectRecord[]; totalItems: number }>;
+  readProject(
+    actor: CatalogActor,
+    projectId: string,
+    authorize: CatalogAuthorization,
+  ): Promise<
+    Denied | { status: "missing-project" } | { status: "ok"; record: ProjectDetailRecord }
+  >;
+  updateProject(
+    input: ProjectUpdate & CatalogActor & { projectId: string; correlationId: string },
+    authorize: CatalogAuthorization,
+    decide: (current: ProjectEditState) => ProjectEditDecision,
+  ): Promise<
+    | Denied
+    | { status: "missing-project" | "archived-project" | "stale-project" | "version-exhausted" }
+    | { status: "updated" | "unchanged"; record: ProjectDetailRecord }
+  >;
   create(
     input: PropertyInput & CatalogActor & { propertyCode: string; correlationId: string },
     authorize: CatalogAuthorization,

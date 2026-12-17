@@ -6,6 +6,7 @@ import {
   type PropertyCatalogRepositoryPort,
   type CatalogActor,
   type CatalogPage,
+  type ProjectDetailRecord,
 } from "./interfaces/property-catalog-repository.interface.js";
 import {
   PROPERTY_CODE_GENERATOR,
@@ -38,6 +39,12 @@ import {
   type PropertyUpdate,
 } from "./schemas/property-edit.schema.js";
 import { decidePropertyEdit } from "./property-edit.policy.js";
+import {
+  projectIdSchema,
+  projectUpdateSchema,
+  type ProjectUpdate,
+} from "./schemas/project-edit.schema.js";
+import { decideProjectEdit } from "./project-edit.policy.js";
 import { propertyArchiveSchema, type PropertyArchive } from "./schemas/property-archive.schema.js";
 import { decidePropertyArchive } from "./property-archive.policy.js";
 import {
@@ -282,6 +289,39 @@ export class PropertyCatalogService {
       data: { ...this.pageEnvelope(page, result.totalItems), items: result.records },
     } as const;
   }
+  async readProject(actor: CatalogActor, projectId: string) {
+    const id = projectIdSchema.safeParse(projectId);
+    if (!id.success) return { status: "invalid-input" } as const;
+    const result = await this.repository.readProject(actor, id.data, (context) =>
+      this.authorizedRole(context),
+    );
+    return result.status === "ok"
+      ? ({ status: "ok", record: this.projectDetailResponse(result.record) } as const)
+      : result;
+  }
+  async updateProject({
+    actorId,
+    actorSessionId,
+    projectId,
+    correlationId,
+    ...body
+  }: ProjectUpdate & CatalogActor & { projectId: string; correlationId: string }) {
+    const parsed = projectUpdateSchema.safeParse(body),
+      id = projectIdSchema.safeParse(projectId);
+    if (!parsed.success || !id.success) return { status: "invalid-input" } as const;
+    const result = await this.repository.updateProject(
+      { ...parsed.data, actorId, actorSessionId, projectId: id.data, correlationId },
+      (context) => this.authorizedRole(context),
+      (current) => decideProjectEdit(current, parsed.data.expectedVersion, parsed.data.snapshot),
+    );
+    return result.status === "updated" || result.status === "unchanged"
+      ? ({ status: result.status, record: this.projectDetailResponse(result.record) } as const)
+      : result;
+  }
+  private projectDetailResponse(record: ProjectDetailRecord) {
+    return { ...this.toResponse(record), archivedAt: record.archivedAt?.toISOString() ?? null };
+  }
+
   async createProject({
     actorId,
     actorSessionId,

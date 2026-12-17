@@ -2742,6 +2742,158 @@ export type UpdatePropertyResponses = {
 
 export type UpdatePropertyResponse = UpdatePropertyResponses[keyof UpdatePropertyResponses];
 
+export type ReadProjectData = {
+    body?: never;
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/projects/{projectId}';
+};
+
+export type ReadProjectErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type ReadProjectError = ReadProjectErrors[keyof ReadProjectErrors];
+
+export type ReadProjectResponses = {
+    200: {
+        id: string;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+        projectCode: string;
+        nameTh: string;
+        nameEn: string;
+        version: number;
+        archivedAt: string | null;
+    };
+};
+
+export type ReadProjectResponse = ReadProjectResponses[keyof ReadProjectResponses];
+
+export type UpdateProjectData = {
+    body: {
+        expectedVersion: number;
+        snapshot: {
+            nameTh: string;
+            nameEn: string;
+        };
+    };
+    path: {
+        projectId: string;
+    };
+    query?: never;
+    url: '/api/v1/admin/projects/{projectId}';
+};
+
+export type UpdateProjectErrors = {
+    400: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    401: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    403: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    404: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    409: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    415: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+    503: {
+        type: 'about:blank';
+        title: string;
+        status: number;
+        code: string;
+        correlationId: string;
+    };
+};
+
+export type UpdateProjectError = UpdateProjectErrors[keyof UpdateProjectErrors];
+
+export type UpdateProjectResponses = {
+    200: {
+        id: string;
+        createdById: string;
+        createdByName: string;
+        createdAt: string;
+        updatedAt: string;
+        projectCode: string;
+        nameTh: string;
+        nameEn: string;
+        version: number;
+        archivedAt: string | null;
+    };
+};
+
+export type UpdateProjectResponse = UpdateProjectResponses[keyof UpdateProjectResponses];
+
 export type ListProjectsData = {
     body?: never;
     path?: never;

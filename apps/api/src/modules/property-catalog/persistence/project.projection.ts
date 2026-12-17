@@ -1,5 +1,8 @@
 import type { Prisma } from "#api/generated/prisma/client";
-import type { ProjectRecord } from "../interfaces/property-catalog-repository.interface.js";
+import type {
+  ProjectRecord,
+  ProjectDetailRecord,
+} from "../interfaces/property-catalog-repository.interface.js";
 
 export const projectSelect = {
   id: true,
@@ -10,6 +13,17 @@ export const projectSelect = {
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.ProjectSelect;
+export const projectDetailSelect = {
+  ...projectSelect,
+  version: true,
+  archivedAt: true,
+} satisfies Prisma.ProjectSelect;
+export function toProjectDetailRecord(
+  row: Prisma.ProjectGetPayload<{ select: typeof projectDetailSelect }>,
+  createdByName: string,
+): ProjectDetailRecord {
+  return { ...row, createdByName };
+}
 export const projectChoiceSelect = {
   id: true,
   projectCode: true,

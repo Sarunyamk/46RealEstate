@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiBody, ApiOperation, ApiResponse, ApiParam } from "@nestjs/swagger";
 import {
   openApiInput,
   openApiOutput,
@@ -11,6 +11,38 @@ import {
   projectListSchema,
 } from "../schemas/project.schema.js";
 import { ApiCatalogPagination } from "./property-catalog.openapi.js";
+import {
+  projectIdSchema,
+  projectUpdateSchema,
+  projectDetailSchema,
+} from "../schemas/project-edit.schema.js";
+
+function projectParameter() {
+  return ApiParam({ name: "projectId", schema: openApiInput(projectIdSchema) });
+}
+export function ApiReadProject() {
+  return applyDecorators(
+    projectParameter(),
+    ApiOperation({
+      description:
+        "Read Project details under live Catalog authorization. Includes required bilingual names, immutable code/creator/timestamps, version and nullable archivedAt. Archived Projects remain readable but cannot be edited or newly assigned. No child mutation, contacts or private location data. Missing Project returns404; private/no-store.",
+    }),
+    ApiResponse({ status: 200, schema: openApiOutput(projectDetailSchema) }),
+    ApiResponse({ status: 404, content: problemDetailsContent }),
+  );
+}
+export function ApiUpdateProject() {
+  return applyDecorators(
+    projectParameter(),
+    ApiOperation({
+      description:
+        "Update required Thai/English Project names using expectedVersion and a strict snapshot. Allows referenced Projects without changing child relationships, versions, timestamps or lifecycle; dependent reads resolve current central names. Live actor/session/Catalog authorization precedes the Project row lock. Archived/stale Project returns409, missing returns404. Real changes atomically increment version/update timestamp and append one project.updated Audit with changed field names, not label payloads. Identical current-version names return unchanged detail with no version/timestamp/Audit write. Int32 exhaustion returns503 only for a real change. Identity/code/creator/createdAt are immutable and unknown fields are rejected. Does not archive or restore. After uncertain response read current state before retry.",
+    }),
+    ApiBody({ schema: openApiInput(projectUpdateSchema) }),
+    ApiResponse({ status: 200, schema: openApiOutput(projectDetailSchema) }),
+    ...[404, 409, 415].map((status) => ApiResponse({ status, content: problemDetailsContent })),
+  );
+}
 
 export function ApiCreateProject() {
   return applyDecorators(

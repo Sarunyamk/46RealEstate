@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Post, Query, SerializeOptions, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Put,
+  Param,
+  Query,
+  SerializeOptions,
+  UseGuards,
+} from "@nestjs/common";
 import { SessionGuard, type CurrentSessionData } from "#api/modules/auth/guards/session.guard";
 import { CurrentSession } from "#api/modules/auth/decorators/session.decorator";
 import { JsonBodyGuard } from "#api/modules/auth/guards/json-body.guard";
@@ -6,7 +16,19 @@ import { CorrelationId } from "#api/platform/http/correlation-id.decorator";
 import { PropertyCatalogService } from "./property-catalog.service.js";
 import { throwCatalogHttpError } from "./property-catalog.http-errors.js";
 import { ApiPropertyCatalogAccess } from "./openapi/property-catalog.openapi.js";
-import { ApiCreateProject, ApiListProjects } from "./openapi/project.openapi.js";
+import {
+  ApiCreateProject,
+  ApiListProjects,
+  ApiReadProject,
+  ApiUpdateProject,
+} from "./openapi/project.openapi.js";
+import {
+  projectParamsSchema,
+  projectDetailSchema,
+  projectUpdateSchema,
+  type ProjectUpdate,
+  type ProjectParams,
+} from "./schemas/project-edit.schema.js";
 import {
   projectInputSchema,
   projectListSchema,
@@ -21,6 +43,43 @@ import type { CatalogPage } from "./interfaces/property-catalog-repository.inter
 @UseGuards(SessionGuard)
 export class ProjectController {
   constructor(private readonly catalog: PropertyCatalogService) {}
+
+  @Get(":projectId")
+  @ApiReadProject()
+  @SerializeOptions({ schema: projectDetailSchema })
+  async readProject(
+    @Param({ schema: projectParamsSchema }) { projectId }: ProjectParams,
+    @CurrentSession() session: CurrentSessionData,
+  ) {
+    const result = await this.catalog.readProject(
+      { actorId: session.userId, actorSessionId: session.id },
+      projectId,
+    );
+    if (result.status !== "ok") throwCatalogHttpError(result.status);
+    return result.record;
+  }
+
+  @Put(":projectId")
+  @UseGuards(JsonBodyGuard)
+  @ApiUpdateProject()
+  @SerializeOptions({ schema: projectDetailSchema })
+  async updateProject(
+    @Param({ schema: projectParamsSchema }) { projectId }: ProjectParams,
+    @Body({ schema: projectUpdateSchema }) body: ProjectUpdate,
+    @CurrentSession() session: CurrentSessionData,
+    @CorrelationId() correlationId: string,
+  ) {
+    const result = await this.catalog.updateProject({
+      ...body,
+      projectId,
+      actorId: session.userId,
+      actorSessionId: session.id,
+      correlationId,
+    });
+    if (result.status !== "updated" && result.status !== "unchanged")
+      throwCatalogHttpError(result.status);
+    return result.record;
+  }
 
   @Post()
   @UseGuards(JsonBodyGuard)

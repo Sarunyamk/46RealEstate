@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { propertyInputSchema, propertyRecordSchema } from "./property-catalog.schema.js";
-import { PROPERTY_VERSION_MAX } from "../property-catalog.constants.js";
+import { catalogVersionSchema } from "./catalog-version.schema.js";
 import type { PropertyRoomFacts } from "./property-room-facts.schema.js";
 import { propertyTypeChangeConfirmationKeySchema } from "./property-type-change-fields.schema.js";
-export const propertyVersionSchema = z.int().min(1).max(PROPERTY_VERSION_MAX);
+export const propertyVersionSchema = catalogVersionSchema;
 export const propertyIdSchema = z.uuid().transform((id) => id.toLowerCase());
 export const propertyParamsSchema = z.strictObject({ propertyId: propertyIdSchema });
 // Original snapshot fields require explicit nulls. Added room facts may be omitted by older clients.

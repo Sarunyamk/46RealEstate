@@ -183,6 +183,11 @@ Decision IDs:
   - A (แนะนำ): archive ได้ เก็บโครงการและความสัมพันธ์เดิมให้อ่านได้ แต่ห้ามเลือกผูกใหม่; ไม่เปลี่ยนสถานะของทรัพย์หรือ Listing โดยอัตโนมัติ
   - B: ห้าม archive จนไม่มีทรัพย์อ้างอิง
 
+### Project detail/edit behavior
+
+- [x] `PROJECT-EDIT-Q01: A` — Confirmed 2026-12-16: Thai/English names can be edited even when Building/Property records reference the Project. Preserve code/identity and every child relationship, lifecycle, timestamp and version; dependent reads resolve the current central names.
+- [x] `PROJECT-EDIT-Q02: A` — Confirmed 2026-12-16: Authorized detail reads include archived Projects as read-only with archive status. Archived Projects cannot be edited or newly assigned. Existing list/choice eligibility remains unchanged.
+
 ## Phase 2 — Building Context Foundation
 
 Next Project list/create รับแล้ว (`0ede507`) ชุดถัดไปเตรียม Building root schema ก่อน Nest API/Next ตามลำดับ Building เป็นบริบทอาคาร ไม่จำเป็นต้องเป็น Property ที่บริษัทรับฝาก ตาม logical model สามารถมี optional Project หรือเป็น standalone ได้ ขอบเขตเสนอเริ่มจาก identity/code/names/optional project/creator/timestamps/archive; building facts/location และ Property association แยกเป็นชุดตรวจภายหลัง Product Owner ยืนยัน A ทั้งสามข้อแล้ว เริ่ม schema foundation ตามคำตอบด้านล่าง

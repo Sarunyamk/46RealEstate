@@ -44,6 +44,10 @@ The editor's `propertyAttributeEditorVersionSchema` now projects the same bounde
 
 The feature-owned `propertyTypeImpactSchema` is shared by the private preview BFF and client loader; it retains Thai saved-version labels/counts and the opaque confirmation fingerprint, while stripping unused persistence identities and English metadata. Existing `TablePagination` renders action controls inside the review without navigating away from the core draft. `PropertyForm` shares its existing snapshot mapper and generated PUT adapter with normal edits; the review hook captures that snapshot and attaches the Nest key only after explicit confirmation. No generic dialog, new UI primitive or handwritten API request contract is introduced. Product Owner accepted on 2026-12-16 after296tests, expanded HTTP smoke and native/Chrome360–1440 verification; PROGRESS owns evidence. Core-edit recovery also blocks retry after an actual network failure until explicit current-state inspection.
 
+### Project detail/edit contracts
+
+The Catalog-owned `catalogVersionSchema` and `CATALOG_VERSION_MAX` now serve Property and Project concurrency; existing Property aliases keep their HTTP contracts stable. `projectUpdateSchema` reuses the existing strict bilingual Project name input, while `projectDetailSchema` adds version/archive status without changing create/list responses. Pure Project policy types live in `types/project-edit.types.ts` and import no repository/provider/framework concern. The detail projection/mapper is shared by read, unchanged and updated responses; Prisma types stay in persistence. OpenAPI owns the generated `readProject`/`updateProject` client. Product Owner accepted on 2026-12-17 after309tests, contract/build checks and native Demo verification; PROGRESS owns evidence. Next must consume the generated contract in its separately reviewed package.
+
 ## Planned Shared Packages
 
 

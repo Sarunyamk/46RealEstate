@@ -26,6 +26,7 @@ export function throwCatalogHttpError(status: string): never {
     case "archived-building":
     case "archived-property":
     case "stale-property":
+    case "stale-project":
     case "attribute-confirmation-required":
     case "stale-attribute":
     case "inactive-attribute":

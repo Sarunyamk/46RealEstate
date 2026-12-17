@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { setTimeout } from "node:timers/promises";
 import { beforeAll, afterAll, describe, test, expect, vi } from "vitest";
 import { createApi } from "../dist/bootstrap/create-api.js";
 import { PrismaService } from "../dist/platform/database/prisma.service.js";
@@ -82,6 +83,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Project Catalog HTTP", () => {
       correlationId: randomUUID(),
     };
   }
+  async function editFixture() {
+    const response = await request("admin", body());
+    expect(response.status).toBe(201);
+    return db.project.findUniqueOrThrow({ where: { id: (await response.json()).id } });
+  }
+  function detail(projectId, input, key = "admin", contentType = "application/json") {
+    return fetch(base + "/api/v1/admin/projects/" + projectId, {
+      method: input === undefined ? "GET" : "PUT",
+      headers: {
+        "content-type": contentType,
+        ...(key ? { authorization: "Bearer " + tokens[key] } : {}),
+      },
+      ...(input === undefined
+        ? {}
+        : { body: typeof input === "string" ? input : JSON.stringify(input) }),
+    });
+  }
+  const editBody = (row, names = {}) => ({
+    expectedVersion: row.version,
+    snapshot: { nameTh: row.nameTh, nameEn: row.nameEn, ...names },
+  });
 
   test("creates bilingual context for eligible roles with server identity, safe projection and atomic audit", async () => {
     for (const key of ["superadmin", "admin", "manager"]) {
@@ -305,6 +327,340 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)("Project Catalog HTTP", () => {
     ).resolves.toMatchObject({ status: "invalid-input" });
     for (const path of ["/projects", "/api/projects", "/api/v1/projects"])
       expect((await fetch(base + path)).status).toBe(404);
+  });
+
+  test("detail is private, read-only, versioned and uses current creator names without provider fields", async () => {
+    const row = await editFixture();
+    const response = await detail(row.id.toUpperCase());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const record = await response.json();
+    expect(record).toMatchObject({
+      id: row.id,
+      projectCode: row.projectCode,
+      version: 1,
+      archivedAt: null,
+      createdByName: (await db.internalUser.findUniqueOrThrow({ where: { id: actors.admin.id } }))
+        .displayName,
+    });
+    expect(Object.keys(record).sort()).toEqual(
+      [
+        "id",
+        "projectCode",
+        "nameTh",
+        "nameEn",
+        "createdById",
+        "createdByName",
+        "createdAt",
+        "updatedAt",
+        "version",
+        "archivedAt",
+      ].sort(),
+    );
+    expect(record.createdAt).toBe(row.createdAt.toISOString());
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(row);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(1);
+    expect((await detail("invalid")).status).toBe(400);
+    expect((await detail(randomUUID())).status).toBe(404);
+    expect((await detail(randomUUID(), editBody(row))).status).toBe(404);
+  });
+
+  test("renames a referenced Project atomically while child rows and their audit histories stay unchanged", async () => {
+    const row = await editFixture();
+    const type = await db.propertyType.create({
+      data: {
+        key: "project-edit-" + randomUUID(),
+        group: "RESIDENTIAL",
+        nameTh: "Demo type",
+        nameEn: "Demo type",
+        createdById: actors.admin.id,
+      },
+    });
+    const headers = { authorization: "Bearer " + tokens.admin, "content-type": "application/json" };
+    const send = async (path, input) => {
+      const response = await fetch(base + "/api/v1/admin" + path, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(input),
+      });
+      expect(response.status).toBe(201);
+      return response.json();
+    };
+    const building = await send("/buildings", {
+      nameTh: "Demo building",
+      nameEn: "Demo building",
+      projectId: row.id,
+    });
+    const direct = await send("/properties", {
+      internalName: "Demo direct reference",
+      propertyTypeId: type.id,
+      directProjectId: row.id,
+      areaSqm: "123456789012.123456",
+      bedrooms: 0,
+    });
+    const nested = await send("/properties", {
+      internalName: "Demo building reference",
+      propertyTypeId: type.id,
+      buildingId: building.id,
+    });
+    const snapshot = async () => ({
+      building: await db.building.findUniqueOrThrow({ where: { id: building.id } }),
+      properties:
+        await db.$queryRaw`SELECT id,to_jsonb(p)::text AS row FROM properties p WHERE id IN (${direct.id}::uuid,${nested.id}::uuid) ORDER BY id`,
+      audits: await db.auditEvent.findMany({
+        where: { targetId: { in: [building.id, direct.id, nested.id] } },
+        orderBy: { id: "asc" },
+      }),
+    });
+    const before = await snapshot();
+    const response = await detail(
+      row.id,
+      editBody(row, { nameTh: " Demo ชื่อใหม่ ", nameEn: " Demo renamed Project " }),
+      "manager",
+    );
+    expect(response.status).toBe(200);
+    const record = await response.json();
+    expect(record).toMatchObject({
+      nameTh: "Demo ชื่อใหม่",
+      nameEn: "Demo renamed Project",
+      version: 2,
+      projectCode: row.projectCode,
+      createdById: row.createdById,
+      createdAt: row.createdAt.toISOString(),
+      archivedAt: null,
+    });
+    expect(await snapshot()).toEqual(before);
+    for (const property of [direct, nested]) {
+      const response = await fetch(base + "/api/v1/admin/properties/" + property.id, { headers });
+      expect(response.status).toBe(200);
+      expect((await response.json()).project.nameTh).toBe("Demo ชื่อใหม่");
+    }
+    const events = await db.auditEvent.findMany({
+      where: { targetId: row.id, action: "project.updated" },
+    });
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({
+      actorId: actors.manager.id,
+      actorRoleKey: "manager",
+      capabilityKey: "property.catalog.manage",
+    });
+    expect(events[0].safeChanges).toEqual({
+      projectCode: row.projectCode,
+      fromVersion: 1,
+      toVersion: 2,
+      changedFields: ["nameTh", "nameEn"],
+    });
+    expect(JSON.stringify(events[0].safeChanges)).not.toContain("Demo renamed");
+  });
+
+  test("rejects incomplete/forged snapshots, invalid versions and transport without writing", async () => {
+    const row = await editFixture();
+    const invalid = [
+      {},
+      { expectedVersion: 1 },
+      { ...editBody(row), extra: true },
+      { ...editBody(row), expectedVersion: "1" },
+      { ...editBody(row), expectedVersion: 0 },
+      { ...editBody(row), expectedVersion: 2147483648 },
+      { expectedVersion: 1, snapshot: { nameTh: "Demo" } },
+      editBody(row, { nameEn: null }),
+      editBody(row, { nameTh: "  " }),
+      editBody(row, { nameEn: "x".repeat(161) }),
+      editBody(row, { projectCode: "PJ-23456789" }),
+      editBody(row, { createdById: actors.manager.id }),
+      editBody(row, { archivedAt: new Date().toISOString() }),
+      editBody(row, { version: 2 }),
+    ];
+    for (const input of invalid) expect((await detail(row.id, input)).status).toBe(400);
+    expect((await detail(row.id, "{")).status).toBe(400);
+    expect((await detail(row.id, editBody(row), "admin", "text/plain")).status).toBe(415);
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(row);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(1);
+    expect(
+      await catalog.updateProject({
+        ...editBody(row, { extra: true }),
+        ...(await context("admin")),
+        projectId: row.id,
+      }),
+    ).toMatchObject({ status: "invalid-input" });
+  });
+
+  test("no-op preserves version/timestamps/audit; stale and exhausted real edits fail closed", async () => {
+    const row = await editFixture();
+    expect((await detail(row.id, editBody(row, { nameTh: " " + row.nameTh + " " }))).status).toBe(
+      200,
+    );
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(row);
+    expect((await detail(row.id, { ...editBody(row), expectedVersion: 2 })).status).toBe(409);
+    const max = await db.project.update({ where: { id: row.id }, data: { version: 2147483647 } });
+    expect((await detail(row.id, editBody(max))).status).toBe(200);
+    expect((await detail(row.id, editBody(max, { nameEn: "Demo rejected" }))).status).toBe(503);
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(max);
+    expect(await db.auditEvent.count({ where: { targetId: row.id } })).toBe(1);
+  });
+
+  test("concurrent same-version edits produce one winner and one safe Audit", async () => {
+    const row = await editFixture();
+    const responses = await Promise.all(
+      ["A", "B"].map((writer) =>
+        detail(
+          row.id,
+          editBody(row, { nameEn: "Demo winner " + writer }),
+          writer === "A" ? "admin" : "manager",
+        ),
+      ),
+    );
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    const winner = await db.project.findUniqueOrThrow({ where: { id: row.id } });
+    expect(winner.version).toBe(2);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "project.updated" } }),
+    ).toBe(1);
+    expect((await detail(row.id, editBody(row, { nameEn: winner.nameEn }))).status).toBe(409);
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(winner);
+  });
+
+  test("a waiting edit observes a committed archive before deciding and cannot rewrite it", async () => {
+    const row = await editFixture();
+    let unlock, locked;
+    const ready = new Promise((resolve) => {
+      locked = resolve;
+    });
+    const release = new Promise((resolve) => {
+      unlock = resolve;
+    });
+    const archive = db.$transaction(
+      async (tx) => {
+        await tx.$queryRaw`SELECT id FROM projects WHERE id=${row.id}::uuid FOR UPDATE`;
+        await tx.project.update({
+          where: { id: row.id },
+          data: { archivedAt: new Date(), version: { increment: 1 } },
+        });
+        locked();
+        await release;
+      },
+      { timeout: 10000 },
+    );
+    await ready;
+    let finished = false;
+    const pending = detail(
+      row.id,
+      editBody(row, { nameEn: "Demo must not rename archived" }),
+      "manager",
+    ).then((result) => {
+      finished = true;
+      return result;
+    });
+    try {
+      await setTimeout(100);
+      expect(finished).toBe(false);
+    } finally {
+      unlock();
+    }
+    await archive;
+    const before = await db.project.findUniqueOrThrow({ where: { id: row.id } });
+    expect((await pending).status).toBe(409);
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(before);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "project.updated" } }),
+    ).toBe(0);
+  });
+
+  test("Audit failure rolls back names, version and timestamps before an independent retry", async () => {
+    const row = await editFixture(),
+      actor = await context("admin");
+    await expect(
+      catalog.updateProject({
+        ...editBody(row, { nameEn: "Demo rollback rename" }),
+        ...actor,
+        projectId: row.id,
+        correlationId: "invalid-uuid",
+      }),
+    ).rejects.toThrow();
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(row);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "project.updated" } }),
+    ).toBe(0);
+    expect(
+      (await detail(row.id, editBody(row, { nameEn: "Demo independent rename" }))).status,
+    ).toBe(200);
+  });
+
+  test("archived Projects remain readable, never editable or eligible for new Building assignment", async () => {
+    const row = await editFixture(),
+      archived = await db.project.update({
+        where: { id: row.id },
+        data: { archivedAt: new Date() },
+      });
+    const response = await detail(row.id);
+    expect(response.status).toBe(200);
+    expect((await response.json()).archivedAt).toBe(archived.archivedAt.toISOString());
+    for (const input of [
+      editBody(archived),
+      editBody(archived, { nameEn: "Demo forbidden archive rename" }),
+    ])
+      expect((await detail(row.id, input)).status).toBe(409);
+    const create = await fetch(base + "/api/v1/admin/buildings", {
+      method: "POST",
+      headers: { authorization: "Bearer " + tokens.admin, "content-type": "application/json" },
+      body: JSON.stringify({ nameTh: "Demo", nameEn: "Demo", projectId: row.id }),
+    });
+    expect(create.status).toBe(409);
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(archived);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "project.updated" } }),
+    ).toBe(0);
+  });
+
+  test("detail/edit recheck live role/grant/session after the HTTP guard and deny Agent/custom ALLOW", async () => {
+    const row = await editFixture(),
+      original = auth.getSession.bind(auth);
+    for (const mode of ["read", "edit"]) {
+      const input = mode === "read" ? undefined : editBody(row, { nameEn: "Demo denied rename" });
+      for (const key of ["", "agent", "other", "denied"])
+        expect((await detail(row.id, input, key)).status).toBe(key ? 403 : 401);
+      for (const change of ["role", "grant", "revocation", "expiry", "disabled"]) {
+        const key = "project-edit-" + mode + change;
+        await account(key);
+        const session = await original(tokens[key]);
+        const spy = vi.spyOn(auth, "getSession").mockImplementationOnce(async (token) => {
+          const result = await original(token);
+          if (change === "role")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { roleId: actors.agent.roleId },
+            });
+          if (change === "grant") await grant(key, "DENY");
+          if (change === "revocation")
+            await db.session.update({ where: { id: session.id }, data: { revokedAt: new Date() } });
+          if (change === "expiry")
+            await db.session.update({
+              where: { id: session.id },
+              data: {
+                createdAt: new Date(Date.now() - 10000),
+                expiresAt: new Date(Date.now() - 1000),
+              },
+            });
+          if (change === "disabled")
+            await db.internalUser.update({
+              where: { id: actors[key].id },
+              data: { status: "DISABLED" },
+            });
+          return result;
+        });
+        try {
+          expect((await detail(row.id, input, key)).status).toBe(
+            ["role", "grant"].includes(change) ? 403 : 401,
+          );
+        } finally {
+          spy.mockRestore();
+        }
+      }
+    }
+    expect(await db.project.findUniqueOrThrow({ where: { id: row.id } })).toEqual(row);
+    expect(
+      await db.auditEvent.count({ where: { targetId: row.id, action: "project.updated" } }),
+    ).toBe(0);
   });
 
   test("rechecks role, grant and session state after guard for both write and read", async () => {
